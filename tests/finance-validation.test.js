@@ -18,3 +18,13 @@ test("يتحقق من التاريخ والمبلغ",()=>{
   assert.equal(validateMoneyMovement("2026-12-10",0),false);
   assert.equal(validateMoneyMovement("2026-12-10",1.2),false);
 });
+
+import { readFile } from "node:fs/promises";
+
+test("يبني إدخال الحركات المالية باسم الجدول الفعلي مع قائمة سماح", async () => {
+  const source = await readFile(new URL("../src/data/finance.js", import.meta.url), "utf8");
+  assert.ok(source.includes('const allowedTables = new Set(["customer_receipts", "supplier_settlements", "supplier_advances", "market_expenses", "shipment_expenses", "account_transfers"]); '.trimEnd()));
+  const insertPrefix = "`INSERT INTO ${" + "table}(";
+  assert.ok(source.includes(insertPrefix));
+  assert.ok(!source.includes(String.raw`\\${table}`));
+});
