@@ -17,10 +17,10 @@ export async function recordBasketMovement(data) {
   try {
     const type = await db.query("SELECT id FROM basket_types WHERE id=? AND is_active=1", [data.basket_type_id]);
     if (!type.values?.length) throw new Error("نوع السلة غير موجود أو معطل.");
-    const outstanding = await db.query(\`
+    const outstanding = await db.query(`
       SELECT COALESCE(SUM(CASE WHEN movement_type='out' THEN quantity ELSE -quantity END),0) quantity
       FROM basket_movements WHERE basket_type_id=? AND party_type=? AND party_id=?
-    \`, [data.basket_type_id, data.party_type, data.party_id]);
+    `, [data.basket_type_id, data.party_type, data.party_id]);
     if (data.movement_type !== "out" && Number(outstanding.values?.[0]?.quantity ?? 0) < quantity) {
       throw new Error("الكمية أكبر من عهدة السلال القائمة.");
     }
@@ -45,7 +45,7 @@ export async function createBasketType(name) {
 /** يعرض عهدة السلال المفتوحة لكل طرف ونوع. */
 export async function listBasketBalances() {
   const db = await initializeDatabase();
-  const r = await db.query(\`
+  const r = await db.query(`
     SELECT m.basket_type_id,t.name basket_name,m.party_type,m.party_id,
       CASE m.party_type WHEN 'supplier' THEN s.name WHEN 'customer' THEN c.name ELSE b.name END party_name,
       SUM(CASE WHEN m.movement_type='out' THEN m.quantity ELSE -m.quantity END) outstanding
@@ -55,7 +55,7 @@ export async function listBasketBalances() {
     LEFT JOIN brokers b ON m.party_type='broker' AND b.id=m.party_id
     GROUP BY m.basket_type_id,m.party_type,m.party_id HAVING outstanding<>0
     ORDER BY party_name,t.name
-  \`);
+  `);
   return r.values ?? [];
 }
 
