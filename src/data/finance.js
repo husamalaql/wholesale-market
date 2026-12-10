@@ -80,9 +80,15 @@ async function saveMovement({ table, values, date, description, sourceType, line
     const columns = ["id", ...Object.keys(values), "journal_entry_id"];
     const params = [id, ...Object.values(values), journal.id];
     await db.run(
-      \`INSERT INTO \${table}(${columns.join(",")}) VALUES(${columns.map(() => "?").join(",")})`,
+      `INSERT INTO \${table}(${columns.join(",")}) VALUES(${columns.map(() => "?").join(",")})`,
       params
     );
+    if (partyEffect) {
+      await db.run(
+        "INSERT INTO party_ledger_entries(id,party_type,party_id,entry_date,debit_minor,credit_minor,source_type,source_id,journal_entry_id) VALUES(?,?,?,?,?,?,?,?,?)",
+        [uid(),partyEffect.party_type,partyEffect.party_id,date,partyEffect.debit_minor??0,partyEffect.credit_minor??0,sourceType,id,journal.id]
+      );
+    }
     await db.run("INSERT INTO audit_logs(id,action,entity_type,entity_id) VALUES(?,'insert',?,?)", [uid(), auditType, id]);
     await db.execute("COMMIT;");
     return { id, journal_entry_id: journal.id, entry_no: journal.entry_no };
@@ -206,12 +212,12 @@ export async function getPartyStatement(partyType,partyId,from,to) {
   if(!["supplier","customer","broker"].includes(partyType)||!partyId||
     !datePattern.test(String(from))||!datePattern.test(String(to))||from>to) throw new Error("بيانات كشف الحساب غير صحيحة.");
   const db=await initializeDatabase();
-  const r=await db.query(\`
+  const r=await db.query(`
     SELECT entry_date,source_type,source_id,debit_minor,credit_minor,
       SUM(debit_minor-credit_minor) OVER(ORDER BY entry_date,created_at,id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) running_balance
     FROM party_ledger_entries
     WHERE party_type=? AND party_id=? AND entry_date BETWEEN ? AND ?
     ORDER BY entry_date,created_at,id
-  \`,[partyType,partyId,from,to]);
+  `,[partyType,partyId,from,to]);
   return r.values??[];
 }
