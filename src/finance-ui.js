@@ -22,7 +22,7 @@ export function initializeFinanceScreen() {
   const statementSummary=panel.querySelector("#party-statement-summary");
   const statementList=panel.querySelector("#party-statement-list");
   const error=panel.querySelector("#finance-error");
-  let accounts=[],parties={},shipments=[],basketTypes=[];
+  let accounts=[],parties={},shipments=[],basketTypes=[],returnableItems=[];
   const today=new Date().toISOString().slice(0,10);
   panel.querySelector("#report-from").value=today.slice(0,8)+"01";
   panel.querySelector("#report-to").value=today;
@@ -34,7 +34,7 @@ export function initializeFinanceScreen() {
 
   async function loadChoices(){
     const db=await initializeDatabase();
-    const [a,s,c,b,sh,bt]=await Promise.all([
+    const [a,s,c,b,sh,bt,sales]=await Promise.all([
       listFinancialAccounts(),
       db.query("SELECT id,name FROM suppliers WHERE is_active=1 ORDER BY name"),
       db.query("SELECT id,name FROM customers WHERE is_active=1 ORDER BY name"),
@@ -175,11 +175,12 @@ export function initializeFinanceScreen() {
 
   async function loadReturnableItems(){
     const form=panel.querySelector("#sale-return-form");
-    const items=await listReturnableSaleItems(form.elements.sale_id.value);
-    option(form.elements.sale_item_id,"اختر بند البيع",items.map(item=>({
+    returnableItems=await listReturnableSaleItems(form.elements.sale_id.value);
+    option(form.elements.sale_item_id,"اختر بند البيع",returnableItems.map(item=>({
       id:item.id,
       name:item.product_name+" — متبقي "+item.remaining_quantity+" "+item.unit_name
     })));
+    form.elements.quantity.max="";
   }
 
   async function renderBaskets(){
@@ -215,6 +216,12 @@ export function initializeFinanceScreen() {
   });
   panel.querySelector("#finance-back").addEventListener("click",()=>{panel.hidden=true;home.forEach(x=>x.hidden=false);});
   panel.querySelector("#sale-return-form").elements.sale_id.addEventListener("change",loadReturnableItems);
+  panel.querySelector("#sale-return-form").elements.sale_item_id.addEventListener("change",event=>{
+    const item=returnableItems.find(row=>row.id===event.target.value);
+    const quantity=panel.querySelector("#sale-return-form").elements.quantity;
+    quantity.max=String(item?.remaining_quantity??"");
+    if(item&&Number(quantity.value)>item.remaining_quantity)quantity.value=String(item.remaining_quantity);
+  });
   panel.querySelector("#sale-return-form").addEventListener("submit",async e=>{
     e.preventDefault();error.textContent="";
     const d=Object.fromEntries(new FormData(e.currentTarget));
