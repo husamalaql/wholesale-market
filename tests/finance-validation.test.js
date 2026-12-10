@@ -65,3 +65,9 @@ test("يتحقق كشف الحساب من وجود الطرف ونشاطه قب�
   assert.match(source, /partyTables=\{supplier:"suppliers",customer:"customers",broker:"brokers"\}/);
   assert.match(source, /الطرف غير موجود أو معطل/);
 });
+
+test("يعرض نموذج تسوية المخزون المنتجات المتاحة بدلاً من طلب المعرف", async () => {
+  const source = await readFile(new URL("../src/finance-ui.js", import.meta.url), "utf8");
+  assert.match(source, /listStockAdjustableItems\(\)/);
+  assert.match(source, /stockForm\.elements\.shipment_item_id/);
+});
