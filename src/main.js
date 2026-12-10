@@ -2,6 +2,7 @@ import { initializeDatabase } from "./storage/database.js";
 import { deactivateParty, listParties, saveParty } from "./data/parties.js";
 import { validateParty } from "./data/party-validation.js";
 import { initializeShipmentScreen } from "./shipments-ui.js";
+import { initializeSalesScreen } from "./sales-ui.js";
 
 const databaseStatus = document.querySelector("#database-status");
 const recordsList = document.querySelector("#records-list");
@@ -200,6 +201,7 @@ async function startApplication() {
     await initializeDatabase();
     databaseReady = true;
     initializeShipmentScreen();
+    initializeSalesScreen();
     databaseStatus.textContent = "SQLite جاهزة على هذا الجهاز.";
     databaseStatus.dataset.state = "ready";
     await renderRecords();
