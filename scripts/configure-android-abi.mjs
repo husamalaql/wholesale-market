@@ -4,10 +4,10 @@ import { readFile, writeFile } from "node:fs/promises";
 const path = "android/app/build.gradle";
 let gradle = await readFile(path, "utf8");
 
-if (!/android\\s*\\{/.test(gradle)) {
+if (!/android\s*\{/.test(gradle)) {
   throw new Error("تعذر العثور على كتلة android في build.gradle.");
 }
-if (/splits\\s*\\{[\\s\\S]*?abi\\s*\\{/.test(gradle)) {
+if (/splits\s*\{[\s\S]*?abi\s*\{/.test(gradle)) {
   throw new Error("إعداد تقسيم ABI موجود مسبقاً؛ أوقف الإعداد لتجنب تكراره.");
 }
 
@@ -22,8 +22,8 @@ const abiConfig = [
   "        }",
   "    }",
   ""
-].join("\\n");
+].join("\n");
 
-gradle = gradle.replace(/android\\s*\\{/, match => match + "\\n" + abiConfig);
+gradle = gradle.replace(/android\s*\{/, match => match + "\n" + abiConfig);
 await writeFile(path, gradle, "utf8");
 console.log("تم ضبط بناء APK منفصل للمعماريات الأربع.");
