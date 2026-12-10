@@ -86,11 +86,16 @@ export function initializeSalesScreen() {
     error.textContent = "";
   }
 
+  function syncCustomerRequirement() {
+    form.querySelector('[name="customer_id"]').required = form.querySelector('[name="sale_type"]').value === "credit";
+  }
+
   async function openForm() {
     await loadChoices();
     form.reset();
     rows.replaceChildren();
     form.querySelector('[name="sold_at"]').value = new Date().toISOString().slice(0, 10);
+    syncCustomerRequirement();
     addItemRow();
     error.textContent = "";
     form.hidden = false;
@@ -164,9 +169,7 @@ export function initializeSalesScreen() {
   search.addEventListener("input", render);
   filter.addEventListener("change", render);
 
-  form.querySelector('[name="sale_type"]').addEventListener("change", event => {
-    form.querySelector('[name="customer_id"]').required = event.target.value === "credit";
-  });
+  form.querySelector('[name="sale_type"]').addEventListener("change", syncCustomerRequirement);
 
   form.addEventListener("submit", async event => {
     event.preventDefault();
