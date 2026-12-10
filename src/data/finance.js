@@ -204,7 +204,7 @@ export async function getFinancialSummary(from, to) {
       (SELECT COALESCE(SUM(credit_minor-debit_minor),0) FROM journal_lines l JOIN journal_entries e ON e.id=l.journal_entry_id WHERE l.account_id='SYS-SUPPLIER-AP' AND e.status='posted') supplier_payables,
       (SELECT COALESCE(SUM(debit_minor-credit_minor),0) FROM journal_lines l JOIN journal_entries e ON e.id=l.journal_entry_id WHERE l.account_id='SYS-SUPPLIER-ADVANCES' AND e.status='posted') supplier_advances,
       (SELECT COALESCE(SUM(debit_minor),0) FROM journal_lines l JOIN journal_entries e ON e.id=l.journal_entry_id WHERE l.account_id='SYS-MARKET-EXPENSE' AND e.status='posted' AND e.entry_date BETWEEN ? AND ?) market_expenses,
-      (SELECT COALESCE(SUM(credit_minor),0) FROM journal_lines l JOIN journal_entries e ON e.id=l.journal_entry_id WHERE l.account_id='SYS-MARKET-COMMISSION' AND e.status='posted' AND e.entry_date BETWEEN ? AND ?) market_commissions
+      (SELECT COALESCE(SUM(credit_minor-debit_minor),0) FROM journal_lines l JOIN journal_entries e ON e.id=l.journal_entry_id WHERE l.account_id='SYS-MARKET-COMMISSION' AND e.status='posted' AND e.entry_date BETWEEN ? AND ?) market_commissions
   `, [from, to, from, to]);
   return result.values?.[0] ?? {};
 }
