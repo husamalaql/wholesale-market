@@ -1,3 +1,5 @@
+import { isValidISODate } from "./date-validation.js";
+
 /** يتحقق من توازن القيد ومن صحة كل طرف مالي قبل الحفظ. */
 export function validateJournalLines(lines) {
   if (!Array.isArray(lines) || lines.length < 2) return { valid: false, total: 0 };
@@ -14,6 +16,6 @@ export function validateJournalLines(lines) {
 
 /** يتحقق من المبلغ والتاريخ قبل تسجيل حركة مالية. */
 export function validateMoneyMovement(date, amount) {
-  return /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(date ?? "")) &&
+  return isValidISODate(date) &&
     Number.isSafeInteger(Number(amount)) && Number(amount) > 0;
 }
