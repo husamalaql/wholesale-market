@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import {readFile} from "node:fs/promises";
 import {migrations} from "../src/storage/migrations.js";
 test("تحتوي قاعدة البيانات على ترقية أولى",()=>{assert.equal(migrations[0].version,1);assert.ok(migrations[0].sql.includes("CREATE TABLE IF NOT EXISTS suppliers"));});
@@ -61,4 +62,9 @@ test("خدمة الربط تستخدم تحدي HMAC وتشفير AES-GCM",async
   assert.ok(source.includes("AES-GCM"));
   assert.ok(source.includes("/pair/challenge"));
   assert.ok(source.includes("/pair/register"));
+});
+
+test("تحمي الشحنة من حذف بنود مخزون مرتبطة بتسويات سابقة", async () => {
+  const source = await readFile(new URL("../src/data/shipments.js", import.meta.url), "utf8");
+  assert.match(source, /FROM stock_adjustments a JOIN shipment_items i ON i.id=a.shipment_item_id WHERE i.shipment_id=\?/);
 });
