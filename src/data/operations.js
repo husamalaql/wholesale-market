@@ -111,6 +111,7 @@ export async function recordSaleReturn(data) {
       if(broker>0){journalLines.push({account_id:"SYS-BROKER-AP",debit_minor:broker});partyRows.push({party_type:"broker",party_id:row.broker_id,debit_minor:broker,credit_minor:0});}
       if(item.condition_type==="resalable") {
         await db.run("UPDATE shipment_items SET available_quantity=available_quantity+? WHERE id=?",[quantity,row.shipment_item_id]);
+        await db.run("UPDATE shipments SET status='open' WHERE id=(SELECT shipment_id FROM shipment_items WHERE id=?) AND status='closed'",[row.shipment_item_id]);
       }
       await db.run("INSERT INTO sale_return_items(id,return_id,sale_item_id,quantity,condition_type,amount_minor) VALUES(?,?,?,?,?,?)",
         [uid(),returnId,item.sale_item_id,quantity,item.condition_type,gross]);
