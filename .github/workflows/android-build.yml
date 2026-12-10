@@ -73,13 +73,18 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         working-directory: android
         run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease
-      - name: Prepare release APK name
+      - name: Prepare and verify release APK
         id: release-name
         run: |
           FULL_VERSION=$(node --input-type=module -e "import { APP_VERSION } from './src/platform/version.js'; process.stdout.write(APP_VERSION)")
           VERSION=$(printf '%s' "$FULL_VERSION" | cut -d. -f1-3)
+          APK_PATH=$(find android -type f -path '*/outputs/apk/release/*.apk' -print -quit)
+          test -n "$APK_PATH" || (echo "Release APK was not found after assembleRelease" && find android -type d -path '*/outputs/apk*' -print && exit 1)
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print | sort -V | tail -n 1)
+          test -n "$APKSIGNER" || (echo "Android apksigner was not found" && exit 1)
+          "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
           mkdir -p release-output
-          cp android/app/build/outputs/apk/release/app-release.apk "release-output/wholesale-market-$VERSION.apk"
+          cp "$APK_PATH" "release-output/wholesale-market-$VERSION.apk"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "full_version=$FULL_VERSION" >> "$GITHUB_OUTPUT"
       - name: Upload signed APK artifact
