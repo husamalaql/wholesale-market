@@ -1,6 +1,8 @@
+import { isValidISODate } from "./date-validation.js";
+
 /** تتحقق من بيانات فاتورة البيع قبل فتح معاملة قاعدة البيانات. */
 export function validateSale(data) {
-  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(data.sold_at ?? ""))) {
+  if (!isValidISODate(data.sold_at)) {
     return { valid: false, message: "تاريخ البيع غير صحيح." };
   }
   if (!["cash", "credit"].includes(data.sale_type)) {
