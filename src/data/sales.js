@@ -96,6 +96,7 @@ export async function createSale(data) {
   const saleNo = `S-${Date.now()}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
   await db.execute("BEGIN IMMEDIATE;");
   try {
+    const startingQuantities = new Map();
     if (normalized.customer_id) {
       const customer = await db.query("SELECT id FROM customers WHERE id=? AND is_active=1", [normalized.customer_id]);
       if (!customer.values?.length) throw new Error("العميل غير موجود أو معطل.");
@@ -114,9 +115,11 @@ export async function createSale(data) {
       if (!stock.values?.length || stock.values[0].status !== "open") {
         throw new Error("أحد بنود المخزون لم يعد متاحاً للبيع.");
       }
-      if (Number(stock.values[0].available_quantity) < item.quantity) {
+      const available = Number(stock.values[0].available_quantity);
+      if (available < item.quantity) {
         throw new Error("الكمية المطلوبة أكبر من المخزون المتاح.");
       }
+      startingQuantities.set(item.shipment_item_id, available);
     }
 
     await db.run(`
@@ -131,8 +134,9 @@ export async function createSale(data) {
         WHERE id=? AND available_quantity>=?
       `, [item.quantity, item.shipment_item_id, item.quantity]);
       const remaining = await db.query("SELECT available_quantity FROM shipment_items WHERE id=?", [item.shipment_item_id]);
-      if (!remaining.values?.length || Number(remaining.values[0].available_quantity) < 0) {
-        throw new Error("تعذر خصم الكمية من المخزون.");
+      const expectedRemaining = startingQuantities.get(item.shipment_item_id) - item.quantity;
+      if (!remaining.values?.length || Number(remaining.values[0].available_quantity) !== expectedRemaining) {
+        throw new Error("تعذر خصم الكمية من المخزون؛ أُلغيت الفاتورة.");
       }
       await db.run(`
         INSERT INTO sale_items(id,sale_id,shipment_item_id,quantity,unit_price_minor,
