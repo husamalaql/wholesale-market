@@ -10,3 +10,14 @@ test("وظائف الشحنات تمنع تكرار المنتج والتعدي�
 
 test("طبقة المبيعات تتحقق من البيانات وتخصم المخزون داخل معاملة",async()=>{const s=await readFile(new URL("../src/data/sales.js",import.meta.url),"utf8");assert.match(s,/BEGIN IMMEDIATE/);assert.match(s,/ROLLBACK/);assert.ok(s.includes("available_quantity=available_quantity-?"));assert.match(s,/startingQuantities/);});
 test("واجهة المبيعات مرتبطة بالوحدة الرئيسية",async()=>{const s=await readFile(new URL("../src/main.js",import.meta.url),"utf8");assert.match(s,/initializeSalesScreen/);});
+
+test("ترقية الحسابات والعمليات تنشئ الجداول المالية والأمانات والمرتجعات",()=>{
+  assert.equal(migrations[2].version,3);
+  for(const table of ["ledger_accounts","shipment_expenses","market_expenses","supplier_advances","supplier_settlements","customer_receipts","account_transfers","basket_movements","sale_returns","sale_return_items","stock_adjustments","sync_conflicts"]) {
+    assert.ok(migrations[2].sql.includes("CREATE TABLE IF NOT EXISTS "+table));
+  }
+});
+test("تهيئة قاعدة البيانات تستخدم آخر إصدار للمخطط",async()=>{
+  const source=await readFile(new URL("../src/storage/database.js",import.meta.url),"utf8");
+  assert.match(source,/DATABASE_VERSION = 3/);
+});
