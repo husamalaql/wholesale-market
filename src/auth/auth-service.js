@@ -183,7 +183,6 @@ export async function listManagedUsers(manager) {
 /* يربط جهازاً مسجلاً بحساب واحد حصراً؛ ولا يسمح بإسناد جهاز رئيسي إلى دور فرعي. */
 export async function assignUserToDevice(manager, deviceId, userId, deviceFingerprint) {
   if (manager?.role !== "manager") throw new Error("تسجيل الأجهزة متاح للمدير فقط.");
-  if (!String(deviceFingerprint || "").trim()) throw new Error("تعذر التحقق من بصمة الجهاز الجديد.");
   const db = await initializeDatabase();
   const device = await db.query("SELECT id,device_role FROM app_devices WHERE id=?", [deviceId]);
   const user = await db.query("SELECT id,role FROM app_users WHERE id=? AND is_active=1", [userId]);
