@@ -126,7 +126,7 @@ jobs:
             releaseNotes: 'تحديث تطبيق سوق الجملة.',
             assets
           };
-          await writeFile('apk-update-manifest.json', JSON.stringify(manifest, null, 2) + '\\n');
+          await writeFile('apk-update-manifest.json', JSON.stringify(manifest, null, 2) + '\n');
           NODE
           test -s apk-update-manifest.json
       - name: Upload signed APK artifact
