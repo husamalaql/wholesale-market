@@ -5,7 +5,7 @@ import {
 } from "./data/finance.js";
 import { initializeDatabase } from "./storage/database.js";
 import { listSales } from "./data/sales.js";
-import { createBasketType,recordBasketMovement,listBasketBalances,recordSaleReturn,recordStockAdjustment,getOperationalReports,listReturnableSaleItems } from "./data/operations.js";
+import { createBasketType,recordBasketMovement,listBasketBalances,recordSaleReturn,recordStockAdjustment,getOperationalReports,listReturnableSaleItems,listStockAdjustableItems } from "./data/operations.js";
 
 /** تهيئ لوحة الحسابات والعمليات المالية والأمانات والتقارير. */
 export function initializeFinanceScreen() {
@@ -34,14 +34,15 @@ export function initializeFinanceScreen() {
 
   async function loadChoices(){
     const db=await initializeDatabase();
-    const [a,s,c,b,sh,bt,sales]=await Promise.all([
+    const [a,s,c,b,sh,bt,sales,stockItems]=await Promise.all([
       listFinancialAccounts(),
       db.query("SELECT id,name FROM suppliers WHERE is_active=1 ORDER BY name"),
       db.query("SELECT id,name FROM customers WHERE is_active=1 ORDER BY name"),
       db.query("SELECT id,name FROM brokers WHERE is_active=1 ORDER BY name"),
       db.query("SELECT id,COALESCE(reference_no,'شحنة')||' — '||u.name name FROM shipments s JOIN suppliers u ON u.id=s.supplier_id WHERE s.status='open' ORDER BY s.received_at DESC"),
       db.query("SELECT id,name FROM basket_types WHERE is_active=1 ORDER BY name"),
-      listSales()
+      listSales(),
+      listStockAdjustableItems()
     ]);
     accounts=a;parties={suppliers:s.values??[],customers:c.values??[],brokers:b.values??[]};shipments=sh.values??[];basketTypes=bt.values??[];
     option(movementForm.elements.financial_account_id,"اختر الحساب",accounts);
@@ -55,6 +56,11 @@ export function initializeFinanceScreen() {
     const returnForm=panel.querySelector("#sale-return-form");
     option(returnForm.elements.sale_id,"اختر الفاتورة",sales.map(s=>({id:s.id,name:s.sale_no+" • "+s.sold_at+" • "+(s.customer_name||"بدون عميل")})));
     option(returnForm.elements.sale_item_id,"اختر بند البيع",[]);
+    const stockForm=panel.querySelector("#stock-adjustment-form");
+    option(stockForm.elements.shipment_item_id,"اختر بند المخزون",stockItems.map(item=>({
+      id:item.id,
+      name:item.product_name+" — "+item.supplier_name+" — متاح "+item.available_quantity
+    })));
     updateStatementParties();
     renderAccounts();
   }
