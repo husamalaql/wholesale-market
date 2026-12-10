@@ -82,7 +82,7 @@ export async function setupInitialManager({ username, displayName, password }) {
     displayName: String(displayName || "").trim(),
     password: String(password || "")
   };
-  if (!normalized.username || !normalized.displayName || normalized.password.length < 6) {
+  if (!normalized.username || !normalized.displayName || !normalized.password) {
     throw new Error("أدخل اسم المستخدم والاسم الظاهر وكلمة مرور من 6 أحرف أو أرقام على الأقل.");
   }
   const db = await initializeDatabase();
@@ -149,7 +149,7 @@ export async function createManagedUser(manager, data) {
   const password = String(data.password || "");
   const role = String(data.role || "");
   const brokerId = String(data.broker_id || "").trim();
-  if (!username || !displayName || password.length < 6 || !["broker", "cashier"].includes(role)) {
+  if (!username || !displayName || !password || !["broker", "cashier"].includes(role)) {
     throw new Error("تحقق من بيانات المستخدم وكلمة المرور ونوع الحساب.");
   }
   if (role === "broker" && !brokerId) throw new Error("يجب ربط حساب الدلال بسجل دلال موجود.");
