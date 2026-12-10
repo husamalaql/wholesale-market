@@ -57,8 +57,8 @@ export async function getSale(id, brokerId = null) {
   const head = await db.query(`
     SELECT s.*, c.name customer_name, b.name broker_name
     FROM sales s LEFT JOIN customers c ON c.id=s.customer_id
-    LEFT JOIN brokers b ON b.id=s.broker_id WHERE s.id=?
-  `, [id]);
+    LEFT JOIN brokers b ON b.id=s.broker_id WHERE s.id=? AND (? IS NULL OR s.broker_id=?)
+  `, [id, brokerId, brokerId]);
   if (!head.values?.length) return null;
   const lines = await db.query(`
     SELECT i.*, p.name product_name, p.unit_name, u.name supplier_name,
