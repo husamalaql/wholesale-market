@@ -50,3 +50,11 @@ test("يعيد فتح الشحنة المغلقة عند إرجاع بضاعة �
   const source = await readFile(new URL("../src/data/operations.js", import.meta.url), "utf8");
   assert.match(source, /UPDATE shipments SET status=\x27open\x27.*AND status=\x27closed\x27/);
 });
+
+test("يحسب التقرير عدد الفواتير المميزة ويطرح المرتجعات ويعرض مصروفات الشحنات", async () => {
+  const source = await readFile(new URL("../src/data/operations.js", import.meta.url), "utf8");
+  assert.match(source, /COUNT\(DISTINCT s\.id\) invoice_count/);
+  assert.match(source, /FROM sale_returns sr/);
+  assert.match(source, /FROM shipment_expenses WHERE expense_date BETWEEN/);
+  assert.match(source, /salesSummary\.net_total/);
+});
