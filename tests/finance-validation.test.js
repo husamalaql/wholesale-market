@@ -40,3 +40,8 @@ test("يستخدم كشف حساب الطرف مدقق التاريخ المشت
   assert.match(source, /!isValidISODate\(from\)\|\|!isValidISODate\(to\)\|\|from>to/);
   assert.doesNotMatch(source, /datePattern/);
 });
+
+test("يطرح قيود عكس عمولة السوق عند حساب صافي العمولة", async () => {
+  const source = await readFile(new URL("../src/data/finance.js", import.meta.url), "utf8");
+  assert.match(source, /SUM\(credit_minor-debit_minor\).*SYS-MARKET-COMMISSION/);
+});
