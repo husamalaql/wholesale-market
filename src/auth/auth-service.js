@@ -181,8 +181,8 @@ export async function assignUserToDevice(manager, deviceId, userId, deviceFinger
   if (device.values[0].device_role === "master" && user.values[0].role !== "manager") {
     throw new Error("لا يمكن إسناد الجهاز الرئيسي إلى حساب فرعي.");
   }
-  const fingerprint = await db.query("SELECT setting_value FROM app_settings WHERE setting_key='device_fingerprint' AND setting_value=?", [deviceId]);
-  if (fingerprint.values?.length) throw new Error("لا يمكن تغيير مستخدم الجهاز الحالي من هذه الشاشة.");
+  const localDevice = await getLocalDevice(db);
+  if (localDevice.id === deviceId) throw new Error("لا يمكن تغيير مستخدم الجهاز الحالي من هذه الشاشة.");
   await db.run(`
     INSERT INTO app_device_auth(device_id,user_id,device_fingerprint)
     VALUES(?,?,?)
