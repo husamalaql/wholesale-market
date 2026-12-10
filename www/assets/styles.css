@@ -159,3 +159,5 @@ footer span { color: var(--gold); padding: 0 4px; }
 
 /* تنسيق إدارة حسابات المستخدمين والأجهزة المسجلة. */
 .users-screen{margin-top:0}.users-screen .section-heading{margin:0 2px 14px}.users-subheading{margin:20px 2px 10px;color:#263b2f;font-size:13px;font-weight:800}.users-screen select{min-width:0;height:42px;padding:0 10px;border:1px solid #dfe7e1;border-radius:10px;color:#20362b;background:#fff;font:inherit;font-size:12px}
+
+.auth-update-area{display:grid;gap:7px;width:min(100%,390px);text-align:center}.auth-update-button{width:100%;min-height:42px;padding:8px 12px;color:#1d4ed8;background:#eff5ff;border:1.5px solid #2563eb;border-radius:10px;font:inherit;font-size:14px;font-weight:700}.auth-version{margin:0;color:#657188;font-size:11px;line-height:1.5}
