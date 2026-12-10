@@ -52,3 +52,10 @@ test("تعرض واجهة الحسابات كشف حساب للمورد والع
   assert.match(source, /type==="supplier"\?"suppliers":type==="customer"\?"customers":"brokers"/);
   assert.match(source, /statement-run/);
 });
+
+test("يربط نموذج المرتجع بالفواتير وبنودها بدلاً من طلب المعرفات يدوياً", async () => {
+  const source = await readFile(new URL("../src/finance-ui.js", import.meta.url), "utf8");
+  assert.match(source, /listSales\(\)/);
+  assert.match(source, /listReturnableSaleItems/);
+  assert.match(source, /elements\.sale_id\.addEventListener\("change",loadReturnableItems\)/);
+});
