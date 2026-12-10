@@ -4,6 +4,11 @@ import { validateParty } from "./data/party-validation.js";
 import { initializeShipmentScreen } from "./shipments-ui.js";
 import { initializeSalesScreen } from "./sales-ui.js";
 import { initializeFinanceScreen } from "./finance-ui.js";
+import { showToast } from "./ui/toast.js";
+import { showDialog } from "./ui/dialog.js";
+import { APP_VERSION } from "./platform/version.js";
+
+document.querySelector("#app-version").textContent = `الإصدار : ${APP_VERSION}`;
 
 const databaseStatus = document.querySelector("#database-status");
 const recordsList = document.querySelector("#records-list");
@@ -114,11 +119,14 @@ async function renderRecords() {
       remove.className = "danger-button";
       remove.textContent = "تعطيل";
       remove.addEventListener("click", async () => {
-        if (!confirm(`تعطيل السجل «${record.name}»؟ سيبقى محفوظاً لحماية العمليات السابقة.`)) return;
+        const answer = await showDialog({ title: "تأكيد تعطيل السجل", message: `تعطيل السجل «${record.name}»؟ سيبقى محفوظاً لحماية العمليات السابقة.`, type: "warning", actions: [{ label: "تعطيل", value: "confirm", type: "warning" }, { label: "إلغاء", value: "cancel", type: "info" }] });
+        if (answer !== "confirm") return;
         try {
           await deactivateParty(currentEntity, record.id);
           await renderRecords();
+          showToast("تم تعطيل السجل.", "success");
         } catch (error) {
+          showToast(error.message || "تعذر تعطيل السجل.", "error");
           showFormError(error.message || "تعذر تعطيل السجل.");
         }
       });
@@ -191,6 +199,7 @@ recordForm.addEventListener("submit", async (event) => {
     await saveParty(currentEntity, values, editingId);
     closeEditor();
     await renderRecords();
+    showToast("تم حفظ البيانات بنجاح.", "success");
   } catch (error) {
     showFormError(error.message || "تعذر حفظ البيانات.");
   }
@@ -209,6 +218,7 @@ async function startApplication() {
     await renderRecords();
   } catch (error) {
     console.error("تعذر تهيئة قاعدة البيانات:", error);
+    showToast(error.message || "تعذر تهيئة قاعدة البيانات.", "error");
     databaseStatus.textContent = "تعذر فتح SQLite. تحقق من تشغيل التطبيق على Android.";
     databaseStatus.dataset.state = "error";
     document.querySelector("#records-count").textContent = "إدارة البيانات متاحة بعد تشغيل قاعدة البيانات.";
