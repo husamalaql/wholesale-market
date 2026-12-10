@@ -12,6 +12,7 @@ const searchInput = document.querySelector("#record-search");
 const definitions = {
   suppliers: {
     title: "الموردون",
+    singular: "مورد",
     empty: "لا يوجد موردون مسجلون.",
     fields: [
       { name: "name", label: "اسم المورد", required: true },
@@ -21,6 +22,7 @@ const definitions = {
   },
   customers: {
     title: "العملاء",
+    singular: "عميل",
     empty: "لا يوجد عملاء مسجلون.",
     fields: [
       { name: "name", label: "اسم العميل", required: true },
@@ -30,6 +32,7 @@ const definitions = {
   },
   brokers: {
     title: "الدلالون",
+    singular: "دلال",
     empty: "لا يوجد دلالون مسجلون.",
     fields: [
       { name: "name", label: "اسم الدلال", required: true },
@@ -38,6 +41,7 @@ const definitions = {
   },
   products: {
     title: "المنتجات",
+    singular: "منتج",
     empty: "لا توجد منتجات مسجلة.",
     fields: [
       { name: "name", label: "اسم المنتج", required: true },
@@ -130,8 +134,8 @@ function openEditor(record = null) {
   editingId = record?.id ?? null;
   buildForm(currentEntity, record ?? {});
   document.querySelector("#form-title").textContent = editingId
-    ? `تعديل ${definitions[currentEntity].title.slice(0, -1)}`
-    : `إضافة ${definitions[currentEntity].title.slice(0, -1)}`;
+    ? `تعديل ${definitions[currentEntity].singular}`
+    : `إضافة ${definitions[currentEntity].singular}`;
   formError.textContent = "";
   recordForm.hidden = false;
   formFields.querySelector("input")?.focus();
