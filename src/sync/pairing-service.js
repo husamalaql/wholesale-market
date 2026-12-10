@@ -141,6 +141,7 @@ async function onHttpRequest(request) {
 /* ينشئ رمز ربط عشوائياً صالحاً لعشر دقائق ولمحاولة تسجيل جهاز واحد. */
 export async function createPairingCode(manager) {
   if (manager?.role !== "manager") throw new Error("إنشاء رمز الربط متاح للمدير فقط.");
+  if (!serverInfo) throw new Error("خادم الربط المحلي غير جاهز. أعد فتح شاشة الإدارة وحاول مجدداً.");
   const db = await initializeDatabase();
   const code = randomToken(24);
   await saveSetting(db, "pairing_code", code);
