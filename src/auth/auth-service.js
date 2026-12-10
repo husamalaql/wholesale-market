@@ -83,7 +83,7 @@ export async function setupInitialManager({ username, displayName, password }) {
     password: String(password || "")
   };
   if (!normalized.username || !normalized.displayName || !normalized.password) {
-    throw new Error("أدخل اسم المستخدم والاسم الظاهر وكلمة مرور من 6 أحرف أو أرقام على الأقل.");
+    throw new Error("أدخل اسم المستخدم والاسم الظاهر وكلمة المرور.");
   }
   const db = await initializeDatabase();
   const device = await getLocalDevice(db);
