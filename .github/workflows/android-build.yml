@@ -27,6 +27,8 @@ jobs:
         run: node scripts/bump-ota-version.mjs
       - name: Run tests
         run: npm test
+      - name: Validate JavaScript syntax
+        run: find src scripts -type f \( -name "*.js" -o -name "*.mjs" \) -print0 | xargs -0 -n1 node --check
       - name: Prepare web assets
         run: npm run build
       - name: Create OTA bundle and manifest
