@@ -48,6 +48,8 @@ jobs:
         run: node scripts/prepare-android-native.mjs
       - name: Configure Android APK version
         run: node scripts/configure-android-version.mjs
+      - name: Configure Android ABI splits
+        run: node scripts/configure-android-abi.mjs
       - name: Configure release signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -73,24 +75,29 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         working-directory: android
         run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease
-      - name: Prepare and verify release APK
+      - name: Prepare and verify release APKs
         id: release-name
         run: |
           FULL_VERSION=$(node --input-type=module -e "import { APP_VERSION } from './src/platform/version.js'; process.stdout.write(APP_VERSION)")
           VERSION=$(printf '%s' "$FULL_VERSION" | cut -d. -f1-3)
-          APK_PATH=$(find android -type f -path '*/outputs/apk/release/*.apk' -print -quit)
-          test -n "$APK_PATH" || (echo "Release APK was not found after assembleRelease" && find android -type d -path '*/outputs/apk*' -print && exit 1)
+          APK_DIR=android/app/build/outputs/apk/release
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print | sort -V | tail -n 1)
           test -n "$APKSIGNER" || (echo "Android apksigner was not found" && exit 1)
-          "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
           mkdir -p release-output
-          cp "$APK_PATH" "release-output/wholesale-market-$VERSION.apk"
+          for ABI in arm64-v8a armeabi-v7a x86_64 x86; do
+            APK_PATH="$APK_DIR/app-$ABI-release.apk"
+            test -s "$APK_PATH" || (echo "Missing APK for ABI: $ABI" && find "$APK_DIR" -maxdepth 1 -type f -name '*.apk' -print && exit 1)
+            "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
+            cp "$APK_PATH" "release-output/wholesale-market-$VERSION-$ABI.apk"
+          done
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "full_version=$FULL_VERSION" >> "$GITHUB_OUTPUT"
+          echo "تم تجهيز ملفات APK الموقعة للمعماريات الأربع:"
+          ls -lh release-output/
       - name: Upload signed APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: wholesale-market-release-apk
+          name: wholesale-market-release-apks
           path: release-output/*.apk
           if-no-files-found: error
           retention-days: 30
@@ -100,7 +107,7 @@ jobs:
         run: |
           gh release delete android-latest --yes --cleanup-tag || true
           git tag -d android-latest || true
-          gh release create android-latest release-output/*.apk --title "سوق الجملة ${{ steps.release-name.outputs.version }}" --notes "إصدار Android Release موقع للتطبيق. رقم الإصدار الكامل: ${{ steps.release-name.outputs.full_version }}." --target "$GITHUB_SHA" --latest
+          gh release create android-latest release-output/*.apk --title "سوق الجملة ${{ steps.release-name.outputs.version }}" --notes "إصدار Android Release موقع، بملف APK مستقل لكل معمارية مدعومة. رقم الإصدار الكامل: ${{ steps.release-name.outputs.full_version }}." --target "$GITHUB_SHA" --latest
       - name: Replace latest OTA release
         env:
           GH_TOKEN: ${{ github.token }}
