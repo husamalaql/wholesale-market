@@ -21,3 +21,8 @@ test("تهيئة قاعدة البيانات تستخدم آخر إصدار لل
   const source=await readFile(new URL("../src/storage/database.js",import.meta.url),"utf8");
   assert.match(source,/DATABASE_VERSION = 3/);
 });
+
+test("ترقية دفتر الأطراف تنشئ قيود الموردين والعملاء والدلالين",()=>{
+  assert.equal(migrations[3].version,4);
+  assert.ok(migrations[3].sql.includes("CREATE TABLE IF NOT EXISTS party_ledger_entries"));
+});
