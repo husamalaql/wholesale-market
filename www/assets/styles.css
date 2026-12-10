@@ -86,3 +86,10 @@ footer span { color: var(--gold); padding: 0 4px; }
   .record-actions { align-self: flex-end; }
   .form-fields { grid-template-columns: 1fr; }
 }
+
+/* تنسيق شاشة الشحنات وبنود الاستلام */
+.module-card-button{width:100%;text-align:right;font:inherit;cursor:pointer}.module-card-button:active{border-color:var(--green-600)}
+.shipments-screen{margin-top:0}.shipments-screen .section-heading{margin:0 2px 14px}.shipment-items-heading{margin:18px 0 10px}.shipment-items{display:grid;gap:9px}
+.shipment-item-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(90px,.7fr) minmax(120px,.9fr) auto;align-items:end;gap:8px;padding:10px;border:1px solid #e5ebe6;border-radius:11px;background:#fff}
+.shipment-notes{margin-top:12px}.shipments-screen select{min-width:0;height:42px;padding:0 10px;border:1px solid #dfe7e1;border-radius:10px;color:#20362b;background:#fff;font:inherit;font-size:12px}
+@media(max-width:520px){.shipment-item-row{grid-template-columns:1fr 1fr}.shipment-item-row .form-field:first-child{grid-column:1/-1}.shipment-item-row .danger-button{justify-self:start}}
