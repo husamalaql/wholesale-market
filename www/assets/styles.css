@@ -132,3 +132,11 @@ footer span { color: var(--gold); padding: 0 4px; }
 @keyframes market-login-shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 @media(max-width:380px){.market-message-panel{padding:22px 16px 0}.market-message-content{padding:16px 13px 13px}.market-message-text{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.toast{animation-duration:.01ms}}
+
+
+/* ينسق زر فحص التحديثات ويعكس حالة الفحص والتوفر والتحديث الحالي. */
+.update-check-button{display:block;width:min(100%,390px);min-height:42px;margin:0 auto 9px;padding:8px 12px;border:1.5px solid #287a50;border-radius:10px;color:#18563d;background:#edf7f0;font:inherit;font-size:13px;font-weight:700}
+.update-check-button[data-state="available"]{color:#9a5200;background:#fff3df;border-color:#d97706}
+.update-check-button[data-state="current"]{color:#166534;background:#eaf7ee;border-color:#15803d}
+.update-check-button[data-state="applying"]{color:#fff;background:#166534;border-color:#14532d}
+.update-check-button:disabled{cursor:wait;opacity:.7}
