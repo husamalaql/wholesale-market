@@ -282,7 +282,7 @@ async function startApplication() {
       databaseReady = true;
       applyRoleAccess(user);
       initializeShipmentScreen();
-      initializeSalesScreen();
+      initializeSalesScreen(user);
       initializeFinanceScreen();
       if (user.role === "manager") initializeUsersScreen(user);
       databaseStatus.textContent = "SQLite جاهزة على هذا الجهاز.";
