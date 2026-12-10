@@ -1,5 +1,6 @@
 import { initializeDatabase } from "../storage/database.js";
 import { validateSale } from "./sales-validation.js";
+import { postJournalEntry } from "./finance.js";
 
 const uid = () => crypto.randomUUID();
 
@@ -85,6 +86,7 @@ export async function createSale(data) {
     sold_at: String(data.sold_at ?? "").trim(),
     sale_type: String(data.sale_type ?? ""),
     customer_id: String(data.customer_id ?? "").trim(),
+    financial_account_id: String(data.financial_account_id ?? "").trim(),
     broker_id: String(data.broker_id ?? "").trim(),
     items
   };
@@ -97,6 +99,11 @@ export async function createSale(data) {
   await db.execute("BEGIN IMMEDIATE;");
   try {
     const startingQuantities = new Map();
+    if (normalized.sale_type === "cash") {
+      if (!normalized.financial_account_id) throw new Error("اختر حساب استلام المبلغ النقدي.");
+      const account = await db.query("SELECT id FROM financial_accounts WHERE id=? AND is_active=1", [normalized.financial_account_id]);
+      if (!account.values?.length) throw new Error("حساب الاستلام غير موجود أو معطل.");
+    }
     if (normalized.customer_id) {
       const customer = await db.query("SELECT id FROM customers WHERE id=? AND is_active=1", [normalized.customer_id]);
       if (!customer.values?.length) throw new Error("العميل غير موجود أو معطل.");
@@ -123,10 +130,10 @@ export async function createSale(data) {
     }
 
     await db.run(`
-      INSERT INTO sales(id,sale_no,broker_id,customer_id,sale_type,sold_at,status,notes)
-      VALUES(?,?,?,?,?,?,'posted',?)
+      INSERT INTO sales(id,sale_no,broker_id,customer_id,sale_type,sold_at,status,notes,financial_account_id)
+      VALUES(?,?,?,?,?,?, 'posted',?,?)
     `, [saleId, saleNo, normalized.broker_id || null, normalized.customer_id || null,
-      normalized.sale_type, normalized.sold_at, String(data.notes ?? "").trim() || null]);
+      normalized.sale_type, normalized.sold_at, String(data.notes ?? "").trim() || null, normalized.financial_account_id || null]);
 
     for (const item of items) {
       await db.run(`
@@ -146,6 +153,19 @@ export async function createSale(data) {
         item.market_commission_minor, item.broker_commission_minor]);
     }
 
+
+    const journalLines = [];
+    let grossTotal = 0;
+    for (const item of items) {
+      const gross = item.quantity * item.unit_price_minor;
+      grossTotal += gross;
+      const net = gross - item.market_commission_minor - item.broker_commission_minor;
+      if (net > 0) journalLines.push({ account_id: "SYS-SUPPLIER-AP", credit_minor: net });
+      if (item.market_commission_minor > 0) journalLines.push({ account_id: "SYS-MARKET-COMMISSION", credit_minor: item.market_commission_minor });
+      if (item.broker_commission_minor > 0) journalLines.push({ account_id: "SYS-BROKER-AP", credit_minor: item.broker_commission_minor });
+    }
+    journalLines.push({ account_id: normalized.sale_type === "cash" ? normalized.financial_account_id : "SYS-CUSTOMER-AR", debit_minor: grossTotal });
+    await postJournalEntry(db, { date: normalized.sold_at, description: "فاتورة بيع " + saleNo, sourceType: "sale", sourceId: saleId, lines: journalLines });
     await db.run("INSERT INTO audit_logs(id,action,entity_type,entity_id) VALUES(?,'insert','sale',?)", [uid(), saleId]);
     await db.execute("COMMIT;");
     return { id: saleId, sale_no: saleNo };
