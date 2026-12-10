@@ -8,5 +8,5 @@ test("قيود اليومية تمنع الجمع بين المدين والدا
 test("بنود البيع مرتبطة ببنود الشحنات",()=>assert.ok(migrations[0].sql.includes("shipment_item_id TEXT NOT NULL REFERENCES shipment_items(id)")));
 test("وظائف الشحنات تمنع تكرار المنتج والتعديل بعد البيع",async()=>{const s=await readFile(new URL("../src/data/shipments.js",import.meta.url),"utf8");assert.match(s,/لا يمكن تكرار المنتج/);assert.match(s,/لا يمكن تعديل الشحنة بعد تسجيل مبيعات عليها/);});
 
-test("طبقة المبيعات تتحقق من البيانات وتخصم المخزون داخل معاملة",async()=>{const s=await readFile(new URL("../src/data/sales.js",import.meta.url),"utf8");assert.match(s,/BEGIN IMMEDIATE/);assert.match(s,/ROLLBACK/);assert.match(s,/available_quantity=available_quantity-\\?/);assert.match(s,/startingQuantities/);});
+test("طبقة المبيعات تتحقق من البيانات وتخصم المخزون داخل معاملة",async()=>{const s=await readFile(new URL("../src/data/sales.js",import.meta.url),"utf8");assert.match(s,/BEGIN IMMEDIATE/);assert.match(s,/ROLLBACK/);assert.ok(s.includes("available_quantity=available_quantity-?"));assert.match(s,/startingQuantities/);});
 test("واجهة المبيعات مرتبطة بالوحدة الرئيسية",async()=>{const s=await readFile(new URL("../src/main.js",import.meta.url),"utf8");assert.match(s,/initializeSalesScreen/);});
