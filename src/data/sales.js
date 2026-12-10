@@ -155,17 +155,24 @@ export async function createSale(data) {
 
 
     const journalLines = [];
+    const partyRows = [];
     let grossTotal = 0;
     for (const item of items) {
       const gross = item.quantity * item.unit_price_minor;
       grossTotal += gross;
+      const source = await db.query("SELECT sh.supplier_id FROM shipment_items si JOIN shipments sh ON sh.id=si.shipment_id WHERE si.id=?", [item.shipment_item_id]);
+      if (!source.values?.length) throw new Error("تعذر تحديد مورد بند المخزون.");
       const net = gross - item.market_commission_minor - item.broker_commission_minor;
+      if (net > 0) partyRows.push({party_type:"supplier",party_id:source.values[0].supplier_id,debit_minor:0,credit_minor:net});
+      if (item.broker_commission_minor > 0) partyRows.push({party_type:"broker",party_id:normalized.broker_id,debit_minor:0,credit_minor:item.broker_commission_minor});
       if (net > 0) journalLines.push({ account_id: "SYS-SUPPLIER-AP", credit_minor: net });
       if (item.market_commission_minor > 0) journalLines.push({ account_id: "SYS-MARKET-COMMISSION", credit_minor: item.market_commission_minor });
       if (item.broker_commission_minor > 0) journalLines.push({ account_id: "SYS-BROKER-AP", credit_minor: item.broker_commission_minor });
     }
     journalLines.push({ account_id: normalized.sale_type === "cash" ? normalized.financial_account_id : "SYS-CUSTOMER-AR", debit_minor: grossTotal });
-    await postJournalEntry(db, { date: normalized.sold_at, description: "فاتورة بيع " + saleNo, sourceType: "sale", sourceId: saleId, lines: journalLines });
+    if (normalized.sale_type === "credit") partyRows.push({party_type:"customer",party_id:normalized.customer_id,debit_minor:grossTotal,credit_minor:0});
+    const journal = await postJournalEntry(db, { date: normalized.sold_at, description: "فاتورة بيع " + saleNo, sourceType: "sale", sourceId: saleId, lines: journalLines });
+    for (const row of partyRows) await db.run("INSERT INTO party_ledger_entries(id,party_type,party_id,entry_date,debit_minor,credit_minor,source_type,source_id,journal_entry_id) VALUES(?,?,?,?,?,?,?,?,?)",[uid(),row.party_type,row.party_id,normalized.sold_at,row.debit_minor,row.credit_minor,"sale",saleId,journal.id]);
     await db.run("INSERT INTO audit_logs(id,action,entity_type,entity_id) VALUES(?,'insert','sale',?)", [uid(), saleId]);
     await db.execute("COMMIT;");
     return { id: saleId, sale_no: saleNo };
