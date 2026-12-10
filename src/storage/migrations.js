@@ -351,7 +351,7 @@ export const migrations = [
   },
   {
     version: 4,
-    sql: \`
+    sql: `
       CREATE TABLE IF NOT EXISTS party_ledger_entries (
         id TEXT PRIMARY KEY NOT NULL,
         party_type TEXT NOT NULL CHECK (party_type IN ('supplier','customer','broker')),
@@ -367,6 +367,6 @@ export const migrations = [
       );
       CREATE INDEX IF NOT EXISTS idx_party_ledger_party_date ON party_ledger_entries(party_type,party_id,entry_date);
       CREATE INDEX IF NOT EXISTS idx_party_ledger_source ON party_ledger_entries(source_type,source_id);
-    \`
+    `
   }
 ];
