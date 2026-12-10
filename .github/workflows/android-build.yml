@@ -1,4 +1,4 @@
-name: Android build
+name: Android build and OTA publish
 
 on:
   push:
@@ -6,25 +6,31 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Increment OTA version
+        run: node scripts/bump-ota-version.mjs
       - name: Run tests
         run: npm test
       - name: Prepare web assets
         run: npm run build
+      - name: Create OTA bundle and manifest
+        run: node scripts/create-ota-manifest.mjs
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -32,6 +38,8 @@ jobs:
           java-version: '21'
       - name: Generate Android project
         run: npx cap add android
+      - name: Configure Android APK version
+        run: node scripts/configure-android-version.mjs
       - name: Sync Capacitor
         run: npx cap sync android
       - name: Build debug APK
@@ -44,3 +52,17 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Replace latest OTA release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ota-latest --yes --cleanup-tag || true
+          VERSION=$(node -e "const s=require('fs').readFileSync('src/platform/version.js','utf8');process.stdout.write(s.match(/APP_VERSION\\s*=\\s*\"([^\"]+)/)[1])")
+          gh release create ota-latest "wholesale-web-$VERSION.zip" --title "سوق الجملة OTA $VERSION" --notes "حزمة تحديث واجهة سوق الجملة للإصدار $VERSION." --latest=false
+      - name: Publish version and manifest
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/platform/version.js live-update-manifest.json
+          git commit -m "chore: publish OTA manifest [skip ci]"
+          git push origin HEAD:main
