@@ -5,8 +5,9 @@
   "description": "نظام إدارة سوق الجملة",
   "type": "module",
   "scripts": {
+    "build": "node scripts/prepare-web.mjs",
     "test": "node --test",
-    "cap:sync": "cap sync android",
+    "cap:sync": "npm run build && cap sync android",
     "android": "cap open android"
   },
   "dependencies": {

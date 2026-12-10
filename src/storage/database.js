@@ -44,6 +44,7 @@ async function openAndMigrateDatabase() {
   }
 
   await db.open();
+  await db.execute("PRAGMA foreign_keys = ON;");
 
   const currentVersion = await readSchemaVersion(db);
   for (const migration of migrations) {
@@ -51,10 +52,7 @@ async function openAndMigrateDatabase() {
       await db.execute("BEGIN IMMEDIATE;");
       try {
         await db.execute(migration.sql);
-        await db.run(
-          "PRAGMA user_version = ?;",
-          [migration.version]
-        );
+        await db.execute(`PRAGMA user_version = ${migration.version};`);
         await db.execute("COMMIT;");
       } catch (error) {
         await db.execute("ROLLBACK;");

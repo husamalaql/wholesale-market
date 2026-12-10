@@ -1,8 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
-
 :root {
   color-scheme: light;
-  font-family: "IBM Plex Sans Arabic", Tahoma, Arial, sans-serif;
+  font-family: "Noto Sans Arabic", "IBM Plex Sans Arabic", Tahoma, Arial, sans-serif;
   color: #1d3028;
   background: #f3f6f3;
   font-synthesis: none;
@@ -18,7 +16,7 @@
 body { margin: 0; min-width: 320px; min-height: 100vh; background: #f3f6f3; }
 .app-shell { width: min(100%, 760px); min-height: 100vh; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 18px max(20px, env(safe-area-inset-bottom)); }
 .topbar { display: flex; align-items: center; gap: 12px; padding: 8px 2px 24px; }
-.brand-mark { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 15px; color: #f5d98b; background: linear-gradient(145deg, #1c6946, #103b2c); border: 1px solid #d8ad4c; font-size: 26px; font-weight: 700; box-shadow: 0 5px 14px #103b2c20; }
+.brand-mark { display: block; width: 48px; height: 48px; border-radius: 15px; box-shadow: 0 5px 14px #103b2c20; }
 .brand-copy { flex: 1; }
 .brand-copy h1, .brand-copy p, h2, h3, p { margin: 0; }
 .brand-copy h1 { font-size: 17px; font-weight: 700; }
