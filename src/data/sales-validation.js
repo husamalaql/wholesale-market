@@ -15,6 +15,9 @@ export function validateSale(data) {
   if (!Array.isArray(data.items) || data.items.length === 0) {
     return { valid: false, message: "أضف منتجاً واحداً على الأقل." };
   }
+  if (data.items.some(item => item.broker_commission_minor > 0) && !String(data.broker_id ?? "").trim()) {
+    return { valid: false, message: "اختر الدلال عند تسجيل عمولة دلال." };
+  }
   const seen = new Set();
   let invoiceGross = 0;
   for (const item of data.items) {
