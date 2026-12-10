@@ -128,7 +128,7 @@ export async function authenticateCurrentDevice(password) {
   }
   await db.run("UPDATE app_users SET failed_attempts=0,locked_until=NULL WHERE id=?", [user.id]);
   await db.run("UPDATE app_device_auth SET last_authenticated_at=CURRENT_TIMESTAMP WHERE device_id=?", [device.id]);
-  return { id: user.id, username: user.username, display_name: user.display_name, role: user.role, device_id: device.id };
+  return { id: user.id, username: user.username, display_name: user.display_name, role: user.role, broker_id: user.broker_id, device_id: device.id };
 }
 
 /* يضيف المدير حساباً مستقلاً لدلال أو للصندوق دون تخزين كلمة المرور كنص صريح. */
@@ -171,8 +171,9 @@ export async function listManagedUsers(manager) {
 }
 
 /* يربط جهازاً مسجلاً بحساب واحد حصراً؛ ولا يسمح بإسناد جهاز رئيسي إلى دور فرعي. */
-export async function assignUserToDevice(manager, deviceId, userId) {
+export async function assignUserToDevice(manager, deviceId, userId, deviceFingerprint) {
   if (manager?.role !== "manager") throw new Error("تسجيل الأجهزة متاح للمدير فقط.");
+  if (!String(deviceFingerprint || "").trim()) throw new Error("تعذر التحقق من بصمة الجهاز الجديد.");
   const db = await initializeDatabase();
   const device = await db.query("SELECT id,device_role FROM app_devices WHERE id=?", [deviceId]);
   const user = await db.query("SELECT id,role FROM app_users WHERE id=? AND is_active=1", [userId]);
@@ -186,6 +187,13 @@ export async function assignUserToDevice(manager, deviceId, userId) {
     INSERT INTO app_device_auth(device_id,user_id,device_fingerprint)
     VALUES(?,?,?)
     ON CONFLICT(device_id) DO UPDATE SET user_id=excluded.user_id,is_active=1
-  `, [deviceId, userId, uid() + uid()]);
+  `, [deviceId, userId, String(deviceFingerprint).trim()]);
   return true;
+}
+
+export async function listRegisteredDevices(manager) {
+  if (manager?.role !== "manager") throw new Error("قائمة الأجهزة متاحة للمدير فقط.");
+  const db = await initializeDatabase();
+  const result = await db.query("SELECT d.id,d.device_name,d.device_role,d.created_at,a.user_id,a.is_active auth_active,u.display_name,u.role FROM app_devices d LEFT JOIN app_device_auth a ON a.device_id=d.id LEFT JOIN app_users u ON u.id=a.user_id ORDER BY d.created_at,d.device_name");
+  return result.values ?? [];
 }
