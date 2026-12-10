@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: wholesale-android-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
@@ -61,8 +65,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete ota-latest --yes --cleanup-tag || true
+          git tag -d ota-latest || true
           VERSION=$(node --input-type=module -e "import { APP_VERSION } from './src/platform/version.js'; process.stdout.write(APP_VERSION)")
-          gh release create ota-latest "wholesale-web-$VERSION.zip" --title "سوق الجملة OTA $VERSION" --notes "حزمة تحديث واجهة سوق الجملة للإصدار $VERSION." --latest=false
+          gh release create ota-latest "wholesale-web-$VERSION.zip" --title "سوق الجملة OTA $VERSION" --notes "حزمة تحديث واجهة سوق الجملة للإصدار $VERSION." --target "$GITHUB_SHA" --latest=false
       - name: Publish version and manifest
         run: |
           git config user.name "github-actions[bot]"
