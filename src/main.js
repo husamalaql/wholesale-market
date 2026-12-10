@@ -8,6 +8,7 @@ import { showToast } from "./ui/toast.js";
 import { showDialog } from "./ui/dialog.js";
 import { APP_VERSION } from "./platform/version.js";
 import { createUpdateService } from "./platform/update-service.js";
+import { initializeAuthScreen } from "./ui/auth-screen.js";
 
 document.querySelector("#app-version").textContent = `الإصدار : ${APP_VERSION}`;
 const updateService = createUpdateService();
@@ -247,19 +248,39 @@ recordForm.addEventListener("submit", async (event) => {
   }
 });
 
-/** يهيئ SQLite أولاً ثم يفعّل شاشة إدارة البيانات الأساسية. */
+/* يطبق صلاحيات واجهة كل دور بعد نجاح مصادقة الجهاز والمستخدم. */
+function applyRoleAccess(user) {
+  const badge = document.querySelector("#device-role");
+  badge.textContent = user.role === "manager" ? "المدير الرئيسي" : user.role === "broker" ? "الدلال" : "الصندوق";
+  if (user.role === "broker") {
+    document.querySelector(".management-panel[aria-labelledby='management-title']")?.setAttribute("hidden", "");
+    document.querySelector("#shipments-module")?.setAttribute("hidden", "");
+    document.querySelector("#finance-module")?.setAttribute("hidden", "");
+    document.querySelector("#finance-screen")?.setAttribute("hidden", "");
+  } else if (user.role === "cashier") {
+    document.querySelector(".management-panel[aria-labelledby='management-title']")?.setAttribute("hidden", "");
+    document.querySelector("#shipments-module")?.setAttribute("hidden", "");
+    document.querySelector("#sales-module")?.setAttribute("hidden", "");
+    document.querySelector("#sales-screen")?.setAttribute("hidden", "");
+  }
+}
+
+/* يهيئ SQLite ثم يطلب مصادقة المستخدم المخصص لهذا الجهاز قبل إظهار بيانات النظام. */
 async function startApplication() {
   try {
     await initializeDatabase();
-    databaseReady = true;
-    initializeShipmentScreen();
-    initializeSalesScreen();
-    initializeFinanceScreen();
-    databaseStatus.textContent = "SQLite جاهزة على هذا الجهاز.";
-    databaseStatus.dataset.state = "ready";
-    await renderRecords();
+    await initializeAuthScreen((user) => {
+      databaseReady = true;
+      applyRoleAccess(user);
+      initializeShipmentScreen();
+      initializeSalesScreen();
+      initializeFinanceScreen();
+      databaseStatus.textContent = "SQLite جاهزة على هذا الجهاز.";
+      databaseStatus.dataset.state = "ready";
+      renderRecords();
+    });
   } catch (error) {
-    console.error("تعذر تهيئة قاعدة البيانات:", error);
+    console.error("تعذر تهيئة قاعدة البيانات أو المصادقة:", error);
     showToast(error.message || "تعذر تهيئة قاعدة البيانات.", "error");
     databaseStatus.textContent = "تعذر فتح SQLite. تحقق من تشغيل التطبيق على Android.";
     databaseStatus.dataset.state = "error";
