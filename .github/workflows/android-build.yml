@@ -44,6 +44,8 @@ jobs:
           java-version: '21'
       - name: Generate Android project
         run: npx cap add android
+      - name: Generate Android launcher icons from SVG
+        run: npx capacitor-assets generate --android --assetPath assets --iconBackgroundColor '#082D24' --iconBackgroundColorDark '#082D24'
       - name: Install native LAN bridge
         run: node scripts/prepare-android-native.mjs
       - name: Configure Android APK version
