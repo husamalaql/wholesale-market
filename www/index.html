@@ -47,7 +47,7 @@
       <section class="section-heading"><div><span class="eyebrow">الوحدات الرئيسية</span><h2>أقسام النظام</h2></div><span class="section-note">قيد التطوير</span></section>
       <section class="module-grid" aria-label="أقسام النظام">
         <button id="shipments-module" class="module-card module-card-button" type="button"><span class="module-icon">▤</span><h3>الشحنات والمخزون</h3><p>استلام الشحنات وتتبع أرصدة الموردين.</p></button>
-        <article class="module-card"><span class="module-icon">⇄</span><h3>المبيعات</h3><p>تسجيل البيع النقدي والآجل حسب الشحنة.</p></article>
+        <button id="sales-module" class="module-card module-card-button" type="button"><span class="module-icon">⇄</span><h3>المبيعات</h3><p>تسجيل البيع النقدي والآجل حسب الشحنة.</p></button>
         <article class="module-card"><span class="module-icon">٪</span><h3>العمولات والتسويات</h3><p>احتساب عمولة السوق والدلال وتسوية المستحقات.</p></article>
         <article class="module-card"><span class="module-icon">▣</span><h3>الحسابات المالية</h3><p>الصندوق والبنوك والصرافة والمحافظ.</p></article>
         <article class="module-card"><span class="module-icon">▧</span><h3>المصروفات والأمانات</h3><p>فصل مصروفات الشحنات عن مصروفات السوق.</p></article>
@@ -60,6 +60,30 @@
         <div class="form-fields"><label class="form-field"><span>المورد</span><select name="supplier_id" required></select></label><label class="form-field"><span>تاريخ الاستلام</span><input name="received_at" type="date" required></label><label class="form-field"><span>رقم الشحنة</span><input name="reference_no"></label><label class="form-field"><span>رقم المركبة</span><input name="vehicle_plate"></label></div>
         <div class="form-heading shipment-items-heading"><h3>أصناف الشحنة</h3><button id="shipment-add-item" class="quiet-button" type="button">إضافة منتج</button></div><div id="shipment-fields" class="shipment-items"></div>
         <label class="form-field shipment-notes"><span>ملاحظات</span><input name="notes"></label><p id="shipment-error" class="form-error"></p><button class="primary-button save-button" type="submit">حفظ الشحنة</button></form>
+      </section>
+      <section id="sales-screen" class="management-panel sales-screen" hidden>
+        <div class="section-heading"><div><span class="eyebrow">حركة السوق</span><h2>إدارة المبيعات</h2></div><button id="sale-back" class="quiet-button" type="button">رجوع</button></div>
+        <div class="records-toolbar">
+          <label class="search-field"><span>بحث</span><input id="sale-search" type="search" placeholder="رقم الفاتورة أو العميل أو الدلال"></label>
+          <label class="search-field"><span>نوع البيع</span><select id="sale-type-filter"><option value="all">الكل</option><option value="cash">نقدي</option><option value="credit">آجل</option></select></label>
+          <button id="sale-add" class="primary-button" type="button">فاتورة جديدة</button>
+        </div>
+        <p id="sales-count" class="records-count">الفواتير</p><div id="sales-list" class="records-list"></div>
+        <form id="sale-form" class="record-form" hidden novalidate>
+          <div class="form-heading"><h3>إنشاء فاتورة بيع</h3><button id="sale-cancel" class="quiet-button" type="button">إلغاء</button></div>
+          <div class="form-fields">
+            <label class="form-field"><span>تاريخ البيع</span><input name="sold_at" type="date" required></label>
+            <label class="form-field"><span>نوع البيع</span><select name="sale_type" required><option value="cash">نقدي</option><option value="credit">آجل</option></select></label>
+            <label class="form-field"><span>العميل</span><select name="customer_id"><option value="">بدون تحديد</option></select></label>
+            <label class="form-field"><span>الدلال</span><select name="broker_id"><option value="">بدون تحديد</option></select></label>
+            <label class="form-field"><span>ملاحظات</span><input name="notes"></label>
+          </div>
+          <div class="form-heading shipment-items-heading"><h3>أصناف الفاتورة</h3><button id="sale-add-item" class="quiet-button" type="button">إضافة منتج</button></div>
+          <div id="sale-items" class="sale-items"></div>
+          <p class="form-hint">الأسعار والعمولات تُدخل بأصغر وحدة نقدية معتمدة في النظام.</p>
+          <p id="sale-error" class="form-error" role="alert"></p>
+          <button class="primary-button save-button" type="submit">حفظ الفاتورة وخصم المخزون</button>
+        </form>
       </section>
       <section class="system-status">
         <div class="status-heading"><span class="status-dot"></span><strong>حالة قاعدة البيانات</strong></div>
