@@ -1,4 +1,5 @@
 import { initializeDatabase } from "../storage/database.js";
+import { getPartySaveFields } from "./party-validation.js";
 
 const entities = {
   suppliers: {
@@ -53,8 +54,9 @@ export async function listParties(type, search = "") {
 /** يحفظ سجلاً جديداً أو يحدث حقول السجل المحدد باستخدام معاملات SQL. */
 export async function saveParty(type, data, id = null) {
   const entity = getEntity(type);
+  const fields = getPartySaveFields(type, data, Boolean(id));
   const clean = {};
-  for (const field of entity.fields) {
+  for (const field of fields) {
     const value = data[field] ?? entity.defaults[field] ?? null;
     clean[field] = typeof value === "string" ? value.trim() : value;
   }
@@ -68,10 +70,10 @@ export async function saveParty(type, data, id = null) {
 
   const db = await initializeDatabase();
   if (id) {
-    const assignments = entity.fields.map((field) => `${field} = ?`).join(", ");
+    const assignments = fields.map((field) => `${field} = ?`).join(", ");
     await db.run(
       `UPDATE ${entity.table} SET ${assignments} WHERE id = ? AND is_active = 1`,
-      [...entity.fields.map((field) => clean[field]), id]
+      [...fields.map((field) => clean[field]), id]
     );
     return id;
   }
