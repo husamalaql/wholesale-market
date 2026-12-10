@@ -49,7 +49,7 @@
         <button id="shipments-module" class="module-card module-card-button" type="button"><span class="module-icon">▤</span><h3>الشحنات والمخزون</h3><p>استلام الشحنات وتتبع أرصدة الموردين.</p></button>
         <button id="sales-module" class="module-card module-card-button" type="button"><span class="module-icon">⇄</span><h3>المبيعات</h3><p>تسجيل البيع النقدي والآجل حسب الشحنة.</p></button>
         <article class="module-card"><span class="module-icon">٪</span><h3>العمولات والتسويات</h3><p>احتساب عمولة السوق والدلال وتسوية المستحقات.</p></article>
-        <article class="module-card"><span class="module-icon">▣</span><h3>الحسابات المالية</h3><p>الصندوق والبنوك والصرافة والمحافظ.</p></article>
+        <button id="finance-module" class="module-card module-card-button" type="button"><span class="module-icon">▣</span><h3>الحسابات والعمليات</h3><p>الحسابات والمقبوضات والمدفوعات والمصروفات والأمانات والتقارير.</p></button>
         <article class="module-card"><span class="module-icon">▧</span><h3>المصروفات والأمانات</h3><p>فصل مصروفات الشحنات عن مصروفات السوق.</p></article>
       </section>
       <section id="shipments-screen" class="management-panel shipments-screen" hidden>
@@ -86,6 +86,85 @@
           <button class="primary-button save-button" type="submit">حفظ الفاتورة وخصم المخزون</button>
         </form>
       </section>
+
+      <section id="finance-screen" class="management-panel finance-screen" hidden>
+        <div class="section-heading"><div><span class="eyebrow">الإدارة المالية</span><h2>الحسابات والعمليات</h2></div><button id="finance-back" class="quiet-button" type="button">رجوع</button></div>
+        <p id="finance-error" class="form-error" role="alert"></p>
+        <section class="finance-section">
+          <h3>الحسابات المالية</h3>
+          <form id="account-form" class="form-fields">
+            <label class="form-field"><span>اسم الحساب</span><input name="name" required></label>
+            <label class="form-field"><span>نوع الحساب</span><select name="account_type"><option value="cashbox">صندوق</option><option value="bank">بنك</option><option value="exchange">صرافة</option><option value="wallet">محفظة</option><option value="network">شبكة</option></select></label>
+            <label class="form-field"><span>العملة</span><input name="currency_code" value="YER" maxlength="3" required></label>
+            <button class="primary-button" type="submit">إضافة الحساب</button>
+          </form>
+          <div id="financial-accounts" class="records-list"></div>
+        </section>
+        <section class="finance-section">
+          <h3>تسجيل حركة مالية</h3>
+          <form id="movement-form" class="record-form" novalidate>
+            <div class="form-fields">
+              <label class="form-field"><span>نوع الحركة</span><select name="operation"><option value="customer_receipt">قبض من عميل</option><option value="supplier_payment">دفع لمورد / تسوية</option><option value="supplier_advance">سلفة مورد</option><option value="market_expense">مصروف سوق عام</option><option value="shipment_expense">مصروف شحنة</option><option value="transfer">تحويل بين حسابين</option></select></label>
+              <label class="form-field"><span>التاريخ</span><input name="movement_date" type="date" required></label>
+              <label class="form-field"><span>المبلغ بأصغر وحدة نقدية</span><input name="amount_minor" type="number" min="1" step="1" required></label>
+              <label class="form-field" data-field="financial_account_id"><span>الحساب المالي</span><select name="financial_account_id"></select></label>
+              <label class="form-field" data-field="source_account_id" hidden><span>الحساب المصدر</span><select name="source_account_id"></select></label>
+              <label class="form-field" data-field="destination_account_id" hidden><span>الحساب المستلم</span><select name="destination_account_id"></select></label>
+              <label class="form-field" data-field="supplier_id" hidden><span>المورد</span><select name="supplier_id"></select></label>
+              <label class="form-field" data-field="customer_id" hidden><span>العميل</span><select name="customer_id"></select></label>
+              <label class="form-field" data-field="shipment_id" hidden><span>الشحنة</span><select name="shipment_id"></select></label>
+              <label class="form-field" data-field="expense_type" hidden><span>نوع المصروف</span><input name="expense_type"></label>
+              <label class="form-field"><span>ملاحظات</span><input name="notes"></label>
+            </div>
+            <button class="primary-button save-button" type="submit">حفظ الحركة والقيد</button>
+          </form>
+        </section>
+        <section class="finance-section">
+          <h3>أمانات السلال</h3>
+          <form id="basket-type-form" class="records-toolbar"><input id="basket-type-name" placeholder="اسم نوع السلة" required><button class="quiet-button" type="submit">إضافة نوع</button></form>
+          <form id="basket-form" class="form-fields">
+            <label class="form-field"><span>نوع السلة</span><select name="basket_type_id" required></select></label>
+            <label class="form-field"><span>نوع الطرف</span><select name="party_type"><option value="supplier">مورد</option><option value="customer">عميل</option><option value="broker">دلال</option></select></label>
+            <label class="form-field"><span>الطرف</span><select name="party_id" required></select></label>
+            <label class="form-field"><span>الحركة</span><select name="movement_type"><option value="out">تسليم</option><option value="returned">استرجاع سليم</option><option value="damaged">تالف</option><option value="lost">مفقود</option></select></label>
+            <label class="form-field"><span>الكمية</span><input name="quantity" type="number" min="1" step="1" required></label>
+            <label class="form-field"><span>التاريخ</span><input name="movement_date" type="date" required></label>
+            <label class="form-field"><span>ملاحظات</span><input name="notes"></label>
+            <button class="primary-button" type="submit">حفظ حركة العهدة</button>
+          </form>
+          <div id="basket-balances" class="records-list"></div>
+        </section>
+        <section class="finance-section">
+          <h3>مرتجع مبيعات</h3>
+          <form id="sale-return-form" class="form-fields">
+            <label class="form-field"><span>معرف الفاتورة</span><input name="sale_id" required></label>
+            <label class="form-field"><span>معرف بند البيع</span><input name="sale_item_id" required></label>
+            <label class="form-field"><span>الكمية المرتجعة</span><input name="quantity" type="number" min="1" step="1" required></label>
+            <label class="form-field"><span>حالة البضاعة</span><select name="condition_type"><option value="resalable">صالحة لإعادة البيع</option><option value="damaged">تالفة</option></select></label>
+            <label class="form-field"><span>تاريخ المرتجع</span><input name="return_date" type="date" required></label>
+            <label class="form-field"><span>ملاحظات</span><input name="notes"></label>
+            <button class="primary-button" type="submit">تسجيل المرتجع وعكس القيد</button>
+          </form>
+        </section>
+        <section class="finance-section">
+          <h3>تسوية المخزون</h3>
+          <form id="stock-adjustment-form" class="form-fields">
+            <label class="form-field"><span>معرف بند المخزون</span><input name="shipment_item_id" required></label>
+            <label class="form-field"><span>نوع التسوية</span><select name="adjustment_type"><option value="damage">تالف</option><option value="loss">مفقود</option><option value="correction">تصحيح كمية</option></select></label>
+            <label class="form-field"><span>الكمية</span><input name="quantity" type="number" min="1" step="1" required></label>
+            <label class="form-field"><span>التاريخ</span><input name="adjustment_date" type="date" required></label>
+            <label class="form-field"><span>ملاحظات</span><input name="notes"></label>
+            <button class="primary-button" type="submit">حفظ التسوية</button>
+          </form>
+        </section>
+        <section class="finance-section">
+          <h3>التقارير</h3>
+          <div class="records-toolbar"><label class="form-field"><span>من تاريخ</span><input id="report-from" type="date"></label><label class="form-field"><span>إلى تاريخ</span><input id="report-to" type="date"></label><button id="report-run" class="primary-button" type="button">عرض التقرير</button></div>
+          <div id="finance-report" class="summary-grid"></div>
+        </section>
+        <section class="finance-section"><h3>دفتر اليومية</h3><div id="journal-list" class="records-list"></div></section>
+      </section>
+
       <section class="system-status">
         <div class="status-heading"><span class="status-dot"></span><strong>حالة قاعدة البيانات</strong></div>
         <p id="database-status" role="status">جارٍ تهيئة SQLite...</p>
