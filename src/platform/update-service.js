@@ -1,6 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
-import { ErrorCode, LiveUpdate } from "@capawesome/capacitor-live-update";
+import { LiveUpdate } from "@capawesome/capacitor-live-update";
 import { checkForApkUpdate, applyApkUpdate } from "./apk-updater.js";
 import { isValidUpdateVersion } from "./update-validation.js";
 
@@ -106,7 +106,7 @@ export function createUpdateService() {
           try {
             await LiveUpdate.downloadBundle({ url: manifest.url, bundleId: manifest.bundleId, checksum: manifest.checksum, artifactType: "zip" });
           } catch (error) {
-            if (error.code !== ErrorCode.BundleAlreadyExists) throw error;
+            if (String(error.code || "") !== "BundleAlreadyExists" && !String(error.message || "").toLowerCase().includes("bundle already exists")) throw error;
             const bundles = await LiveUpdate.getBundles();
             if (!(bundles.bundleIds || []).includes(manifest.bundleId)) throw error;
           }
