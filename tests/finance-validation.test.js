@@ -59,3 +59,9 @@ test("يربط نموذج المرتجع بالفواتير وبنودها بد�
   assert.match(source, /listReturnableSaleItems/);
   assert.match(source, /elements\.sale_id\.addEventListener\("change",loadReturnableItems\)/);
 });
+
+test("يتحقق كشف الحساب من وجود الطرف ونشاطه قبل قراءة الدفتر", async () => {
+  const source = await readFile(new URL("../src/data/finance.js", import.meta.url), "utf8");
+  assert.match(source, /partyTables=\{supplier:"suppliers",customer:"customers",broker:"brokers"\}/);
+  assert.match(source, /الطرف غير موجود أو معطل/);
+});
