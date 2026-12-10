@@ -1,7 +1,7 @@
 import { isValidISODate } from "./date-validation.js";
 import { initializeDatabase } from "../storage/database.js";
 import { postJournalEntry } from "./finance.js";
-import { validateSaleReturnItems } from "./operations-validation.js";
+import { calculateReturnCommission, validateSaleReturnItems } from "./operations-validation.js";
 
 const uid = () => crypto.randomUUID();
 const validDate = isValidISODate;
@@ -96,8 +96,10 @@ export async function recordSaleReturn(data) {
       if (quantity>remaining) throw new Error("كمية المرتجع أكبر من الكمية المباعة المتبقية.");
       const row=sold.values[0], unit=Number(row.unit_price_minor);
       const gross=quantity*unit;
-      const market=Math.floor(Number(row.market_commission_minor)*quantity/Number(row.quantity));
-      const broker=Math.floor(Number(row.broker_commission_minor)*quantity/Number(row.quantity));
+      const previouslyReturned = Number(previous.values?.[0]?.quantity ?? 0);
+      const soldQuantity = Number(row.quantity);
+      const market = calculateReturnCommission(Number(row.market_commission_minor), soldQuantity, previouslyReturned, quantity);
+      const broker = calculateReturnCommission(Number(row.broker_commission_minor), soldQuantity, previouslyReturned, quantity);
       const net=gross-market-broker;
       if (![gross, market, broker, net].every(Number.isSafeInteger) || net < 0) {
         throw new Error("قيمة المرتجع أو العمولات تتجاوز الحد المالي المسموح.");
