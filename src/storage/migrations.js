@@ -348,5 +348,25 @@ export const migrations = [
       INSERT OR IGNORE INTO financial_accounts(id,name,account_type,currency_code,ledger_account_id)
         VALUES('FA-CASH-DEFAULT','الصندوق الرئيسي','cashbox','YER','FA-CASH-DEFAULT');
     `
+  },
+  {
+    version: 4,
+    sql: \`
+      CREATE TABLE IF NOT EXISTS party_ledger_entries (
+        id TEXT PRIMARY KEY NOT NULL,
+        party_type TEXT NOT NULL CHECK (party_type IN ('supplier','customer','broker')),
+        party_id TEXT NOT NULL,
+        entry_date TEXT NOT NULL,
+        debit_minor INTEGER NOT NULL DEFAULT 0 CHECK (debit_minor >= 0),
+        credit_minor INTEGER NOT NULL DEFAULT 0 CHECK (credit_minor >= 0),
+        source_type TEXT NOT NULL,
+        source_id TEXT NOT NULL,
+        journal_entry_id TEXT NOT NULL REFERENCES journal_entries(id),
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CHECK ((debit_minor > 0 AND credit_minor = 0) OR (credit_minor > 0 AND debit_minor = 0))
+      );
+      CREATE INDEX IF NOT EXISTS idx_party_ledger_party_date ON party_ledger_entries(party_type,party_id,entry_date);
+      CREATE INDEX IF NOT EXISTS idx_party_ledger_source ON party_ledger_entries(source_type,source_id);
+    \`
   }
 ];
