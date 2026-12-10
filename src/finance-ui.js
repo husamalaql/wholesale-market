@@ -9,7 +9,7 @@ import { createBasketType,recordBasketMovement,listBasketBalances,recordSaleRetu
 /** تهيئ لوحة الحسابات والعمليات المالية والأمانات والتقارير. */
 export function initializeFinanceScreen() {
   const panel=document.querySelector("#finance-screen");
-  const home=[...document.querySelectorAll(".welcome-panel,main > .management-panel:not(#shipments-screen):not(#sales-screen):not(#finance-screen),main > .section-heading,.module-grid,.system-status")];
+  const home=[...document.querySelectorAll(".welcome-panel,main > .management-panel:not(#shipments-screen):not(#users-screen):not(#sales-screen):not(#users-screen):not(#finance-screen):not(#users-screen),main > .section-heading,.module-grid,.system-status")];
   const accountForm=panel.querySelector("#account-form");
   const movementForm=panel.querySelector("#movement-form");
   const basketForm=panel.querySelector("#basket-form");
