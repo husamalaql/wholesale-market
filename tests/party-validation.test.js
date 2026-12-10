@@ -23,11 +23,11 @@ test("يشترط وحدة بيع للمنتج", () => {
 import { getPartySaveFields } from "../src/data/party-validation.js";
 
 test("يحافظ تعديل المورد على الرصيد الافتتاحي غير المعروض", () => {
-  assert.deepEqual(getPartySaveFields("suppliers", { name: "مورد معدل", phone: "" }, true), ["name", "phone", "address"]);
+  assert.deepEqual(getPartySaveFields("suppliers", { name: "مورد معدل", phone: "", address: "" }, true), ["name", "phone", "address"]);
 });
 
 test("يحافظ تعديل العميل على حد الائتمان غير المعروض", () => {
-  assert.deepEqual(getPartySaveFields("customers", { name: "عميل معدل" }, true), ["name"]);
+  assert.deepEqual(getPartySaveFields("customers", { name: "عميل معدل", phone: "", address: "" }, true), ["name", "phone", "address"]);
 });
 
 test("يشمل إنشاء المورد حقول الرصيد الافتراضية", () => {
