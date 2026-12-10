@@ -65,7 +65,7 @@ export async function createFinancialAccount(data) {
 }
 
 /** يسجل حركة مالية عامة بقيد مدين ودائن متوازن. */
-async function saveMovement({ table, values, date, description, sourceType, lines, auditType }) {
+async function saveMovement({ table, values, date, description, sourceType, lines, auditType, partyEffect }) {
   const db = await initializeDatabase(), id = uid();
   await db.execute("BEGIN IMMEDIATE;");
   try {
@@ -80,7 +80,7 @@ async function saveMovement({ table, values, date, description, sourceType, line
     const columns = ["id", ...Object.keys(values), "journal_entry_id"];
     const params = [id, ...Object.values(values), journal.id];
     await db.run(
-      `INSERT INTO ${table}(${columns.join(",")}) VALUES(${columns.map(() => "?").join(",")})`,
+      \`INSERT INTO \${table}(${columns.join(",")}) VALUES(${columns.map(() => "?").join(",")})`,
       params
     );
     await db.run("INSERT INTO audit_logs(id,action,entity_type,entity_id) VALUES(?,'insert',?,?)", [uid(), auditType, id]);
@@ -100,7 +100,8 @@ export async function recordCustomerReceipt(data) {
     table: "customer_receipts",
     values: { customer_id: data.customer_id, financial_account_id: data.financial_account_id, amount_minor: Number(data.amount_minor), receipt_date: data.date, notes: data.notes || null },
     date: data.date, description: "قبض من عميل", sourceType: "customer_receipt", auditType: "customer_receipt",
-    lines: [{ account_id: data.financial_account_id, debit_minor: Number(data.amount_minor) }, { account_id: "SYS-CUSTOMER-AR", credit_minor: Number(data.amount_minor) }]
+    lines: [{ account_id: data.financial_account_id, debit_minor: Number(data.amount_minor) }, { account_id: "SYS-CUSTOMER-AR", credit_minor: Number(data.amount_minor) }],
+    partyEffect: {party_type:"customer",party_id:data.customer_id,credit_minor:Number(data.amount_minor)}
   });
 }
 
@@ -112,7 +113,8 @@ export async function recordSupplierPayment(data) {
     table: "supplier_settlements",
     values: { supplier_id: data.supplier_id, financial_account_id: data.financial_account_id, amount_minor: Number(data.amount_minor), settlement_date: data.date, notes: data.notes || null },
     date: data.date, description: "تسوية مستحقات مورد", sourceType: "supplier_settlement", auditType: "supplier_settlement",
-    lines: [{ account_id: "SYS-SUPPLIER-AP", debit_minor: Number(data.amount_minor) }, { account_id: data.financial_account_id, credit_minor: Number(data.amount_minor) }]
+    lines: [{ account_id: "SYS-SUPPLIER-AP", debit_minor: Number(data.amount_minor) }, { account_id: data.financial_account_id, credit_minor: Number(data.amount_minor) }],
+    partyEffect: {party_type:"supplier",party_id:data.supplier_id,debit_minor:Number(data.amount_minor)}
   });
 }
 
@@ -124,7 +126,8 @@ export async function recordSupplierAdvance(data) {
     table: "supplier_advances",
     values: { supplier_id: data.supplier_id, financial_account_id: data.financial_account_id, amount_minor: Number(data.amount_minor), advance_date: data.date, notes: data.notes || null },
     date: data.date, description: "سلفة مورد", sourceType: "supplier_advance", auditType: "supplier_advance",
-    lines: [{ account_id: "SYS-SUPPLIER-ADVANCES", debit_minor: Number(data.amount_minor) }, { account_id: data.financial_account_id, credit_minor: Number(data.amount_minor) }]
+    lines: [{ account_id: "SYS-SUPPLIER-ADVANCES", debit_minor: Number(data.amount_minor) }, { account_id: data.financial_account_id, credit_minor: Number(data.amount_minor) }],
+    partyEffect: {party_type:"supplier",party_id:data.supplier_id,debit_minor:Number(data.amount_minor)}
   });
 }
 
@@ -145,13 +148,14 @@ export async function recordShipmentExpense(data) {
   validateMovement(data);
   if (!data.shipment_id || !data.financial_account_id || !String(data.expense_type ?? "").trim()) throw new Error("حدد الشحنة ونوع المصروف والحساب المالي.");
   const db = await initializeDatabase();
-  const shipment = await db.query("SELECT id FROM shipments WHERE id=? AND status<>'closed'", [data.shipment_id]);
+  const shipment = await db.query("SELECT id,supplier_id FROM shipments WHERE id=? AND status<>'closed'", [data.shipment_id]);
   if (!shipment.values?.length) throw new Error("الشحنة غير موجودة أو مغلقة.");
   return saveMovement({
     table: "shipment_expenses",
     values: { shipment_id: data.shipment_id, financial_account_id: data.financial_account_id, amount_minor: Number(data.amount_minor), expense_type: data.expense_type.trim(), expense_date: data.date, notes: data.notes || null },
     date: data.date, description: `مصروف شحنة: ${data.expense_type}`, sourceType: "shipment_expense", auditType: "shipment_expense",
-    lines: [{ account_id: "SYS-SUPPLIER-AP", debit_minor: Number(data.amount_minor) }, { account_id: data.financial_account_id, credit_minor: Number(data.amount_minor) }]
+    lines: [{ account_id: "SYS-SUPPLIER-AP", debit_minor: Number(data.amount_minor) }, { account_id: data.financial_account_id, credit_minor: Number(data.amount_minor) }],
+    partyEffect: {party_type:"supplier",party_id:shipment.values[0].supplier_id,debit_minor:Number(data.amount_minor)}
   });
 }
 
@@ -194,4 +198,20 @@ export async function getFinancialSummary(from, to) {
       (SELECT COALESCE(SUM(credit_minor),0) FROM journal_lines l JOIN journal_entries e ON e.id=l.journal_entry_id WHERE l.account_id='SYS-MARKET-COMMISSION' AND e.status='posted' AND e.entry_date BETWEEN ? AND ?) market_commissions
   `, [from, to, from, to]);
   return result.values?.[0] ?? {};
+}
+
+
+/** يعرض كشف حساب تفصيلياً لطرف واحد مع رصيد افتتاحي وحركة الفترة. */
+export async function getPartyStatement(partyType,partyId,from,to) {
+  if(!["supplier","customer","broker"].includes(partyType)||!partyId||
+    !datePattern.test(String(from))||!datePattern.test(String(to))||from>to) throw new Error("بيانات كشف الحساب غير صحيحة.");
+  const db=await initializeDatabase();
+  const r=await db.query(\`
+    SELECT entry_date,source_type,source_id,debit_minor,credit_minor,
+      SUM(debit_minor-credit_minor) OVER(ORDER BY entry_date,created_at,id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) running_balance
+    FROM party_ledger_entries
+    WHERE party_type=? AND party_id=? AND entry_date BETWEEN ? AND ?
+    ORDER BY entry_date,created_at,id
+  \`,[partyType,partyId,from,to]);
+  return r.values??[];
 }
