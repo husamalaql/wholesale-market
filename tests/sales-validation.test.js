@@ -5,6 +5,8 @@ import { validateSale } from "../src/data/sales-validation.js";
 const validSale = () => ({
   sold_at: "2026-12-10",
   sale_type: "cash",
+  financial_account_id: "cash-1",
+  broker_id: "broker-1",
   items: [{
     shipment_item_id: "stock-1",
     quantity: 2,
