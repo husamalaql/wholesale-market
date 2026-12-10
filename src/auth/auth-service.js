@@ -186,7 +186,7 @@ export async function assignUserToDevice(manager, deviceId, userId, deviceFinger
   await db.run(`
     INSERT INTO app_device_auth(device_id,user_id,device_fingerprint)
     VALUES(?,?,?)
-    ON CONFLICT(device_id) DO UPDATE SET user_id=excluded.user_id,is_active=1
+    ON CONFLICT(device_id) DO UPDATE SET user_id=excluded.user_id,device_fingerprint=excluded.device_fingerprint,is_active=1
   `, [deviceId, userId, String(deviceFingerprint).trim()]);
   return true;
 }
