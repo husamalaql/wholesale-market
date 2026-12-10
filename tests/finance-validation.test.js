@@ -1,0 +1,20 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { validateJournalLines, validateMoneyMovement } from "../src/data/finance-validation.js";
+
+test("يقبل القيد المتوازن",()=>{
+  assert.deepEqual(validateJournalLines([{account_id:"a",debit_minor:500},{account_id:"b",credit_minor:500}]),{valid:true,total:500});
+});
+test("يرفض القيد غير المتوازن",()=>{
+  assert.equal(validateJournalLines([{account_id:"a",debit_minor:500},{account_id:"b",credit_minor:499}]).valid,false);
+});
+test("يرفض الطرف الذي يجمع المدين والدائن أو المبلغ الكسري",()=>{
+  assert.equal(validateJournalLines([{debit_minor:10,credit_minor:10},{debit_minor:10}]).valid,false);
+  assert.equal(validateJournalLines([{debit_minor:1.5},{credit_minor:1.5}]).valid,false);
+});
+test("يتحقق من التاريخ والمبلغ",()=>{
+  assert.equal(validateMoneyMovement("2026-12-10",100),true);
+  assert.equal(validateMoneyMovement("bad",100),false);
+  assert.equal(validateMoneyMovement("2026-12-10",0),false);
+  assert.equal(validateMoneyMovement("2026-12-10",1.2),false);
+});
