@@ -343,6 +343,10 @@ export const migrations = [
         ('SYS-SHIPMENT-CLEARING','5100','مصروفات الشحنات','expense'),
         ('SYS-BASKET-DEPOSIT','2200','أمانات السلال','liability'),
         ('SYS-STOCK-LOSS','5200','فاقد وتالف المخزون','expense');
+      INSERT OR IGNORE INTO ledger_accounts(id,code,name,account_type,is_system)
+        VALUES('FA-CASH-DEFAULT','FA-CASH-DEFAULT','الصندوق الرئيسي','asset',1);
+      INSERT OR IGNORE INTO financial_accounts(id,name,account_type,currency_code,ledger_account_id)
+        VALUES('FA-CASH-DEFAULT','الصندوق الرئيسي','cashbox','YER','FA-CASH-DEFAULT');
     `
   }
 ];
