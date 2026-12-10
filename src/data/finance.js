@@ -213,7 +213,7 @@ export async function getFinancialSummary(from, to) {
 /** يعرض كشف حساب تفصيلياً لطرف واحد مع رصيد افتتاحي وحركة الفترة. */
 export async function getPartyStatement(partyType,partyId,from,to) {
   if(!["supplier","customer","broker"].includes(partyType)||!partyId||
-    !datePattern.test(String(from))||!datePattern.test(String(to))||from>to) throw new Error("بيانات كشف الحساب غير صحيحة.");
+    !isValidISODate(from)||!isValidISODate(to)||from>to) throw new Error("بيانات كشف الحساب غير صحيحة.");
   const db=await initializeDatabase();
   let opening=0;
   if(partyType==="supplier") {
