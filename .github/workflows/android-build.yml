@@ -71,6 +71,8 @@ jobs:
           node scripts/configure-android-signing.mjs
       - name: Sync Capacitor
         run: npx cap sync android
+      - name: Configure in-app APK updater
+        run: node scripts/configure-android-updater.mjs
       - name: Build signed release APK
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -97,6 +99,36 @@ jobs:
           echo "full_version=$FULL_VERSION" >> "$GITHUB_OUTPUT"
           echo "تم تجهيز ملفات APK الموقعة للمعماريات الأربع:"
           ls -lh release-output/
+      - name: Generate APK update manifest
+        run: |
+          node --input-type=module <<'NODE'
+          import { createHash } from 'node:crypto';
+          import { readFile, writeFile } from 'node:fs/promises';
+          import { APP_VERSION, APP_VERSION_CODE } from './src/platform/version.js';
+          import config from './capacitor.config.json' with { type: 'json' };
+          const version = APP_VERSION.split('.').slice(0, 3).join('.');
+          const abis = ['arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'];
+          const assets = [];
+          for (const abi of abis) {
+            const fileName = `wholesale-market-${version}-${abi}.apk`;
+            const bytes = await readFile('release-output/' + fileName);
+            assets.push({
+              abi, fileName, size: bytes.length,
+              sha256: createHash('sha256').update(bytes).digest('hex'),
+              downloadUrl: 'https://github.com/' + process.env.GITHUB_REPOSITORY + '/releases/download/android-latest/' + fileName
+            });
+          }
+          const manifest = {
+            appId: config.appId,
+            version,
+            versionCode: APP_VERSION_CODE,
+            sourceCommit: process.env.GITHUB_SHA,
+            releaseNotes: 'تحديث تطبيق سوق الجملة.',
+            assets
+          };
+          await writeFile('apk-update-manifest.json', JSON.stringify(manifest, null, 2) + '\\n');
+          NODE
+          test -s apk-update-manifest.json
       - name: Upload signed APK artifact
         uses: actions/upload-artifact@v4
         with:
@@ -110,7 +142,7 @@ jobs:
         run: |
           gh release delete android-latest --yes --cleanup-tag || true
           git tag -d android-latest || true
-          gh release create android-latest release-output/*.apk --title "سوق الجملة ${{ steps.release-name.outputs.version }}" --notes "إصدار Android Release موقع، بملف APK مستقل لكل معمارية مدعومة. رقم الإصدار الكامل: ${{ steps.release-name.outputs.full_version }}." --target "$GITHUB_SHA" --latest
+          gh release create android-latest release-output/*.apk apk-update-manifest.json --title "سوق الجملة ${{ steps.release-name.outputs.version }}" --notes "إصدار Android Release موقع، بملف APK مستقل لكل معمارية مدعومة. رقم الإصدار الكامل: ${{ steps.release-name.outputs.full_version }}." --target "$GITHUB_SHA" --latest
       - name: Replace latest OTA release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -123,7 +155,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/platform/version.js live-update-manifest.json
+          git add src/platform/version.js live-update-manifest.json apk-update-manifest.json
           git commit -m "chore: publish OTA manifest [skip ci]"
           for attempt in 1 2 3; do
             git fetch origin main
