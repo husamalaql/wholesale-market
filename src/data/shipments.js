@@ -19,7 +19,7 @@ export async function getShipment(id) {
 /** تحفظ الشحنة وبنودها في معاملة واحدة وتحمي الشحنات التي لها مبيعات. */
 export async function saveShipment(data,id=null) {
  const supplier=String(data.supplier_id??"").trim(),date=String(data.received_at??"").trim(),items=(data.items??[]).map(x=>({product_id:String(x.product_id??""),received_quantity:Number(x.received_quantity),purchase_cost_minor:Number(x.purchase_cost_minor??0)}));
- if(!supplier)throw Error("اختر المورد."); if(!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error("تاريخ الاستلام غير صحيح."); if(!items.length)throw Error("أضف منتجاً واحداً على الأقل.");
+ if(!supplier)throw Error("اختر المورد."); if(!isValidISODate(date))throw Error("تاريخ الاستلام غير صحيح."); if(!items.length)throw Error("أضف منتجاً واحداً على الأقل.");
  const seen=new Set(); for(const x of items){if(!x.product_id||seen.has(x.product_id))throw Error("لا يمكن تكرار المنتج في الشحنة.");seen.add(x.product_id);if(!Number.isSafeInteger(x.received_quantity)||x.received_quantity<=0)throw Error("الكمية يجب أن تكون عدداً صحيحاً أكبر من صفر.");if(!Number.isSafeInteger(x.purchase_cost_minor)||x.purchase_cost_minor<0)throw Error("تكلفة الشراء غير صحيحة.");}
  const db=await initializeDatabase(),sid=id??uid();await db.execute("BEGIN IMMEDIATE;");
  try {
