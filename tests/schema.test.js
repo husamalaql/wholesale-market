@@ -77,5 +77,11 @@ test("إنشاء الحسابات يقبل كلمات مرور بأي طول غ�
   assert.ok(!auth.includes("password.length < 6"));
   assert.match(screen,/makeField\("password", "كلمة المرور", "password"\)/);
   assert.match(screen,/makeField\("confirm_password", "تأكيد كلمة المرور", "password"\)/);
-  assert.doesNotMatch(screen,/makeField\("(?:password|confirm_password)".*?, 6\)/);
+  const managerSetupStart = screen.indexOf('if (state.needsManagerSetup) {');
+  const managerSetupEnd = screen.indexOf('if (!state.registered) {', managerSetupStart);
+  assert.ok(managerSetupStart >= 0 && managerSetupEnd > managerSetupStart);
+  const managerSetup = screen.slice(managerSetupStart, managerSetupEnd);
+  assert.match(managerSetup,/makeField\("password", "كلمة المرور", "password"\)/);
+  assert.match(managerSetup,/makeField\("confirm_password", "تأكيد كلمة المرور", "password"\)/);
+  assert.doesNotMatch(managerSetup,/makeField\("(?:password|confirm_password)".*?,\s*6\)/);
 });
