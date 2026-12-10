@@ -70,3 +70,9 @@ test("يعرض بنود الفاتورة القابلة للمرتجع فقط م
   assert.match(source, /listReturnableSaleItems/);
   assert.match(source, /HAVING i\.quantity-COALESCE\(SUM\(r\.quantity\),0\)>0/);
 });
+
+test("يعرض عناصر المخزون المتاحة فقط لتسوية المخزون", async () => {
+  const source = await readFile(new URL("../src/data/operations.js", import.meta.url), "utf8");
+  assert.match(source, /listStockAdjustableItems/);
+  assert.match(source, /i\.available_quantity>0 AND s\.status='open'/);
+});
