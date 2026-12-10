@@ -5,7 +5,7 @@
   "description": "نظام إدارة سوق الجملة",
   "type": "module",
   "scripts": {
-    "build": "node scripts/prepare-web.mjs",
+    "build": "node scripts/prepare-web.mjs && vite build --config vite.config.js",
     "test": "node --test",
     "cap:sync": "npm run build && cap sync android",
     "android": "cap open android"
@@ -16,6 +16,7 @@
     "@capacitor/core": "8.6.3"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.6.3"
+    "@capacitor/cli": "8.6.3",
+    "vite": "6.3.5"
   }
 }
