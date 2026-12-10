@@ -73,12 +73,13 @@ export async function recordSaleReturn(data) {
     await db.run("INSERT INTO sale_returns(id,return_no,sale_id,return_date,notes) VALUES(?,?,?,?,?)",
       [returnId,returnNo,data.sale_id,data.return_date,data.notes?.trim() || null]);
     const journalLines = [];
+    const partyRows = [];
     let grossTotal = 0;
     for (const item of data.items) {
       const quantity = Number(item.quantity);
       if (!item.sale_item_id || !Number.isSafeInteger(quantity) || quantity<=0 ||
           !["resalable","damaged"].includes(item.condition_type)) throw new Error("أحد بنود المرتجع غير صحيح.");
-      const sold = await db.query("SELECT i.*,si.available_quantity,s.sale_type,s.financial_account_id,s.customer_id FROM sale_items i JOIN shipment_items si ON si.id=i.shipment_item_id JOIN sales s ON s.id=i.sale_id WHERE i.id=? AND i.sale_id=?",
+      const sold = await db.query("SELECT i.*,si.available_quantity,sh.supplier_id,s.sale_type,s.financial_account_id,s.customer_id,s.broker_id FROM sale_items i JOIN shipment_items si ON si.id=i.shipment_item_id JOIN shipments sh ON sh.id=si.shipment_id JOIN sales s ON s.id=i.sale_id WHERE i.id=? AND i.sale_id=?",
         [item.sale_item_id,data.sale_id]);
       if (!sold.values?.length) throw new Error("بند البيع غير موجود في الفاتورة.");
       const previous = await db.query("SELECT COALESCE(SUM(quantity),0) quantity FROM sale_return_items WHERE sale_item_id=?",[item.sale_item_id]);
@@ -90,9 +91,9 @@ export async function recordSaleReturn(data) {
       const broker=Math.floor(Number(row.broker_commission_minor)*quantity/Number(row.quantity));
       const net=gross-market-broker;
       grossTotal+=gross;
-      if(net>0)journalLines.push({account_id:"SYS-SUPPLIER-AP",debit_minor:net});
+      if(net>0){journalLines.push({account_id:"SYS-SUPPLIER-AP",debit_minor:net});partyRows.push({party_type:"supplier",party_id:row.supplier_id,debit_minor:net,credit_minor:0});}
       if(market>0)journalLines.push({account_id:"SYS-MARKET-COMMISSION",debit_minor:market});
-      if(broker>0)journalLines.push({account_id:"SYS-BROKER-AP",debit_minor:broker});
+      if(broker>0){journalLines.push({account_id:"SYS-BROKER-AP",debit_minor:broker});partyRows.push({party_type:"broker",party_id:row.broker_id,debit_minor:broker,credit_minor:0});}
       if(item.condition_type==="resalable") {
         await db.run("UPDATE shipment_items SET available_quantity=available_quantity+? WHERE id=?",[quantity,row.shipment_item_id]);
       }
@@ -101,7 +102,9 @@ export async function recordSaleReturn(data) {
     }
     const first = (await db.query("SELECT sale_type,financial_account_id FROM sales WHERE id=?",[data.sale_id])).values[0];
     journalLines.push({account_id:first.sale_type==="cash"?first.financial_account_id:"SYS-CUSTOMER-AR",credit_minor:grossTotal});
-    await postJournalEntry(db,{date:data.return_date,description:"مرتجع مبيعات "+returnNo,sourceType:"sale_return",sourceId:returnId,lines:journalLines});
+    if(first.sale_type==="credit")partyRows.push({party_type:"customer",party_id:first.customer_id,debit_minor:0,credit_minor:grossTotal});
+    const journal=await postJournalEntry(db,{date:data.return_date,description:"مرتجع مبيعات "+returnNo,sourceType:"sale_return",sourceId:returnId,lines:journalLines});
+    for(const row of partyRows)await db.run("INSERT INTO party_ledger_entries(id,party_type,party_id,entry_date,debit_minor,credit_minor,source_type,source_id,journal_entry_id) VALUES(?,?,?,?,?,?,?,?,?)",[uid(),row.party_type,row.party_id,data.return_date,row.debit_minor,row.credit_minor,"sale_return",returnId,journal.id]);
     await db.run("INSERT INTO audit_logs(id,action,entity_type,entity_id) VALUES(?,'insert','sale_return',?)",[uid(),returnId]);
     await db.execute("COMMIT;");
     return {id:returnId,return_no:returnNo};
