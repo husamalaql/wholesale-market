@@ -220,13 +220,13 @@ export async function getPartyStatement(partyType,partyId,from,to) {
   const prior=await db.query("SELECT COALESCE(SUM(debit_minor),0) debit,COALESCE(SUM(credit_minor),0) credit FROM party_ledger_entries WHERE party_type=? AND party_id=? AND entry_date<?",[partyType,partyId,from]);
   const reverse=partyType==="customer"?1:-1;
   const openingBalance=opening+(Number(prior.values?.[0]?.debit??0)-Number(prior.values?.[0]?.credit??0))*reverse;
-  const r=await db.query(\`
+  const r=await db.query(`
     SELECT entry_date,source_type,source_id,debit_minor,credit_minor,
       SUM(debit_minor-credit_minor) OVER(ORDER BY entry_date,created_at,id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) running_balance
     FROM party_ledger_entries
     WHERE party_type=? AND party_id=? AND entry_date BETWEEN ? AND ?
     ORDER BY entry_date,created_at,id
-  \`,[partyType,partyId,from,to]);
+  `,[partyType,partyId,from,to]);
   const entries=(r.values??[]).map(row=>({...row,running_balance:openingBalance+(Number(row.running_balance)*reverse)}));
   return {opening_balance_minor:openingBalance,entries,closing_balance_minor:entries.length?entries[entries.length-1].running_balance:openingBalance};
 }
@@ -234,7 +234,7 @@ export async function getPartyStatement(partyType,partyId,from,to) {
 /** يعرض أرصدة الموردين والعملاء والدلالين من دفاترهم الفرعية. */
 export async function listPartyBalances() {
   const db=await initializeDatabase();
-  const r=await db.query(\`
+  const r=await db.query(`
     SELECT 'supplier' party_type,s.id party_id,s.name party_name,
       s.opening_balance_minor+COALESCE(SUM(l.credit_minor-l.debit_minor),0) balance_minor
     FROM suppliers s LEFT JOIN party_ledger_entries l ON l.party_type='supplier' AND l.party_id=s.id
@@ -248,6 +248,6 @@ export async function listPartyBalances() {
     FROM brokers b LEFT JOIN party_ledger_entries l ON l.party_type='broker' AND l.party_id=b.id
     WHERE b.is_active=1 GROUP BY b.id
     ORDER BY party_name
-  \`);
+  `);
   return r.values??[];
 }
