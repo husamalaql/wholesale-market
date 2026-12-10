@@ -1,22 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="أيقونة سوق الجملة">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#17613f"/><stop offset="1" stop-color="#082b20"/></linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe49a"/><stop offset="1" stop-color="#c28a28"/></linearGradient>
+    <linearGradient id="background" x1="120" y1="70" x2="900" y2="980" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#176B4B"/><stop offset="1" stop-color="#082D24"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="300" y1="250" x2="720" y2="760" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFE5A0"/><stop offset="1" stop-color="#D6A84F"/>
+    </linearGradient>
+    <linearGradient id="crate" x1="300" y1="570" x2="720" y2="820" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF8E8"/><stop offset="1" stop-color="#E9D9B8"/>
+    </linearGradient>
+    <filter id="shadow" x="170" y="170" width="684" height="700" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
   </defs>
-  <rect x="12" y="12" width="488" height="488" rx="104" fill="url(#bg)" stroke="url(#gold)" stroke-width="12"/>
-  <path d="M82 190 256 82l174 108v28H82z" fill="#d9ad4d" stroke="#ffe49a" stroke-width="8" stroke-linejoin="round"/>
-  <path d="M112 204h288v176H112z" fill="#174d35" stroke="#e6bd61" stroke-width="9"/>
-  <path d="M145 230h222v116H145z" fill="#0c3325"/>
-  <g fill="#d7a34a" stroke="#ffe2a0" stroke-width="5">
-    <path d="M132 344h114v76H132z"/><path d="M266 344h114v76H266z"/>
-    <path d="M132 365h114M266 365h114" fill="none"/>
-  </g>
-  <g fill="#d7ad62" stroke="#f8df9b" stroke-width="4">
-    <ellipse cx="178" cy="286" rx="29" ry="21"/><ellipse cx="220" cy="300" rx="28" ry="20"/>
-    <ellipse cx="295" cy="286" rx="24" ry="30"/><ellipse cx="339" cy="299" rx="25" ry="28"/>
-  </g>
-  <path d="M256 250v148" stroke="#e8c46f" stroke-width="7" stroke-linecap="round"/>
-  <rect x="218" y="260" width="76" height="106" rx="12" fill="#f7efd9" stroke="#d8ad4c" stroke-width="7"/>
-  <path d="m234 287 8 9 16-19m-24 43 8 9 16-19m-24 43 8 9 16-19" fill="none" stroke="#216b46" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M73 424q183 92 366 0" fill="none" stroke="url(#gold)" stroke-width="13" stroke-linecap="round"/>
+  <rect width="1024" height="1024" rx="224" fill="url(#background)"/>
+  <path d="M130 770C270 900 720 950 900 700" fill="none" stroke="#FFFFFF" stroke-opacity=".055" stroke-width="72" stroke-linecap="round"/>
+  <path d="M250 390 512 220 774 390" fill="none" stroke="#061F19" stroke-opacity=".35" stroke-width="78" stroke-linecap="round" stroke-linejoin="round" filter="url(#shadow)"/>
+  <path d="M250 390 512 220 774 390" fill="none" stroke="url(#gold)" stroke-width="62" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M292 390H732V700H292Z" fill="#F8F4E9"/>
+  <path d="M292 390H732V474H292Z" fill="#E5B85E"/>
+  <path d="M292 390H732" stroke="#FFF0C8" stroke-width="18" stroke-linecap="round"/>
+  <path d="M292 474H732" stroke="#C28C36" stroke-opacity=".55" stroke-width="12"/>
+  <path d="M330 474V418H420V474M466 474V418H556V474M602 474V418H692V474" fill="#FFF8E8" opacity=".96"/>
+  <rect x="344" y="522" width="336" height="178" rx="20" fill="#103E30"/>
+  <path d="M372 674V575L512 520L652 575V674" fill="none" stroke="#D6A84F" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M372 575 512 630 652 575M512 630V674" fill="none" stroke="#D6A84F" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M398 594 512 550 626 594" fill="none" stroke="#F8E4B2" stroke-opacity=".85" stroke-width="10" stroke-linecap="round"/>
+  <rect x="362" y="704" width="300" height="108" rx="18" fill="url(#crate)"/>
+  <path d="M362 742H662M512 704V812" stroke="#B88A43" stroke-width="14" stroke-linecap="round"/>
+  <path d="M388 720H486M538 720H636" stroke="#FFFFFF" stroke-opacity=".8" stroke-width="8" stroke-linecap="round"/>
+  <path d="M320 844H704" stroke="#F3D58E" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="512" cy="312" r="38" fill="#FFF7E6"/>
+  <path d="M512 286V338M486 312H538" stroke="#176B4B" stroke-width="13" stroke-linecap="round"/>
 </svg>
