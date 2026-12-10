@@ -30,10 +30,24 @@ updateButton.addEventListener("click", async () => {
       showToast("التطبيق محدث إلى آخر إصدار متاح.", "success");
       return;
     }
-    if (result.type === "apk-required") {
+    if (result.type === "apk") {
       updateButton.dataset.state = "available";
       updateButton.textContent = "يوجد تحديث";
-      await showDialog({ title: "يلزم تحديث التطبيق", message: `تحديث الواجهة ${result.version} يتطلب تثبيت إصدار APK ${result.minAppVersion} أو أحدث أولاً.`, type: "warning", actions: [{ label: "حسناً", value: "ok", type: "warning" }] });
+      const answer = await showDialog({
+        title: "تحديث تطبيق جديد",
+        message: `يتوفر إصدار APK جديد ${result.version}. سيتم تنزيل الملف المتوافق مع هذا الجهاز والتحقق منه قبل التثبيت.`,
+        details: result.notes || "",
+        type: "info",
+        actions: [
+          { label: result.downloaded ? "تثبيت التحديث" : "تنزيل التحديث", value: "apply", type: "success" },
+          { label: "لاحقاً", value: "later", type: "info" }
+        ]
+      });
+      if (answer === "apply") {
+        updateButton.dataset.state = "applying";
+        updateButton.textContent = "جارٍ تنزيل التحديث";
+        await updateService.applyPendingUpdate();
+      }
       return;
     }
     updateButton.dataset.state = "available";
