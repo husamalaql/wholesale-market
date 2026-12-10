@@ -32,7 +32,7 @@ export async function postJournalEntry(db, { date, description, sourceType, sour
 export async function listFinancialAccounts() {
   const db = await initializeDatabase();
   const result = await db.query(`
-    SELECT f.*, COALESCE(SUM(j.debit_minor-j.credit_minor),0) balance_minor
+    SELECT f.*, COALESCE(SUM(CASE WHEN e.id IS NOT NULL THEN j.debit_minor-j.credit_minor ELSE 0 END),0) balance_minor
     FROM financial_accounts f LEFT JOIN journal_lines j ON j.account_id=f.id
     LEFT JOIN journal_entries e ON e.id=j.journal_entry_id AND e.status='posted'
     WHERE f.is_active=1 GROUP BY f.id ORDER BY f.name
