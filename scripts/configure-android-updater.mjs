@@ -84,14 +84,14 @@ if (!activity.includes("registerPlugin(MarketDevicePlugin.class)")) {
   if (activity.includes("super.onCreate(savedInstanceState);")) {
     activity = activity.replace("super.onCreate(savedInstanceState);", "registerPlugin(MarketDevicePlugin.class);\n        super.onCreate(savedInstanceState);");
   } else {
-    activity = activity.replace(/extends BridgeActivity\\s*\\{/, "extends BridgeActivity {\n    @Override\n    public void onCreate(android.os.Bundle savedInstanceState) {\n        registerPlugin(MarketDevicePlugin.class);\n        super.onCreate(savedInstanceState);\n    }");
+    activity = activity.replace(/extends BridgeActivity\s*\{/, "extends BridgeActivity {\n    @Override\n    public void onCreate(android.os.Bundle savedInstanceState) {\n        registerPlugin(MarketDevicePlugin.class);\n        super.onCreate(savedInstanceState);\n    }");
   }
 }
 await writeFile(activityPath, activity, "utf8");
 
 let manifest = await readFile(manifestPath, "utf8");
 if (!manifest.includes("android.permission.REQUEST_INSTALL_PACKAGES")) {
-  manifest = manifest.replace(/<application\\b/, '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <application');
+  manifest = manifest.replace(/<application\b/, '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <application');
 }
 if (!manifest.includes("androidx.core.content.FileProvider")) {
   manifest = manifest.replace("</application>", '    <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.fileprovider" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" /></provider>\n  </application>');
