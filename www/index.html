@@ -151,7 +151,7 @@
         <section class="finance-section">
           <h3>تسوية المخزون</h3>
           <form id="stock-adjustment-form" class="form-fields">
-            <label class="form-field"><span>معرف بند المخزون</span><input name="shipment_item_id" required></label>
+            <label class="form-field"><span>بند المخزون</span><select name="shipment_item_id" required></select></label>
             <label class="form-field"><span>نوع التسوية</span><select name="adjustment_type"><option value="damage">تالف</option><option value="loss">مفقود</option><option value="correction">تصحيح كمية</option></select></label>
             <label class="form-field"><span>الكمية</span><input name="quantity" type="number" min="1" step="1" required></label>
             <label class="form-field"><span>التاريخ</span><input name="adjustment_date" type="date" required></label>
