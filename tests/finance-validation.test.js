@@ -34,3 +34,9 @@ test("يحسب رصيد الحساب من القيود المرحلة فقط", a
   const source = await readFile(new URL("../src/data/finance.js", import.meta.url), "utf8");
   assert.match(source, /SUM\(CASE WHEN e\.id IS NOT NULL THEN j\.debit_minor-j\.credit_minor ELSE 0 END\)/);
 });
+
+test("يستخدم كشف حساب الطرف مدقق التاريخ المشترك", async () => {
+  const source = await readFile(new URL("../src/data/finance.js", import.meta.url), "utf8");
+  assert.match(source, /!isValidISODate\(from\)\|\|!isValidISODate\(to\)\|\|from>to/);
+  assert.doesNotMatch(source, /datePattern/);
+});
