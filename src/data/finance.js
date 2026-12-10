@@ -215,6 +215,9 @@ export async function getPartyStatement(partyType,partyId,from,to) {
   if(!["supplier","customer","broker"].includes(partyType)||!partyId||
     !isValidISODate(from)||!isValidISODate(to)||from>to) throw new Error("بيانات كشف الحساب غير صحيحة.");
   const db=await initializeDatabase();
+  const partyTables={supplier:"suppliers",customer:"customers",broker:"brokers"};
+  const party=await db.query(`SELECT id FROM ${partyTables[partyType]} WHERE id=? AND is_active=1`,[partyId]);
+  if(!party.values?.length)throw new Error("الطرف غير موجود أو معطل.");
   let opening=0;
   if(partyType==="supplier") {
     const p=await db.query("SELECT opening_balance_minor FROM suppliers WHERE id=?",[partyId]);
