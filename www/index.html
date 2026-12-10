@@ -13,29 +13,41 @@
   <div class="app-shell">
     <header class="topbar">
       <img class="brand-mark" src="./assets/icon.svg" alt="">
-      <div class="brand-copy">
-        <h1>سوق الجملة</h1>
-        <p>إدارة المبيعات والشحنات والحسابات</p>
-      </div>
+      <div class="brand-copy"><h1>سوق الجملة</h1><p>إدارة المبيعات والشحنات والحسابات</p></div>
       <span class="device-pill" id="device-role">جهاز غير مهيأ</span>
     </header>
     <main>
       <section class="welcome-panel">
-        <div>
-          <span class="eyebrow">لوحة المتابعة</span>
-          <h2>إدارة السوق من مكان واحد</h2>
-          <p>تبدأ البيانات محلياً على هذا الجهاز، وتتم مزامنتها وفق صلاحيات الجهاز المعتمد.</p>
-        </div>
+        <div><span class="eyebrow">لوحة المتابعة</span><h2>إدارة السوق من مكان واحد</h2><p>تبدأ البيانات محلياً على هذا الجهاز، وتتم مزامنتها وفق صلاحيات الجهاز المعتمد.</p></div>
         <div class="welcome-symbol" aria-hidden="true">₪</div>
       </section>
-      <section class="section-heading">
-        <div><span class="eyebrow">الوحدات الرئيسية</span><h2>أقسام النظام</h2></div>
-        <span class="section-note">النسخة التأسيسية</span>
+
+      <section class="management-panel" aria-labelledby="management-title">
+        <div class="section-heading"><div><span class="eyebrow">البيانات الأساسية</span><h2 id="management-title">إدارة الأطراف والمنتجات</h2></div></div>
+        <nav class="entity-tabs" aria-label="أنواع البيانات">
+          <button class="entity-tab active" data-entity="suppliers" type="button">الموردون</button>
+          <button class="entity-tab" data-entity="customers" type="button">العملاء</button>
+          <button class="entity-tab" data-entity="brokers" type="button">الدلالون</button>
+          <button class="entity-tab" data-entity="products" type="button">المنتجات</button>
+        </nav>
+        <div class="records-toolbar">
+          <label class="search-field"><span>بحث</span><input id="record-search" type="search" placeholder="ابحث بالاسم أو الهاتف" autocomplete="off"></label>
+          <button id="add-record" class="primary-button" type="button">إضافة جديد</button>
+        </div>
+        <p id="records-count" class="records-count">جارٍ تحميل البيانات...</p>
+        <div id="records-list" class="records-list" aria-live="polite"></div>
+        <form id="record-form" class="record-form" hidden novalidate>
+          <div class="form-heading"><h3 id="form-title">إضافة سجل</h3><button id="cancel-edit" class="quiet-button" type="button">إلغاء</button></div>
+          <div id="form-fields" class="form-fields"></div>
+          <p id="form-error" class="form-error" role="alert"></p>
+          <button class="primary-button save-button" type="submit">حفظ البيانات</button>
+        </form>
       </section>
+
+      <section class="section-heading"><div><span class="eyebrow">الوحدات الرئيسية</span><h2>أقسام النظام</h2></div><span class="section-note">قيد التطوير</span></section>
       <section class="module-grid" aria-label="أقسام النظام">
         <article class="module-card"><span class="module-icon">▤</span><h3>الشحنات والمخزون</h3><p>استلام الشحنات وتتبع أرصدة الموردين.</p></article>
         <article class="module-card"><span class="module-icon">⇄</span><h3>المبيعات</h3><p>تسجيل البيع النقدي والآجل حسب الشحنة.</p></article>
-        <article class="module-card"><span class="module-icon">♙</span><h3>الموردون والعملاء</h3><p>إدارة الأطراف والأرصدة والتعاملات.</p></article>
         <article class="module-card"><span class="module-icon">٪</span><h3>العمولات والتسويات</h3><p>احتساب عمولة السوق والدلال وتسوية المستحقات.</p></article>
         <article class="module-card"><span class="module-icon">▣</span><h3>الحسابات المالية</h3><p>الصندوق والبنوك والصرافة والمحافظ.</p></article>
         <article class="module-card"><span class="module-icon">▧</span><h3>المصروفات والأمانات</h3><p>فصل مصروفات الشحنات عن مصروفات السوق.</p></article>
