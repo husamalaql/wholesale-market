@@ -19,10 +19,33 @@ test("ترقية الحسابات والعمليات تنشئ الجداول ا�
 });
 test("تهيئة قاعدة البيانات تستخدم آخر إصدار للمخطط",async()=>{
   const source=await readFile(new URL("../src/storage/database.js",import.meta.url),"utf8");
-  assert.match(source,/DATABASE_VERSION = 4/);
+  assert.match(source,/DATABASE_VERSION = 5/);
 });
 
 test("ترقية دفتر الأطراف تنشئ قيود الموردين والعملاء والدلالين",()=>{
   assert.equal(migrations[3].version,4);
   assert.ok(migrations[3].sql.includes("CREATE TABLE IF NOT EXISTS party_ledger_entries"));
+});
+
+test("ترقية المصادقة تنشئ حسابات المستخدمين وربط الجهاز بحساب واحد",()=>{
+  assert.equal(migrations[4].version,5);
+  for(const role of ["manager","broker","cashier"]) assert.ok(migrations[4].sql.includes("'" + role + "'"));
+  assert.ok(migrations[4].sql.includes("CREATE TABLE IF NOT EXISTS app_device_auth"));
+});
+test("المصادقة تستخدم اشتقاق كلمة المرور وتقييد المحاولات",async()=>{
+  const source=await readFile(new URL("../src/auth/auth-service.js",import.meta.url),"utf8");
+  assert.match(source,/PBKDF2/);
+  assert.match(source,/password_iterations/);
+  assert.match(source,/failed_attempts/);
+  assert.match(source,/locked_until/);
+});
+test("واجهة التطبيق تشترط المصادقة قبل إظهار لوحة الإدارة",async()=>{
+  const source=await readFile(new URL("../src/main.js",import.meta.url),"utf8");
+  assert.match(source,/initializeAuthScreen/);
+});
+test("خدمة التحديث تتحقق من إصدار OTA وبصمة الحزمة",async()=>{
+  const source=await readFile(new URL("../src/platform/update-service.js",import.meta.url),"utf8");
+  assert.match(source,/SHA|checksum/);
+  assert.match(source,/minAppVersion/);
+  assert.match(source,/setNextBundle/);
 });
