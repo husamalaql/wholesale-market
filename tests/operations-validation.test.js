@@ -64,3 +64,9 @@ test("يتحقق من وجود الطرف النشط قبل تسجيل حركة 
   assert.match(source, /const partyTables = \{ supplier: "suppliers", customer: "customers", broker: "brokers" \}/);
   assert.match(source, /WHERE id=\? AND is_active=1/);
 });
+
+test("يعرض بنود الفاتورة القابلة للمرتجع فقط مع الكمية المتبقية", async () => {
+  const source = await readFile(new URL("../src/data/operations.js", import.meta.url), "utf8");
+  assert.match(source, /listReturnableSaleItems/);
+  assert.match(source, /HAVING i\.quantity-COALESCE\(SUM\(r\.quantity\),0\)>0/);
+});
