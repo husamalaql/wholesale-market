@@ -21,23 +21,23 @@ updateButton.addEventListener("click", async () => {
   if (updateButton.disabled) return;
   updateButton.disabled = true;
   updateButton.dataset.state = "checking";
-  updateButton.textContent = "جارٍ التحقق من التحديث";
+  updateButton.textContent = "جارٍ البحث عن تحديث...";
   try {
     const result = await updateService.checkForUpdate();
     if (!result.available) {
       updateButton.dataset.state = "current";
-      updateButton.textContent = "هذا آخر تحديث";
+      updateButton.textContent = "لا يوجد تحديث";
       showToast("التطبيق محدث إلى آخر إصدار متاح.", "success");
       return;
     }
     if (result.type === "apk-required") {
       updateButton.dataset.state = "available";
-      updateButton.textContent = "يتطلب تحديث APK";
+      updateButton.textContent = "يوجد تحديث";
       await showDialog({ title: "يلزم تحديث التطبيق", message: `تحديث الواجهة ${result.version} يتطلب تثبيت إصدار APK ${result.minAppVersion} أو أحدث أولاً.`, type: "warning", actions: [{ label: "حسناً", value: "ok", type: "warning" }] });
       return;
     }
     updateButton.dataset.state = "available";
-    updateButton.textContent = "هناك تحديث جديد";
+    updateButton.textContent = "يوجد تحديث";
     const answer = await showDialog({ title: "تحديث جديد متاح", message: `يتوفر تحديث لواجهة التطبيق بالإصدار ${result.version}. هل تريد تنزيله وتطبيقه الآن؟`, type: "info", actions: [{ label: "تطبيق التحديث", value: "apply", type: "success" }, { label: "لاحقاً", value: "later", type: "info" }] });
     if (answer === "apply") {
       updateButton.dataset.state = "applying";
