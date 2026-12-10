@@ -4,7 +4,8 @@ import {
   listJournalEntries,getFinancialSummary,getPartyStatement
 } from "./data/finance.js";
 import { initializeDatabase } from "./storage/database.js";
-import { createBasketType,recordBasketMovement,listBasketBalances,recordSaleReturn,recordStockAdjustment,getOperationalReports } from "./data/operations.js";
+import { listSales } from "./data/sales.js";
+import { createBasketType,recordBasketMovement,listBasketBalances,recordSaleReturn,recordStockAdjustment,getOperationalReports,listReturnableSaleItems } from "./data/operations.js";
 
 /** تهيئ لوحة الحسابات والعمليات المالية والأمانات والتقارير. */
 export function initializeFinanceScreen() {
@@ -39,7 +40,8 @@ export function initializeFinanceScreen() {
       db.query("SELECT id,name FROM customers WHERE is_active=1 ORDER BY name"),
       db.query("SELECT id,name FROM brokers WHERE is_active=1 ORDER BY name"),
       db.query("SELECT id,COALESCE(reference_no,'شحنة')||' — '||u.name name FROM shipments s JOIN suppliers u ON u.id=s.supplier_id WHERE s.status='open' ORDER BY s.received_at DESC"),
-      db.query("SELECT id,name FROM basket_types WHERE is_active=1 ORDER BY name")
+      db.query("SELECT id,name FROM basket_types WHERE is_active=1 ORDER BY name"),
+      listSales()
     ]);
     accounts=a;parties={suppliers:s.values??[],customers:c.values??[],brokers:b.values??[]};shipments=sh.values??[];basketTypes=bt.values??[];
     option(movementForm.elements.financial_account_id,"اختر الحساب",accounts);
@@ -50,6 +52,9 @@ export function initializeFinanceScreen() {
     option(movementForm.elements.shipment_id,"اختر الشحنة",shipments);
     option(basketForm.elements.basket_type_id,"نوع السلة",basketTypes);
     option(basketForm.elements.party_id,"الطرف",[]);
+    const returnForm=panel.querySelector("#sale-return-form");
+    option(returnForm.elements.sale_id,"اختر الفاتورة",sales.map(s=>({id:s.id,name:s.sale_no+" • "+s.sold_at+" • "+(s.customer_name||"بدون عميل")})));
+    option(returnForm.elements.sale_item_id,"اختر بند البيع",[]);
     updateStatementParties();
     renderAccounts();
   }
@@ -168,6 +173,15 @@ export function initializeFinanceScreen() {
     catch(x){error.textContent=x.message||"تعذر إضافة نوع السلة.";}
   });
 
+  async function loadReturnableItems(){
+    const form=panel.querySelector("#sale-return-form");
+    const items=await listReturnableSaleItems(form.elements.sale_id.value);
+    option(form.elements.sale_item_id,"اختر بند البيع",items.map(item=>({
+      id:item.id,
+      name:item.product_name+" — متبقي "+item.remaining_quantity+" "+item.unit_name
+    })));
+  }
+
   async function renderBaskets(){
     const list=panel.querySelector("#basket-balances");list.replaceChildren();
     const rows=await listBasketBalances();
@@ -200,10 +214,11 @@ export function initializeFinanceScreen() {
     await loadChoices();home.forEach(x=>x.hidden=true);panel.hidden=false;showMovementFields();await renderJournal();await renderBaskets();await renderSummary();
   });
   panel.querySelector("#finance-back").addEventListener("click",()=>{panel.hidden=true;home.forEach(x=>x.hidden=false);});
+  panel.querySelector("#sale-return-form").elements.sale_id.addEventListener("change",loadReturnableItems);
   panel.querySelector("#sale-return-form").addEventListener("submit",async e=>{
     e.preventDefault();error.textContent="";
     const d=Object.fromEntries(new FormData(e.currentTarget));
-    try{const lineId=d.sale_item_id;await recordSaleReturn({sale_id:d.sale_id,return_date:d.return_date,notes:d.notes,items:[{sale_item_id:lineId,quantity:Number(d.quantity),condition_type:d.condition_type}]});e.currentTarget.reset();await renderJournal();}
+    try{const lineId=d.sale_item_id;await recordSaleReturn({sale_id:d.sale_id,return_date:d.return_date,notes:d.notes,items:[{sale_item_id:lineId,quantity:Number(d.quantity),condition_type:d.condition_type}]});e.currentTarget.reset();await loadReturnableItems();await renderJournal();}
     catch(x){error.textContent=x.message||"تعذر تسجيل المرتجع.";}
   });
   panel.querySelector("#stock-adjustment-form").addEventListener("submit",async e=>{
