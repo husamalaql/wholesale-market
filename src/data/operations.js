@@ -113,7 +113,7 @@ export async function recordSaleReturn(data) {
       await db.run("INSERT INTO sale_return_items(id,return_id,sale_item_id,quantity,condition_type,amount_minor) VALUES(?,?,?,?,?,?)",
         [uid(),returnId,item.sale_item_id,quantity,item.condition_type,gross]);
     }
-    const first = (await db.query("SELECT sale_type,financial_account_id FROM sales WHERE id=?",[data.sale_id])).values[0];
+    const first = (await db.query("SELECT sale_type,financial_account_id,customer_id FROM sales WHERE id=?",[data.sale_id])).values[0];
     journalLines.push({account_id:first.sale_type==="cash"?first.financial_account_id:"SYS-CUSTOMER-AR",credit_minor:grossTotal});
     if(first.sale_type==="credit")partyRows.push({party_type:"customer",party_id:first.customer_id,debit_minor:0,credit_minor:grossTotal});
     const journal=await postJournalEntry(db,{date:data.return_date,description:"مرتجع مبيعات "+returnNo,sourceType:"sale_return",sourceId:returnId,lines:journalLines});
