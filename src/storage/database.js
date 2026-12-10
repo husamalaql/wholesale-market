@@ -3,7 +3,7 @@ import { CapacitorSQLite, SQLiteConnection } from "@capacitor-community/sqlite";
 import { migrations } from "./migrations.js";
 
 const DATABASE_NAME = "wholesale_market";
-const DATABASE_VERSION = 2;
+const DATABASE_VERSION = 3;
 const sqlite = new SQLiteConnection(CapacitorSQLite);
 let databasePromise;
 
