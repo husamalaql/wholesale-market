@@ -61,6 +61,7 @@ export function initializeSalesScreen() {
     });
     productLabel.append(caption, select);
     const quantity = field("الكمية", "quantity", "1");
+    quantity.querySelector("input").min = "1";
     quantity.querySelector("input").max = "1";
     const price = field("سعر الكيس", "unit_price_minor", "", "number");
     const market = field("عمولة السوق", "market_commission_minor", "0");
