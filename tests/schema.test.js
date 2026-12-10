@@ -85,3 +85,25 @@ test("إنشاء الحسابات يقبل كلمات مرور بأي طول غ�
   assert.match(managerSetup,/makeField\("confirm_password", "تأكيد كلمة المرور", "password"\)/);
   assert.doesNotMatch(managerSetup,/makeField\("(?:password|confirm_password)".*?,\s*6\)/);
 });
+
+
+test("جميع واجهات إنشاء الحسابات وتسجيل الدخول تقبل كلمة مرور من محرف واحد", async () => {
+  const auth = await readFile(new URL("../src/auth/auth-service.js", import.meta.url), "utf8");
+  const login = await readFile(new URL("../src/ui/auth-screen.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../www/index.html", import.meta.url), "utf8");
+  assert.doesNotMatch(auth, /password\.length\s*<\s*6|6 أحرف أو أرقام على الأقل/);
+  assert.match(login, /makeField\("password", "كلمة المرور", "password"\)/);
+  assert.doesNotMatch(login, /makeField\("password", "كلمة المرور", "password",\s*6\)/);
+  assert.doesNotMatch(html, /minlength=["']6["']|6 أحرف أو أرقام على الأقل/);
+  assert.match(auth, /if \(!username \|\| !displayName \|\| !password\)/);
+});
+
+test("تحديث APK يتحقق من معمارية الجهاز والحجم وبصمة الملف", async () => {
+  const updater = await readFile(new URL("../src/platform/apk-updater.js", import.meta.url), "utf8");
+  const workflow = await readFile(new URL("../.github/workflows/android-build.yml", import.meta.url), "utf8");
+  assert.match(updater, /getSupportedAbis/);
+  assert.match(updater, /SHA-256/);
+  assert.match(updater, /Directory\.External/);
+  assert.match(workflow, /Generate APK update manifest/);
+  assert.match(workflow, /apk-update-manifest\.json/);
+});
