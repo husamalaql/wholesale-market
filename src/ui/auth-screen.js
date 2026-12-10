@@ -28,11 +28,23 @@ function makeField(name, caption, type = "text", minLength = 0) {
   label.append(input);
   return { label, input };
 }
-function showPairForm(card, onDone, showCheck = true) {
+function showPairForm(card, onDone, showCheck = true, onBack = null) {
   const form = document.createElement("form");
   form.className = "auth-form";
   const address = makeField("address", "عنوان الجهاز الرئيسي (IP:PORT)");
-  const code = makeField("code", "رمز الربط", "password");
+  address.input.placeholder = "مثال: 192.168.1.10:38765";
+  address.input.autocapitalize = "off";
+  address.input.spellcheck = false;
+  const addressHint = document.createElement("small");
+  addressHint.className = "auth-field-hint";
+  addressHint.textContent = "أدخل عنوان IP للجهاز الرئيسي المتصل بنفس شبكة Wi-Fi، مع المنفذ 38765.";
+  const code = makeField("code", "رمز الربط (32 خانة)", "password", 32);
+  code.input.maxLength = 32;
+  code.input.autocapitalize = "off";
+  code.input.spellcheck = false;
+  const codeHint = document.createElement("small");
+  codeHint.className = "auth-field-hint";
+  codeHint.textContent = "أنشئ الرمز من الجهاز الرئيسي عبر: المستخدمون والأجهزة ← إنشاء رمز ربط. الرمز صالح لعشر دقائق ولمحاولة واحدة.";
   const error = document.createElement("p");
   error.className = "auth-error";
   error.setAttribute("role", "alert");
@@ -55,7 +67,7 @@ function showPairForm(card, onDone, showCheck = true) {
     } catch (exception) { error.textContent = exception.message || "تعذر التحقق من حالة الربط."; }
     finally { check.disabled = false; }
   });
-  form.append(address.label, code.label, error, submit);
+  form.append(address.label, addressHint, code.label, codeHint, error, submit);
   form.addEventListener("submit", async event => {
     event.preventDefault();
     submit.disabled = true;
@@ -69,6 +81,14 @@ function showPairForm(card, onDone, showCheck = true) {
     finally { submit.disabled = false; }
   });
   card.append(form, check);
+  if (onBack) {
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "auth-secondary";
+    back.textContent = "العودة إلى إعداد الجهاز الرئيسي";
+    back.addEventListener("click", onBack);
+    card.append(back);
+  }
 }
 
 /* يعرض إعداد الجهاز الرئيسي أو ربط الجهاز الفرعي أو تسجيل دخول المستخدم المعتمد. */
@@ -138,7 +158,12 @@ export async function initializeAuthScreen(onAuthenticated) {
       form.hidden = true;
       pairToggle.hidden = true;
       pairCard.hidden = false;
-      showPairForm(pairCard, () => initializeAuthScreen(onAuthenticated), false);
+      showPairForm(pairCard, () => initializeAuthScreen(onAuthenticated), false, () => {
+        pairCard.replaceChildren();
+        pairCard.hidden = true;
+        form.hidden = false;
+        pairToggle.hidden = false;
+      });
     });
     card.append(form, pairToggle, pairCard);
     root.append(card);
