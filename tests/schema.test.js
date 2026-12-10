@@ -67,3 +67,15 @@ test("تحمي الشحنة من حذف بنود مخزون مرتبطة بتس�
   const source = await readFile(new URL("../src/data/shipments.js", import.meta.url), "utf8");
   assert.match(source, /FROM stock_adjustments a JOIN shipment_items i ON i.id=a.shipment_item_id WHERE i.shipment_id=\?/);
 });
+
+
+test("إنشاء الحسابات يقبل كلمات مرور بأي طول غير فارغ دون قيد لغوي",async()=>{
+  const auth=await readFile(new URL("../src/auth/auth-service.js",import.meta.url),"utf8");
+  const screen=await readFile(new URL("../src/ui/auth-screen.js",import.meta.url),"utf8");
+  assert.ok(auth.includes("!normalized.password"));
+  assert.ok(auth.includes("!password || ![\"broker\", \"cashier\"]"));
+  assert.ok(!auth.includes("password.length < 6"));
+  assert.match(screen,/makeField\("password", "كلمة المرور", "password"\)/);
+  assert.match(screen,/makeField\("confirm_password", "تأكيد كلمة المرور", "password"\)/);
+  assert.doesNotMatch(screen,/makeField\("(?:password|confirm_password)".*?, 6\)/);
+});
