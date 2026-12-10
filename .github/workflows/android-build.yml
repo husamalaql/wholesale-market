@@ -126,7 +126,11 @@ jobs:
           git commit -m "chore: publish OTA manifest [skip ci]"
           for attempt in 1 2 3; do
             git fetch origin main
-            git rebase origin/main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "تعذر دمج manifest مع تحديثات الفرع main."
+              exit 1
+            fi
             if git push origin HEAD:main; then
               exit 0
             fi
