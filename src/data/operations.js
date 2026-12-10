@@ -149,11 +149,27 @@ export async function recordStockAdjustment(data) {
 export async function getOperationalReports(from,to) {
   if(!validDate(from)||!validDate(to)||from>to)throw new Error("الفترة الزمنية غير صحيحة.");
   const db=await initializeDatabase();
-  const [sales,expenses,stock,commissions]=await Promise.all([
-    db.query("SELECT COUNT(*) invoice_count,COALESCE(SUM(i.quantity*i.unit_price_minor),0) gross_total FROM sales s JOIN sale_items i ON i.sale_id=s.id WHERE s.status='posted' AND s.sold_at BETWEEN ? AND ?",[from,to]),
+  const [sales,marketExpenses,shipmentExpenses,stock,commissions]=await Promise.all([
+    db.query(`
+      SELECT COUNT(DISTINCT s.id) invoice_count,
+        COALESCE(SUM(i.quantity*i.unit_price_minor),0) gross_total,
+        COALESCE((SELECT SUM(ri.amount_minor) FROM sale_returns sr
+          JOIN sale_return_items ri ON ri.return_id=sr.id
+          WHERE sr.return_date BETWEEN ? AND ?),0) return_total
+      FROM sales s JOIN sale_items i ON i.sale_id=s.id
+      WHERE s.status='posted' AND s.sold_at BETWEEN ? AND ?
+    `,[from,to,from,to]),
     db.query("SELECT COALESCE(SUM(amount_minor),0) total FROM market_expenses WHERE expense_date BETWEEN ? AND ?",[from,to]),
+    db.query("SELECT COALESCE(SUM(amount_minor),0) total FROM shipment_expenses WHERE expense_date BETWEEN ? AND ?",[from,to]),
     db.query("SELECT p.name product_name,u.name supplier_name,sh.reference_no,si.received_quantity,si.available_quantity FROM shipment_items si JOIN products p ON p.id=si.product_id JOIN shipments sh ON sh.id=si.shipment_id JOIN suppliers u ON u.id=sh.supplier_id WHERE si.available_quantity>0 ORDER BY p.name,u.name"),
     db.query("SELECT COALESCE(SUM(market_commission_minor),0) market_total,COALESCE(SUM(broker_commission_minor),0) broker_total FROM sale_items i JOIN sales s ON s.id=i.sale_id WHERE s.status='posted' AND s.sold_at BETWEEN ? AND ?",[from,to])
   ]);
-  return {sales:sales.values?.[0]??{},expenses:expenses.values?.[0]??{},stock:stock.values??[],commissions:commissions.values?.[0]??{}};
+  const salesSummary = sales.values?.[0] ?? {};
+  salesSummary.net_total = Number(salesSummary.gross_total ?? 0) - Number(salesSummary.return_total ?? 0);
+  return {
+    sales: salesSummary,
+    expenses: { market_total: Number(marketExpenses.values?.[0]?.total ?? 0), shipment_total: Number(shipmentExpenses.values?.[0]?.total ?? 0) },
+    stock: stock.values ?? [],
+    commissions: commissions.values?.[0] ?? {}
+  };
 }
