@@ -29,7 +29,9 @@ export function calculateReturnCommission(totalCommission, soldQuantity, previou
   if (!values.every(Number.isSafeInteger) || commission < 0 || sold <= 0 || previous < 0 || returned <= 0 || previous + returned > sold) {
     throw new Error("بيانات توزيع العمولة على المرتجع غير صحيحة.");
   }
-  const previousAllocated = Math.floor(commission * previous / sold);
-  const cumulativeAllocated = Math.floor(commission * (previous + returned) / sold);
-  return cumulativeAllocated - previousAllocated;
+  const total = BigInt(commission);
+  const denominator = BigInt(sold);
+  const previousAllocated = total * BigInt(previous) / denominator;
+  const cumulativeAllocated = total * BigInt(previous + returned) / denominator;
+  return Number(cumulativeAllocated - previousAllocated);
 }
