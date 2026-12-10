@@ -46,11 +46,20 @@
 
       <section class="section-heading"><div><span class="eyebrow">الوحدات الرئيسية</span><h2>أقسام النظام</h2></div><span class="section-note">قيد التطوير</span></section>
       <section class="module-grid" aria-label="أقسام النظام">
-        <article class="module-card"><span class="module-icon">▤</span><h3>الشحنات والمخزون</h3><p>استلام الشحنات وتتبع أرصدة الموردين.</p></article>
+        <button id="shipments-module" class="module-card module-card-button" type="button"><span class="module-icon">▤</span><h3>الشحنات والمخزون</h3><p>استلام الشحنات وتتبع أرصدة الموردين.</p></button>
         <article class="module-card"><span class="module-icon">⇄</span><h3>المبيعات</h3><p>تسجيل البيع النقدي والآجل حسب الشحنة.</p></article>
         <article class="module-card"><span class="module-icon">٪</span><h3>العمولات والتسويات</h3><p>احتساب عمولة السوق والدلال وتسوية المستحقات.</p></article>
         <article class="module-card"><span class="module-icon">▣</span><h3>الحسابات المالية</h3><p>الصندوق والبنوك والصرافة والمحافظ.</p></article>
         <article class="module-card"><span class="module-icon">▧</span><h3>المصروفات والأمانات</h3><p>فصل مصروفات الشحنات عن مصروفات السوق.</p></article>
+      </section>
+      <section id="shipments-screen" class="management-panel shipments-screen" hidden>
+        <div class="section-heading"><div><span class="eyebrow">الوارد والمخزون</span><h2>إدارة الشحنات</h2></div><button id="shipment-back" class="quiet-button" type="button">رجوع</button></div>
+        <div class="records-toolbar"><label class="search-field"><span>بحث</span><input id="shipment-search" type="search" placeholder="رقم الشحنة أو المركبة أو المورد"></label><label class="search-field"><span>الحالة</span><select id="shipment-status"><option value="all">الكل</option><option value="open">مفتوحة</option><option value="closed">مغلقة</option><option value="settled">مسوّاة</option></select></label><button id="shipment-add" class="primary-button" type="button">شحنة جديدة</button></div>
+        <p id="shipment-count" class="records-count">الشحنات</p><div id="shipment-list" class="records-list"></div>
+        <form id="shipment-form" class="record-form" hidden novalidate><div class="form-heading"><h3 id="shipment-form-title">تسجيل شحنة</h3><button id="shipment-cancel" class="quiet-button" type="button">إلغاء</button></div>
+        <div class="form-fields"><label class="form-field"><span>المورد</span><select name="supplier_id" required></select></label><label class="form-field"><span>تاريخ الاستلام</span><input name="received_at" type="date" required></label><label class="form-field"><span>رقم الشحنة</span><input name="reference_no"></label><label class="form-field"><span>رقم المركبة</span><input name="vehicle_plate"></label></div>
+        <div class="form-heading shipment-items-heading"><h3>أصناف الشحنة</h3><button id="shipment-add-item" class="quiet-button" type="button">إضافة منتج</button></div><div id="shipment-fields" class="shipment-items"></div>
+        <label class="form-field shipment-notes"><span>ملاحظات</span><input name="notes"></label><p id="shipment-error" class="form-error"></p><button class="primary-button save-button" type="submit">حفظ الشحنة</button></form>
       </section>
       <section class="system-status">
         <div class="status-heading"><span class="status-dot"></span><strong>حالة قاعدة البيانات</strong></div>
