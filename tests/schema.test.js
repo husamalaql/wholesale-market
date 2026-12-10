@@ -19,7 +19,7 @@ test("ترقية الحسابات والعمليات تنشئ الجداول ا�
 });
 test("تهيئة قاعدة البيانات تستخدم آخر إصدار للمخطط",async()=>{
   const source=await readFile(new URL("../src/storage/database.js",import.meta.url),"utf8");
-  assert.match(source,/DATABASE_VERSION = 3/);
+  assert.match(source,/DATABASE_VERSION = 4/);
 });
 
 test("ترقية دفتر الأطراف تنشئ قيود الموردين والعملاء والدلالين",()=>{
