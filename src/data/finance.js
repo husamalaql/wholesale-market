@@ -66,6 +66,8 @@ export async function createFinancialAccount(data) {
 
 /** يسجل حركة مالية عامة بقيد مدين ودائن متوازن. */
 async function saveMovement({ table, values, date, description, sourceType, lines, auditType, partyEffect }) {
+  const allowedTables = new Set(["customer_receipts", "supplier_settlements", "supplier_advances", "market_expenses", "shipment_expenses", "account_transfers"]);
+  if (!allowedTables.has(table)) throw new Error("نوع الحركة المالية غير مدعوم.");
   const db = await initializeDatabase(), id = uid();
   await db.execute("BEGIN IMMEDIATE;");
   try {
@@ -80,7 +82,7 @@ async function saveMovement({ table, values, date, description, sourceType, line
     const columns = ["id", ...Object.keys(values), "journal_entry_id"];
     const params = [id, ...Object.values(values), journal.id];
     await db.run(
-      `INSERT INTO \${table}(${columns.join(",")}) VALUES(${columns.map(() => "?").join(",")})`,
+      `INSERT INTO ${table}(${columns.join(",")}) VALUES(${columns.map(() => "?").join(",")})`,
       params
     );
     if (partyEffect) {
