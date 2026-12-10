@@ -1,7 +1,7 @@
 import {
   createFinancialAccount,listFinancialAccounts,recordCustomerReceipt,recordSupplierPayment,
   recordSupplierAdvance,recordMarketExpense,recordShipmentExpense,transferBetweenAccounts,
-  listJournalEntries,getFinancialSummary
+  listJournalEntries,getFinancialSummary,getPartyStatement
 } from "./data/finance.js";
 import { initializeDatabase } from "./storage/database.js";
 import { createBasketType,recordBasketMovement,listBasketBalances,recordSaleReturn,recordStockAdjustment,getOperationalReports } from "./data/operations.js";
@@ -14,11 +14,19 @@ export function initializeFinanceScreen() {
   const movementForm=panel.querySelector("#movement-form");
   const basketForm=panel.querySelector("#basket-form");
   const reportBox=panel.querySelector("#finance-report");
+  const statementType=panel.querySelector("#statement-party-type");
+  const statementParty=panel.querySelector("#statement-party");
+  const statementFrom=panel.querySelector("#statement-from");
+  const statementTo=panel.querySelector("#statement-to");
+  const statementSummary=panel.querySelector("#party-statement-summary");
+  const statementList=panel.querySelector("#party-statement-list");
   const error=panel.querySelector("#finance-error");
   let accounts=[],parties={},shipments=[],basketTypes=[];
   const today=new Date().toISOString().slice(0,10);
   panel.querySelector("#report-from").value=today.slice(0,8)+"01";
   panel.querySelector("#report-to").value=today;
+  statementFrom.value=today.slice(0,8)+"01";
+  statementTo.value=today;
 
   const money=value=>new Intl.NumberFormat("en-US",{maximumFractionDigits:0}).format(Number(value||0));
   const option=(select,label,items)=>{select.replaceChildren(new Option(label,""));items.forEach(x=>select.add(new Option(x.name,x.id)));};
@@ -42,6 +50,7 @@ export function initializeFinanceScreen() {
     option(movementForm.elements.shipment_id,"اختر الشحنة",shipments);
     option(basketForm.elements.basket_type_id,"نوع السلة",basketTypes);
     option(basketForm.elements.party_id,"الطرف",[]);
+    updateStatementParties();
     renderAccounts();
   }
 
@@ -56,6 +65,53 @@ export function initializeFinanceScreen() {
       const balance=document.createElement("span");balance.textContent="الرصيد: "+money(a.balance_minor);
       details.append(title,meta,balance);card.append(details);list.append(card);
     });
+  }
+
+  function updateStatementParties(){
+    const type=statementType.value;
+    const rows=parties[type==="supplier"?"suppliers":type==="customer"?"customers":"brokers"]??[];
+    option(statementParty,"اختر الطرف",rows);
+    statementSummary.replaceChildren();
+    statementList.replaceChildren();
+  }
+
+  async function renderPartyStatement(){
+    error.textContent="";
+    statementSummary.replaceChildren();
+    statementList.replaceChildren();
+    const type=statementType.value, id=statementParty.value;
+    if(!id){error.textContent="اختر الطرف لعرض كشف حسابه.";return;}
+    try{
+      const result=await getPartyStatement(type,id,statementFrom.value,statementTo.value);
+      const metrics=[
+        ["الرصيد الافتتاحي",result.opening_balance_minor],
+        ["الرصيد الختامي",result.closing_balance_minor]
+      ];
+      metrics.forEach(([label,value])=>{
+        const card=document.createElement("div");card.className="summary-metric";
+        const caption=document.createElement("span");caption.textContent=label;
+        const amount=document.createElement("strong");amount.textContent=money(value);
+        card.append(caption,amount);statementSummary.append(card);
+      });
+      if(!result.entries.length){
+        const empty=document.createElement("p");empty.className="empty-state";
+        empty.textContent="لا توجد حركات للطرف خلال الفترة المحددة.";
+        statementList.append(empty);return;
+      }
+      const labels={
+        sale:"مبيعات",sale_return:"مرتجع مبيعات",customer_receipt:"قبض عميل",
+        supplier_settlement:"تسوية مورد",supplier_advance:"سلفة مورد",shipment_expense:"مصروف شحنة"
+      };
+      result.entries.forEach(entry=>{
+        const card=document.createElement("article");card.className="record-card";
+        const details=document.createElement("div");details.className="record-details";
+        const title=document.createElement("strong");title.textContent=labels[entry.source_type]||entry.source_type;
+        const meta=document.createElement("span");meta.textContent=entry.entry_date+" • "+(entry.source_id||"");
+        const values=document.createElement("span");
+        values.textContent="مدين: "+money(entry.debit_minor)+" • دائن: "+money(entry.credit_minor)+" • الرصيد: "+money(entry.running_balance);
+        details.append(title,meta,values);card.append(details);statementList.append(card);
+      });
+    }catch(exception){error.textContent=exception.message||"تعذر تحميل كشف الحساب.";}
   }
 
   async function renderJournal(){
@@ -136,6 +192,8 @@ export function initializeFinanceScreen() {
       r.stock.forEach(x=>{const p=document.createElement("p");p.className="report-line";p.textContent=x.product_name+" — "+x.supplier_name+" — "+x.available_quantity+" متبقي";reportBox.append(p);});
     }catch(x){error.textContent=x.message||"تعذر إنشاء التقرير.";}
   }
+  statementType.addEventListener("change",updateStatementParties);
+  panel.querySelector("#statement-run").addEventListener("click",renderPartyStatement);
   panel.querySelector("#report-run").addEventListener("click",renderSummary);
 
   panel.querySelector("#finance-module").addEventListener("click",async()=>{
