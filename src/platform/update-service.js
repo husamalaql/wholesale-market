@@ -1,6 +1,6 @@
 import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
-import { ErrorCode, LiveUpdate } from "@capawesome/capacitor-live-update";
+import { LiveUpdate } from "@capawesome/capacitor-live-update";
 
 const MANIFEST_URL = "https://raw.githubusercontent.com/husamalaql/wholesale-market/main/live-update-manifest.json";
 const RELEASE_PREFIX = "https://github.com/husamalaql/wholesale-market/releases/download/ota-latest/";
@@ -75,18 +75,12 @@ export function createUpdateService() {
       const manifest = pendingManifest;
       try {
         if (!manifest.alreadyDownloaded) {
-          try {
-            await LiveUpdate.downloadBundle({
-              url: manifest.url,
-              bundleId: manifest.bundleId,
-              checksum: manifest.checksum,
-              artifactType: "zip"
-            });
-          } catch (error) {
-            if (error.code !== ErrorCode.BundleAlreadyExists) throw error;
-            const bundles = await LiveUpdate.getBundles();
-            if (!(bundles.bundleIds || []).includes(manifest.bundleId)) throw error;
-          }
+          await LiveUpdate.downloadBundle({
+            url: manifest.url,
+            bundleId: manifest.bundleId,
+            checksum: manifest.checksum,
+            artifactType: "zip"
+          });
         }
         await LiveUpdate.setNextBundle({ bundleId: manifest.bundleId });
         await LiveUpdate.reload();
