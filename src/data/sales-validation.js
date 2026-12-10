@@ -13,6 +13,7 @@ export function validateSale(data) {
     return { valid: false, message: "أضف منتجاً واحداً على الأقل." };
   }
   const seen = new Set();
+  let invoiceGross = 0;
   for (const item of data.items) {
     const id = String(item.shipment_item_id ?? "").trim();
     if (!id || seen.has(id)) return { valid: false, message: "لا يمكن تكرار بند المخزون في الفاتورة." };
@@ -29,8 +30,11 @@ export function validateSale(data) {
       }
     }
     const gross = item.quantity * item.unit_price_minor;
-    if (!Number.isSafeInteger(gross) ||
-        !Number.isSafeInteger(gross - item.market_commission_minor - item.broker_commission_minor)) {
+    const commissions = item.market_commission_minor + item.broker_commission_minor;
+    invoiceGross += gross;
+    if (!Number.isSafeInteger(gross) || !Number.isSafeInteger(commissions) ||
+        commissions > gross || !Number.isSafeInteger(gross - commissions) ||
+        !Number.isSafeInteger(invoiceGross)) {
       return { valid: false, message: "قيمة بند البيع تتجاوز النطاق المالي المسموح." };
     }
   }
