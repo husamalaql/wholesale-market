@@ -51,6 +51,7 @@
         <button id="sales-module" class="module-card module-card-button" type="button"><span class="module-icon">⇄</span><h3>المبيعات</h3><p>تسجيل البيع النقدي والآجل حسب الشحنة.</p></button>
         <article class="module-card"><span class="module-icon">٪</span><h3>العمولات والتسويات</h3><p>احتساب عمولة السوق والدلال وتسوية المستحقات.</p></article>
         <button id="finance-module" class="module-card module-card-button" type="button"><span class="module-icon">▣</span><h3>الحسابات والعمليات</h3><p>الحسابات والمقبوضات والمدفوعات والمصروفات والأمانات والتقارير.</p></button>
+        <button id="users-module" class="module-card module-card-button" type="button"><span class="module-icon">♙</span><h3>المستخدمون والأجهزة</h3><p>إنشاء حسابات الدلالين والصندوق ومراجعة ربط الأجهزة.</p></button>
         <article class="module-card"><span class="module-icon">▧</span><h3>المصروفات والأمانات</h3><p>فصل مصروفات الشحنات عن مصروفات السوق.</p></article>
       </section>
       <section id="shipments-screen" class="management-panel shipments-screen" hidden>
@@ -164,6 +165,26 @@
           <div id="finance-report" class="summary-grid"></div>
         </section>
         <section class="finance-section"><h3>دفتر اليومية</h3><div id="journal-list" class="records-list"></div></section>
+      </section>
+
+      <section id="users-screen" class="management-panel users-screen" hidden>
+        <div class="section-heading"><div><span class="eyebrow">إدارة الصلاحيات</span><h2>المستخدمون والأجهزة</h2></div><button id="users-back" class="quiet-button" type="button">رجوع</button></div>
+        <p class="form-hint">لكل مستخدم كلمة مرور مستقلة. لا يمكنه الدخول إلا من جهاز مرتبط بحسابه.</p>
+        <form id="user-form" class="record-form" novalidate>
+          <div class="form-fields">
+            <label class="form-field"><span>الاسم الظاهر</span><input name="display_name" required></label>
+            <label class="form-field"><span>اسم المستخدم</span><input name="username" required autocomplete="off"></label>
+            <label class="form-field"><span>نوع المستخدم</span><select name="role"><option value="broker">دلال</option><option value="cashier">الصندوق</option></select></label>
+            <label class="form-field" data-field="broker_id"><span>سجل الدلال</span><select name="broker_id"></select></label>
+            <label class="form-field"><span>كلمة المرور (6 أحرف أو أرقام على الأقل)</span><input name="password" type="password" minlength="6" required autocomplete="new-password"></label>
+          </div>
+          <p id="user-error" class="form-error" role="alert"></p>
+          <button class="primary-button save-button" type="submit">إنشاء حساب المستخدم</button>
+        </form>
+        <h3 class="users-subheading">حسابات المستخدمين</h3>
+        <div id="users-list" class="records-list"></div>
+        <h3 class="users-subheading">الأجهزة المسجلة</h3>
+        <div id="registered-devices" class="records-list"></div>
       </section>
 
       <section class="system-status">
