@@ -3,6 +3,7 @@ import { deactivateParty, listParties, saveParty } from "./data/parties.js";
 import { validateParty } from "./data/party-validation.js";
 import { initializeShipmentScreen } from "./shipments-ui.js";
 import { initializeSalesScreen } from "./sales-ui.js";
+import { initializeFinanceScreen } from "./finance-ui.js";
 
 const databaseStatus = document.querySelector("#database-status");
 const recordsList = document.querySelector("#records-list");
@@ -202,6 +203,7 @@ async function startApplication() {
     databaseReady = true;
     initializeShipmentScreen();
     initializeSalesScreen();
+    initializeFinanceScreen();
     databaseStatus.textContent = "SQLite جاهزة على هذا الجهاز.";
     databaseStatus.dataset.state = "ready";
     await renderRecords();
