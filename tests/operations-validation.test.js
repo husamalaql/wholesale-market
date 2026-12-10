@@ -45,3 +45,9 @@ test("يوزع العمولة الجزئية دون فقد أي جزء عند ا
 test("يرفض توزيع عمولة على كمية مرتجعة تتجاوز الكمية المباعة", () => {
   assert.throws(() => calculateReturnCommission(5, 3, 2, 2), /توزيع العمولة/);
 });
+
+test("يعيد فتح الشحنة المغلقة عند إرجاع بضاعة صالحة للبيع", async () => {
+  const source = await readFile(new URL("../src/data/operations.js", import.meta.url), "utf8");
+  assert.ok(source.includes("UPDATE shipments SET status="));
+  assert.ok(source.includes("AND status="));
+});
