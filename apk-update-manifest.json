@@ -2,35 +2,35 @@
   "appId": "com.wholesale.market",
   "version": "1.0.2",
   "versionCode": 1000002,
-  "sourceCommit": "22dabf093028444f6890d4b8db5ec76602865289",
+  "sourceCommit": "e6457ebbd34a09d2e48162170740219ace9471c9",
   "releaseNotes": "تحديث تطبيق سوق الجملة.",
   "assets": [
     {
       "abi": "arm64-v8a",
       "fileName": "wholesale-market-1.0.2-arm64-v8a.apk",
-      "size": 7375470,
-      "sha256": "d6dc685bfdea78118557a33806075acc2908715dd826245e1d24837d7065858f",
+      "size": 7375474,
+      "sha256": "13efb3da34d9286c1e71e6620f29f058e5146257f1fd67798117395c368130b0",
       "downloadUrl": "https://github.com/husamalaql/wholesale-market/releases/download/android-latest/wholesale-market-1.0.2-arm64-v8a.apk"
     },
     {
       "abi": "armeabi-v7a",
       "fileName": "wholesale-market-1.0.2-armeabi-v7a.apk",
-      "size": 6321836,
-      "sha256": "395b85fbebb2a3bd5b5de379208a83f57991ea033f5e9436d5b9bbf961b4b1d3",
+      "size": 6321840,
+      "sha256": "1badde6d2d69c644f99eec16d1951beece39a6d4b53a35c9d2689ed17d3fe70b",
       "downloadUrl": "https://github.com/husamalaql/wholesale-market/releases/download/android-latest/wholesale-market-1.0.2-armeabi-v7a.apk"
     },
     {
       "abi": "x86",
       "fileName": "wholesale-market-1.0.2-x86.apk",
-      "size": 7520012,
-      "sha256": "f08b824acab5f799ca6f72a18756733a624d1f45f9d1315ce430dc7d8f94b33a",
+      "size": 7520016,
+      "sha256": "a46c083b5f6755e7fec29007de4e350feb5f5361faac28c509a4dd04cb052701",
       "downloadUrl": "https://github.com/husamalaql/wholesale-market/releases/download/android-latest/wholesale-market-1.0.2-x86.apk"
     },
     {
       "abi": "x86_64",
       "fileName": "wholesale-market-1.0.2-x86_64.apk",
-      "size": 7506843,
-      "sha256": "ba4d312144c6454ba64d654d813b573bcf4fc55573e4304fcbc555cc8a257c82",
+      "size": 7506847,
+      "sha256": "7772c258bcc094efba9da2c46aee7692fd6c36eb1073ad19da5bcab5cb1331d9",
       "downloadUrl": "https://github.com/husamalaql/wholesale-market/releases/download/android-latest/wholesale-market-1.0.2-x86_64.apk"
     }
   ]

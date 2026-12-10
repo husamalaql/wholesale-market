@@ -1,8 +1,8 @@
 {
-  "version": "1.0.2.2",
-  "bundleId": "wholesale-web-1-0-2-2-22dabf09",
+  "version": "1.0.2.3",
+  "bundleId": "wholesale-web-1-0-2-3-e6457ebb",
   "minAppVersion": "1.0.2",
   "minAppBuild": 1000002,
-  "url": "https://github.com/husamalaql/wholesale-market/releases/download/ota-latest/wholesale-web-1.0.2.2.zip",
-  "checksum": "3a24cefd1fe17a19dbb80bd54253787925cdcced4733aa21c028b21ed1620974"
+  "url": "https://github.com/husamalaql/wholesale-market/releases/download/ota-latest/wholesale-web-1.0.2.3.zip",
+  "checksum": "d42a49cb416db415c9c40d732240b42056f1067f56eb10a7a60ac48ab370fcd8"
 }
