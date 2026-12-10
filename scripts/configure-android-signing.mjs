@@ -8,16 +8,18 @@ for (const key of required) {
 const path = "android/app/build.gradle";
 let gradle = await readFile(path, "utf8");
 if (!gradle.includes("signingConfigs")) {
-  gradle = gradle.replace(/android\s*\{/, \`android {
-    signingConfigs {
-        release {
-            storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
-            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-            keyAlias System.getenv("ANDROID_KEY_ALIAS")
-            keyPassword System.getenv("ANDROID_KEY_PASSWORD")
-        }
-    }
-\`);
+  const signing = [
+    "android {",
+    "    signingConfigs {",
+    "        release {",
+    '            storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))',
+    '            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")',
+    '            keyAlias System.getenv("ANDROID_KEY_ALIAS")',
+    '            keyPassword System.getenv("ANDROID_KEY_PASSWORD")',
+    "        }",
+    "    }"
+  ].join("\n");
+  gradle = gradle.replace(/android\s*\{/, signing);
 }
 const releaseBlock = /buildTypes\s*\{\s*release\s*\{/;
 if (!releaseBlock.test(gradle)) throw new Error("تعذر العثور على buildTypes.release في إعدادات Android.");
