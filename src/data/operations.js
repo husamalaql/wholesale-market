@@ -1,5 +1,6 @@
 import { initializeDatabase } from "../storage/database.js";
 import { postJournalEntry } from "./finance.js";
+import { validateSaleReturnItems } from "./operations-validation.js";
 
 const uid = () => crypto.randomUUID();
 const validDate = value => /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(value ?? ""));
@@ -61,9 +62,16 @@ export async function listBasketBalances() {
 
 /** يعيد جزءاً من فاتورة البيع ويستعيد المخزون السليم ويعكس أثر العمولة بالقيد. */
 export async function recordSaleReturn(data) {
-  if (!data.sale_id || !validDate(data.return_date) || !Array.isArray(data.items) || !data.items.length) {
+  if (!data.sale_id || !validDate(data.return_date)) {
     throw new Error("بيانات المرتجع غير مكتملة.");
   }
+  const validation = validateSaleReturnItems(data.items);
+  if (!validation.valid) throw new Error(validation.message);
+  const items = data.items.map(item => ({
+    ...item,
+    sale_item_id: String(item.sale_item_id ?? "").trim(),
+    quantity: Number(item.quantity)
+  }));
   const db = await initializeDatabase(), returnId = uid();
   await db.execute("BEGIN IMMEDIATE;");
   try {
@@ -75,7 +83,7 @@ export async function recordSaleReturn(data) {
     const journalLines = [];
     const partyRows = [];
     let grossTotal = 0;
-    for (const item of data.items) {
+    for (const item of items) {
       const quantity = Number(item.quantity);
       if (!item.sale_item_id || !Number.isSafeInteger(quantity) || quantity<=0 ||
           !["resalable","damaged"].includes(item.condition_type)) throw new Error("أحد بنود المرتجع غير صحيح.");
@@ -90,7 +98,11 @@ export async function recordSaleReturn(data) {
       const market=Math.floor(Number(row.market_commission_minor)*quantity/Number(row.quantity));
       const broker=Math.floor(Number(row.broker_commission_minor)*quantity/Number(row.quantity));
       const net=gross-market-broker;
+      if (![gross, market, broker, net].every(Number.isSafeInteger) || net < 0) {
+        throw new Error("قيمة المرتجع أو العمولات تتجاوز الحد المالي المسموح.");
+      }
       grossTotal+=gross;
+      if (!Number.isSafeInteger(grossTotal)) throw new Error("إجمالي المرتجع يتجاوز الحد المالي المسموح.");
       if(net>0){journalLines.push({account_id:"SYS-SUPPLIER-AP",debit_minor:net});partyRows.push({party_type:"supplier",party_id:row.supplier_id,debit_minor:net,credit_minor:0});}
       if(market>0)journalLines.push({account_id:"SYS-MARKET-COMMISSION",debit_minor:market});
       if(broker>0){journalLines.push({account_id:"SYS-BROKER-AP",debit_minor:broker});partyRows.push({party_type:"broker",party_id:row.broker_id,debit_minor:broker,credit_minor:0});}
