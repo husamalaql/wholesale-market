@@ -182,7 +182,7 @@ export async function initializeAuthScreen(onAuthenticated) {
 
   const form = document.createElement("form");
   form.className = "auth-form";
-  const password = makeField("password", "كلمة المرور", "password", 6);
+  const password = makeField("password", "كلمة المرور", "password");
   const error = document.createElement("p");
   error.className = "auth-error";
   error.setAttribute("role", "alert");
