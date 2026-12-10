@@ -1,5 +1,6 @@
 import { createSale, getSale, listAvailableSaleItems, listSales } from "./data/sales.js";
 import { initializeDatabase } from "./storage/database.js";
+import { listFinancialAccounts } from "./data/finance.js";
 
 /** تهيئ شاشة المبيعات ونماذجها وتربطها بوظائف SQLite. */
 export function initializeSalesScreen() {
@@ -15,9 +16,10 @@ export function initializeSalesScreen() {
 
   async function loadChoices() {
     const db = await initializeDatabase();
-    const [customers, brokers] = await Promise.all([
+    const [customers, brokers, accounts] = await Promise.all([
       db.query("SELECT id,name FROM customers WHERE is_active=1 ORDER BY name"),
-      db.query("SELECT id,name FROM brokers WHERE is_active=1 ORDER BY name")
+      db.query("SELECT id,name FROM brokers WHERE is_active=1 ORDER BY name"),
+      listFinancialAccounts()
     ]);
     const customerSelect = form.querySelector('[name="customer_id"]');
     const brokerSelect = form.querySelector('[name="broker_id"]');
@@ -25,6 +27,9 @@ export function initializeSalesScreen() {
     (customers.values ?? []).forEach(x => customerSelect.add(new Option(x.name, x.id)));
     brokerSelect.replaceChildren(new Option("بدون تحديد", ""));
     (brokers.values ?? []).forEach(x => brokerSelect.add(new Option(x.name, x.id)));
+    const accountSelect = form.querySelector('[name="financial_account_id"]');
+    accountSelect.replaceChildren(new Option("اختر حساب القبض", ""));
+    accounts.forEach(x => accountSelect.add(new Option(x.name, x.id)));
     stock = await listAvailableSaleItems();
   }
 
@@ -90,12 +95,17 @@ export function initializeSalesScreen() {
     form.querySelector('[name="customer_id"]').required = form.querySelector('[name="sale_type"]').value === "credit";
   }
 
+  function syncCashAccountRequirement() {
+    form.querySelector('[name="financial_account_id"]').required = form.querySelector('[name="sale_type"]').value === "cash";
+  }
+
   async function openForm() {
     await loadChoices();
     form.reset();
     rows.replaceChildren();
     form.querySelector('[name="sold_at"]').value = new Date().toISOString().slice(0, 10);
     syncCustomerRequirement();
+    syncCashAccountRequirement();
     addItemRow();
     error.textContent = "";
     form.hidden = false;
@@ -169,7 +179,7 @@ export function initializeSalesScreen() {
   search.addEventListener("input", render);
   filter.addEventListener("change", render);
 
-  form.querySelector('[name="sale_type"]').addEventListener("change", syncCustomerRequirement);
+  form.querySelector('[name="sale_type"]').addEventListener("change", () => { syncCustomerRequirement(); syncCashAccountRequirement(); });
 
   form.addEventListener("submit", async event => {
     event.preventDefault();
