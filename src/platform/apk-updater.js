@@ -3,7 +3,7 @@ import { App } from "@capacitor/app";
 import { FileTransfer } from "@capacitor/file-transfer";
 import { Filesystem, Directory } from "@capacitor/filesystem";
 import { showToast } from "../ui/toast.js";
-import { showDialog } from "../ui/dialog.js";
+import { showDialog, closeDialog } from "../ui/dialog.js";
 
 const MarketDevice = registerPlugin("MarketDevice");
 const MANIFEST_URL = "https://raw.githubusercontent.com/husamalaql/wholesale-market/main/apk-update-manifest.json";
@@ -94,7 +94,7 @@ async function beginDownload() {
     progressText = document.createElement("p");
     progressText.textContent = "0%";
     progressBody.append(progressBar, progressText);
-    const dialogPromise = showDialog({
+    showDialog({
       title: "تنزيل تحديث التطبيق",
       message: "جارٍ تنزيل الإصدار " + updateInfo.version + ".",
       body: progressBody,
@@ -117,7 +117,7 @@ async function beginDownload() {
     downloadComplete = true;
     if (progressBar) progressBar.value = 100;
     if (progressText) progressText.textContent = "100%";
-    await dialogPromise;
+    closeDialog();
     const answer = await showDialog({
       title: "اكتمل تنزيل التحديث",
       message: "تم التحقق من سلامة الملف. هل تريد فتح مثبت Android الآن؟",
@@ -130,6 +130,7 @@ async function beginDownload() {
     });
     if (answer === "install") await installUpdate();
   } catch (error) {
+    closeDialog();
     downloadComplete = false;
     await Filesystem.deleteFile({ directory: Directory.External, path: DOWNLOAD_PATH }).catch(() => {});
     showToast(error.message || "تعذر تنزيل تحديث التطبيق.", "error");
