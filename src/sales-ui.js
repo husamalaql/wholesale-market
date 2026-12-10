@@ -157,7 +157,7 @@ export function initializeSalesScreen(currentUser = null) {
           const lines = sale.items.map(item =>
             `${item.product_name} — ${item.supplier_name} — كمية ${item.quantity} × ${money(item.unit_price_minor)}`
           );
-          await showDialog({ title: "تفاصيل الفاتورة " + sale.sale_no, message: `الفاتورة: ${sale.sale_no}\nالتاريخ: ${sale.sold_at}\nالنوع: ${sale.sale_type === "cash" ? "نقدي" : "آجل"}\nالعميل: ${sale.customer_name || "غير محدد"}\nالدلال: ${sale.broker_name || "غير محدد"}\n\n${lines.join("\n")}\n\nالإجمالي: ${money(sale.items.reduce((sum, item) => sum + item.quantity * item.unit_price_minor, 0))}`, type: "info", actions: [{ label: "إغلاق", value: "close", type: "info" }] }););
+          await showDialog({ title: "تفاصيل الفاتورة " + sale.sale_no, message: `الفاتورة: ${sale.sale_no}\nالتاريخ: ${sale.sold_at}\nالنوع: ${sale.sale_type === "cash" ? "نقدي" : "آجل"}\nالعميل: ${sale.customer_name || "غير محدد"}\nالدلال: ${sale.broker_name || "غير محدد"}\n\n${lines.join("\n")}\n\nالإجمالي: ${money(sale.items.reduce((sum, item) => sum + item.quantity * item.unit_price_minor, 0))}`, type: "info", actions: [{ label: "إغلاق", value: "close", type: "info" }] });
         actions.append(view);
         card.append(details, actions);
         list.append(card);
