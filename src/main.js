@@ -7,8 +7,50 @@ import { initializeFinanceScreen } from "./finance-ui.js";
 import { showToast } from "./ui/toast.js";
 import { showDialog } from "./ui/dialog.js";
 import { APP_VERSION } from "./platform/version.js";
+import { createUpdateService } from "./platform/update-service.js";
 
 document.querySelector("#app-version").textContent = `الإصدار : ${APP_VERSION}`;
+const updateService = createUpdateService();
+const updateButton = document.querySelector("#check-updates");
+updateButton.addEventListener("click", async () => {
+  if (updateButton.disabled) return;
+  updateButton.disabled = true;
+  updateButton.dataset.state = "checking";
+  updateButton.textContent = "جارٍ التحقق من التحديث";
+  try {
+    const result = await updateService.checkForUpdate();
+    if (!result.available) {
+      updateButton.dataset.state = "current";
+      updateButton.textContent = "هذا آخر تحديث";
+      showToast("التطبيق محدث إلى آخر إصدار متاح.", "success");
+      return;
+    }
+    if (result.type === "apk-required") {
+      updateButton.dataset.state = "available";
+      updateButton.textContent = "يتطلب تحديث APK";
+      await showDialog({ title: "يلزم تحديث التطبيق", message: `تحديث الواجهة ${result.version} يتطلب تثبيت إصدار APK ${result.minAppVersion} أو أحدث أولاً.`, type: "warning", actions: [{ label: "حسناً", value: "ok", type: "warning" }] });
+      return;
+    }
+    updateButton.dataset.state = "available";
+    updateButton.textContent = "هناك تحديث جديد";
+    const answer = await showDialog({ title: "تحديث جديد متاح", message: `يتوفر تحديث لواجهة التطبيق بالإصدار ${result.version}. هل تريد تنزيله وتطبيقه الآن؟`, type: "info", actions: [{ label: "تطبيق التحديث", value: "apply", type: "success" }, { label: "لاحقاً", value: "later", type: "info" }] });
+    if (answer === "apply") {
+      updateButton.dataset.state = "applying";
+      updateButton.textContent = "جارٍ تطبيق التحديث";
+      await updateService.applyPendingUpdate();
+    }
+  } catch (error) {
+    updateButton.dataset.state = "idle";
+    updateButton.textContent = "البحث عن تحديث";
+    showToast(error.message || "تعذر التحقق من التحديث.", "error");
+  } finally {
+    updateButton.disabled = false;
+    if (updateButton.dataset.state === "checking") {
+      updateButton.dataset.state = "idle";
+      updateButton.textContent = "البحث عن تحديث";
+    }
+  }
+});
 
 const databaseStatus = document.querySelector("#database-status");
 const recordsList = document.querySelector("#records-list");
