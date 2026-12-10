@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#103b2c">
+  <meta name="description" content="نظام إدارة سوق الجملة">
+  <title>سوق الجملة</title>
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark" aria-hidden="true">س</div>
+      <div class="brand-copy">
+        <h1>سوق الجملة</h1>
+        <p>إدارة المبيعات والشحنات والحسابات</p>
+      </div>
+      <span class="device-pill" id="device-role">جهاز غير مهيأ</span>
+    </header>
+
+    <main>
+      <section class="welcome-panel">
+        <div>
+          <span class="eyebrow">لوحة المتابعة</span>
+          <h2>إدارة السوق من مكان واحد</h2>
+          <p>تبدأ البيانات محلياً على هذا الجهاز، وتتم مزامنتها وفق صلاحيات الجهاز المعتمد.</p>
+        </div>
+        <div class="welcome-symbol" aria-hidden="true">₪</div>
+      </section>
+
+      <section class="section-heading">
+        <div>
+          <span class="eyebrow">الوحدات الرئيسية</span>
+          <h2>أقسام النظام</h2>
+        </div>
+        <span class="section-note">النسخة التأسيسية</span>
+      </section>
+
+      <section class="module-grid" aria-label="أقسام النظام">
+        <article class="module-card"><span class="module-icon">▤</span><h3>الشحنات والمخزون</h3><p>استلام الشحنات وتتبع أرصدة الموردين.</p></article>
+        <article class="module-card"><span class="module-icon">⇄</span><h3>المبيعات</h3><p>تسجيل البيع النقدي والآجل حسب الشحنة.</p></article>
+        <article class="module-card"><span class="module-icon">♙</span><h3>الموردون والعملاء</h3><p>إدارة الأطراف والأرصدة والتعاملات.</p></article>
+        <article class="module-card"><span class="module-icon">٪</span><h3>العمولات والتسويات</h3><p>احتساب عمولة السوق والدلال وتسوية المستحقات.</p></article>
+        <article class="module-card"><span class="module-icon">▣</span><h3>الحسابات المالية</h3><p>الصندوق والبنوك والصرافة والمحافظ.</p></article>
+        <article class="module-card"><span class="module-icon">▧</span><h3>المصروفات والأمانات</h3><p>فصل مصروفات الشحنات عن مصروفات السوق.</p></article>
+      </section>
+
+      <section class="system-status">
+        <div class="status-heading"><span class="status-dot"></span><strong>حالة قاعدة البيانات</strong></div>
+        <p id="database-status" role="status">جارٍ تهيئة SQLite...</p>
+        <div class="status-divider"></div>
+        <div class="status-heading"><span class="status-dot muted"></span><strong>المزامنة</strong></div>
+        <p id="sync-status">لم يتم إعداد اتصال الأجهزة بعد.</p>
+      </section>
+    </main>
+    <footer>سوق الجملة <span>•</span> الإصدار 0.1.0</footer>
+  </div>
+  <script type="module" src="../src/main.js"></script>
+</body>
+</html>

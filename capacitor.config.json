@@ -1,0 +1,8 @@
+{
+  "appId": "com.wholesale.market",
+  "appName": "سوق الجملة",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
