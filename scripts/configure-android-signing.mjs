@@ -1,7 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 
 /* يربط بناء Release بمفتاح التوقيع المخزن في أسرار GitHub دون حفظه في المستودع. */
-const required = ["ANDROID_KEYSTORE_PATH","ANDROID_KEYSTORE_PASSWORD","ANDROID_KEY_ALIAS","ANDROID_KEY_PASSWORD"];
+const required = ["ANDROID_KEYSTORE_PASSWORD","ANDROID_KEY_ALIAS","ANDROID_KEY_PASSWORD"];
 for (const key of required) {
   if (!process.env[key]) throw new Error("متغير التوقيع غير متوفر: " + key);
 }
@@ -12,7 +12,7 @@ if (!gradle.includes("signingConfigs")) {
     "android {",
     "    signingConfigs {",
     "        release {",
-    '            storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))',
+    '            storeFile file("release-key.jks")',
     '            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")',
     '            keyAlias System.getenv("ANDROID_KEY_ALIAS")',
     '            keyPassword System.getenv("ANDROID_KEY_PASSWORD")',
