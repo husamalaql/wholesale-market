@@ -29,3 +29,8 @@ test("يبني إدخال الحركات المالية باسم الجدول ا
   const escapedTable = "\\" + "${table}";
   assert.ok(!source.includes(escapedTable));
 });
+
+test("يحسب رصيد الحساب من القيود المرحلة فقط", async () => {
+  const source = await readFile(new URL("../src/data/finance.js", import.meta.url), "utf8");
+  assert.match(source, /SUM\(CASE WHEN e\.id IS NOT NULL THEN j\.debit_minor-j\.credit_minor ELSE 0 END\)/);
+});
