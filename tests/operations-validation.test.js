@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { validateSaleReturnItems } from "../src/data/operations-validation.js";
 
 test("يقبل بنود مرتجع صحيحة وفريدة", () => {
@@ -26,4 +27,9 @@ test("يرفض الكمية غير الصحيحة والحالة غير المع
   assert.equal(validateSaleReturnItems([
     { sale_item_id: "item-1", quantity: 1, condition_type: "unknown" }
   ]).valid, false);
+});
+
+test("يحتفظ استعلام المرتجع بمرجع العميل للفواتير الآجلة", async () => {
+  const source = await readFile(new URL("../src/data/operations.js", import.meta.url), "utf8");
+  assert.match(source, /SELECT sale_type,financial_account_id,customer_id FROM sales WHERE id=\?/);
 });
