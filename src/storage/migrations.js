@@ -165,5 +165,184 @@ export const migrations = [
       CREATE INDEX IF NOT EXISTS idx_shipments_status ON shipments(status);
       CREATE INDEX IF NOT EXISTS idx_shipment_items_product ON shipment_items(product_id);
     `
+  },
+  {
+    version: 3,
+    sql: `
+      CREATE TABLE IF NOT EXISTS ledger_accounts (
+        id TEXT PRIMARY KEY NOT NULL,
+        code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        account_type TEXT NOT NULL CHECK (account_type IN ('asset','liability','equity','income','expense')),
+        is_system INTEGER NOT NULL DEFAULT 1 CHECK (is_system IN (0,1)),
+        is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0,1))
+      );
+
+      ALTER TABLE financial_accounts ADD COLUMN ledger_account_id TEXT;
+      ALTER TABLE sales ADD COLUMN financial_account_id TEXT REFERENCES financial_accounts(id);
+
+      CREATE TABLE IF NOT EXISTS shipment_expenses (
+        id TEXT PRIMARY KEY NOT NULL,
+        shipment_id TEXT NOT NULL REFERENCES shipments(id),
+        financial_account_id TEXT NOT NULL REFERENCES financial_accounts(id),
+        amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+        expense_type TEXT NOT NULL,
+        expense_date TEXT NOT NULL,
+        notes TEXT,
+        journal_entry_id TEXT REFERENCES journal_entries(id),
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE IF NOT EXISTS market_expenses (
+        id TEXT PRIMARY KEY NOT NULL,
+        financial_account_id TEXT NOT NULL REFERENCES financial_accounts(id),
+        amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+        expense_type TEXT NOT NULL,
+        expense_date TEXT NOT NULL,
+        notes TEXT,
+        journal_entry_id TEXT REFERENCES journal_entries(id),
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE IF NOT EXISTS supplier_advances (
+        id TEXT PRIMARY KEY NOT NULL,
+        supplier_id TEXT NOT NULL REFERENCES suppliers(id),
+        financial_account_id TEXT NOT NULL REFERENCES financial_accounts(id),
+        amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+        advance_date TEXT NOT NULL,
+        notes TEXT,
+        journal_entry_id TEXT REFERENCES journal_entries(id),
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE IF NOT EXISTS supplier_settlements (
+        id TEXT PRIMARY KEY NOT NULL,
+        supplier_id TEXT NOT NULL REFERENCES suppliers(id),
+        financial_account_id TEXT NOT NULL REFERENCES financial_accounts(id),
+        amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+        settlement_date TEXT NOT NULL,
+        notes TEXT,
+        journal_entry_id TEXT REFERENCES journal_entries(id),
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE IF NOT EXISTS customer_receipts (
+        id TEXT PRIMARY KEY NOT NULL,
+        customer_id TEXT NOT NULL REFERENCES customers(id),
+        financial_account_id TEXT NOT NULL REFERENCES financial_accounts(id),
+        amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+        receipt_date TEXT NOT NULL,
+        notes TEXT,
+        journal_entry_id TEXT REFERENCES journal_entries(id),
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE IF NOT EXISTS account_transfers (
+        id TEXT PRIMARY KEY NOT NULL,
+        source_account_id TEXT NOT NULL REFERENCES financial_accounts(id),
+        destination_account_id TEXT NOT NULL REFERENCES financial_accounts(id),
+        amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+        transfer_date TEXT NOT NULL,
+        notes TEXT,
+        journal_entry_id TEXT REFERENCES journal_entries(id),
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CHECK (source_account_id <> destination_account_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS basket_types (
+        id TEXT PRIMARY KEY NOT NULL,
+        name TEXT NOT NULL UNIQUE,
+        is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0,1))
+      );
+
+      CREATE TABLE IF NOT EXISTS basket_movements (
+        id TEXT PRIMARY KEY NOT NULL,
+        basket_type_id TEXT NOT NULL REFERENCES basket_types(id),
+        party_type TEXT NOT NULL CHECK (party_type IN ('supplier','customer','broker')),
+        party_id TEXT NOT NULL,
+        movement_type TEXT NOT NULL CHECK (movement_type IN ('out','returned','damaged','lost')),
+        quantity INTEGER NOT NULL CHECK (quantity > 0),
+        movement_date TEXT NOT NULL,
+        notes TEXT,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE IF NOT EXISTS sale_returns (
+        id TEXT PRIMARY KEY NOT NULL,
+        return_no TEXT NOT NULL UNIQUE,
+        sale_id TEXT NOT NULL REFERENCES sales(id),
+        return_date TEXT NOT NULL,
+        notes TEXT,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE IF NOT EXISTS sale_return_items (
+        id TEXT PRIMARY KEY NOT NULL,
+        return_id TEXT NOT NULL REFERENCES sale_returns(id),
+        sale_item_id TEXT NOT NULL REFERENCES sale_items(id),
+        quantity INTEGER NOT NULL CHECK (quantity > 0),
+        condition_type TEXT NOT NULL CHECK (condition_type IN ('resalable','damaged')),
+        amount_minor INTEGER NOT NULL CHECK (amount_minor >= 0)
+      );
+
+      CREATE TABLE IF NOT EXISTS stock_adjustments (
+        id TEXT PRIMARY KEY NOT NULL,
+        shipment_item_id TEXT NOT NULL REFERENCES shipment_items(id),
+        adjustment_type TEXT NOT NULL CHECK (adjustment_type IN ('damage','loss','correction')),
+        quantity INTEGER NOT NULL CHECK (quantity > 0),
+        adjustment_date TEXT NOT NULL,
+        notes TEXT,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE IF NOT EXISTS sync_device_state (
+        device_id TEXT PRIMARY KEY NOT NULL REFERENCES app_devices(id),
+        last_sent_sequence INTEGER NOT NULL DEFAULT 0,
+        last_received_sequence INTEGER NOT NULL DEFAULT 0,
+        last_sync_at TEXT,
+        sync_endpoint TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS sync_conflicts (
+        id TEXT PRIMARY KEY NOT NULL,
+        batch_id TEXT NOT NULL,
+        entity_type TEXT NOT NULL,
+        entity_id TEXT NOT NULL,
+        conflict_type TEXT NOT NULL,
+        local_payload TEXT NOT NULL,
+        remote_payload TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','resolved','rejected')),
+        resolution TEXT,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        resolved_at TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS app_settings (
+        setting_key TEXT PRIMARY KEY NOT NULL,
+        setting_value TEXT NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_shipment_expenses_shipment ON shipment_expenses(shipment_id);
+      CREATE INDEX IF NOT EXISTS idx_market_expenses_date ON market_expenses(expense_date);
+      CREATE INDEX IF NOT EXISTS idx_supplier_advances_supplier ON supplier_advances(supplier_id,advance_date);
+      CREATE INDEX IF NOT EXISTS idx_supplier_settlements_supplier ON supplier_settlements(supplier_id,settlement_date);
+      CREATE INDEX IF NOT EXISTS idx_customer_receipts_customer ON customer_receipts(customer_id,receipt_date);
+      CREATE INDEX IF NOT EXISTS idx_basket_movements_party ON basket_movements(party_type,party_id,movement_date);
+      CREATE INDEX IF NOT EXISTS idx_sale_returns_sale ON sale_returns(sale_id);
+      CREATE INDEX IF NOT EXISTS idx_sync_conflicts_status ON sync_conflicts(status,created_at);
+
+      INSERT OR IGNORE INTO ledger_accounts(id,code,name,account_type) VALUES
+        ('SYS-CASH-CLEARING','1000','حسابات النقد والبنوك','asset'),
+        ('SYS-CUSTOMER-AR','1100','ذمم العملاء','asset'),
+        ('SYS-SUPPLIER-ADVANCES','1200','سلف الموردين','asset'),
+        ('SYS-SUPPLIER-AP','2000','مستحقات الموردين','liability'),
+        ('SYS-BROKER-AP','2100','مستحقات الدلالين','liability'),
+        ('SYS-MARKET-COMMISSION','4000','عمولات السوق','income'),
+        ('SYS-MARKET-EXPENSE','5000','مصروفات السوق','expense'),
+        ('SYS-SHIPMENT-CLEARING','5100','مصروفات الشحنات','expense'),
+        ('SYS-BASKET-DEPOSIT','2200','أمانات السلال','liability'),
+        ('SYS-STOCK-LOSS','5200','فاقد وتالف المخزون','expense');
+    `
   }
 ];
