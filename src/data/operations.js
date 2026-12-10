@@ -19,6 +19,9 @@ export async function recordBasketMovement(data) {
   try {
     const type = await db.query("SELECT id FROM basket_types WHERE id=? AND is_active=1", [data.basket_type_id]);
     if (!type.values?.length) throw new Error("نوع السلة غير موجود أو معطل.");
+    const partyTables = { supplier: "suppliers", customer: "customers", broker: "brokers" };
+    const party = await db.query(`SELECT id FROM ${partyTables[data.party_type]} WHERE id=? AND is_active=1`, [data.party_id]);
+    if (!party.values?.length) throw new Error("الطرف غير موجود أو معطل.");
     const outstanding = await db.query(`
       SELECT COALESCE(SUM(CASE WHEN movement_type='out' THEN quantity ELSE -quantity END),0) quantity
       FROM basket_movements WHERE basket_type_id=? AND party_type=? AND party_id=?
