@@ -164,6 +164,18 @@
           <div class="records-toolbar"><label class="form-field"><span>من تاريخ</span><input id="report-from" type="date"></label><label class="form-field"><span>إلى تاريخ</span><input id="report-to" type="date"></label><button id="report-run" class="primary-button" type="button">عرض التقرير</button></div>
           <div id="finance-report" class="summary-grid"></div>
         </section>
+        <section class="finance-section">
+          <h3>كشوف حساب الأطراف</h3>
+          <div class="form-fields">
+            <label class="form-field"><span>نوع الطرف</span><select id="statement-party-type"><option value="supplier">مورد</option><option value="customer">عميل</option><option value="broker">دلال</option></select></label>
+            <label class="form-field"><span>الطرف</span><select id="statement-party" required></select></label>
+            <label class="form-field"><span>من تاريخ</span><input id="statement-from" type="date" required></label>
+            <label class="form-field"><span>إلى تاريخ</span><input id="statement-to" type="date" required></label>
+            <button id="statement-run" class="primary-button" type="button">عرض كشف الحساب</button>
+          </div>
+          <div id="party-statement-summary" class="summary-grid"></div>
+          <div id="party-statement-list" class="records-list"></div>
+        </section>
         <section class="finance-section"><h3>دفتر اليومية</h3><div id="journal-list" class="records-list"></div></section>
       </section>
 
