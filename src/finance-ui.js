@@ -16,6 +16,9 @@ export function initializeFinanceScreen() {
   const reportBox=panel.querySelector("#finance-report");
   const error=panel.querySelector("#finance-error");
   let accounts=[],parties={},shipments=[],basketTypes=[];
+  const today=new Date().toISOString().slice(0,10);
+  panel.querySelector("#report-from").value=today.slice(0,8)+"01";
+  panel.querySelector("#report-to").value=today;
 
   const money=value=>new Intl.NumberFormat("en-US",{maximumFractionDigits:0}).format(Number(value||0));
   const option=(select,label,items)=>{select.replaceChildren(new Option(label,""));items.forEach(x=>select.add(new Option(x.name,x.id)));};
