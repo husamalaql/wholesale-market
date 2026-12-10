@@ -2,6 +2,7 @@ import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { ErrorCode, LiveUpdate } from "@capawesome/capacitor-live-update";
 import { checkForApkUpdate, applyApkUpdate } from "./apk-updater.js";
+import { isValidUpdateVersion } from "./update-validation.js";
 
 const OTA_MANIFEST_URL = "https://raw.githubusercontent.com/husamalaql/wholesale-market/main/live-update-manifest.json";
 const OTA_RELEASE_PREFIX = "https://github.com/husamalaql/wholesale-market/releases/download/ota-latest/";
@@ -24,7 +25,7 @@ async function fetchOtaManifest() {
     const response = await fetch(OTA_MANIFEST_URL + "?t=" + Date.now(), { cache: "no-store", signal: controller.signal });
     if (!response.ok) throw new Error("تعذر الوصول إلى بيانات تحديث الواجهة.");
     const manifest = await response.json();
-    if (typeof manifest.version !== "string" || typeof manifest.bundleId !== "string" ||
+    if (typeof manifest.version !== "string" || !isValidUpdateVersion(manifest.version) || typeof manifest.bundleId !== "string" ||
         typeof manifest.url !== "string" || !manifest.url.startsWith(OTA_RELEASE_PREFIX) ||
         !/^[a-f0-9]{64}$/i.test(manifest.checksum || "")) {
       throw new Error("بيانات تحديث الواجهة غير صالحة.");
