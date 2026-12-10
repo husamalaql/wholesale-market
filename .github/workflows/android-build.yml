@@ -48,18 +48,51 @@ jobs:
         run: node scripts/prepare-android-native.mjs
       - name: Configure Android APK version
         run: node scripts/configure-android-version.mjs
+      - name: Configure release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64" || (echo "Missing GitHub secret: ANDROID_KEYSTORE_BASE64" && exit 1)
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || (echo "Missing GitHub secret: ANDROID_KEYSTORE_PASSWORD" && exit 1)
+          test -n "$ANDROID_KEY_ALIAS" || (echo "Missing GitHub secret: ANDROID_KEY_ALIAS" && exit 1)
+          test -n "$ANDROID_KEY_PASSWORD" || (echo "Missing GitHub secret: ANDROID_KEY_PASSWORD" && exit 1)
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks
+          test -s android/app/release-key.jks
+          chmod 600 android/app/release-key.jks
+          echo "ANDROID_KEYSTORE_PATH=$GITHUB_WORKSPACE/android/app/release-key.jks" >> "$GITHUB_ENV"
       - name: Sync Capacitor
         run: npx cap sync android
-      - name: Build debug APK
+      - name: Build signed release APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         working-directory: android
-        run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug
-      - name: Upload APK
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease
+      - name: Prepare release APK name
+        id: release-name
+        run: |
+          VERSION=$(node --input-type=module -e "import { APP_VERSION } from './src/platform/version.js'; process.stdout.write(APP_VERSION.split('.').slice(0,3).join('.'))")
+          mkdir -p release-output
+          cp android/app/build/outputs/apk/release/app-release.apk "release-output/wholesale-market-$VERSION.apk"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Upload signed APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: wholesale-market-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: wholesale-market-release-apk
+          path: release-output/*.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Publish latest Android release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --yes --cleanup-tag || true
+          git tag -d android-latest || true
+          gh release create android-latest release-output/*.apk --title "سوق الجملة ${{ steps.release-name.outputs.version }}" --notes "إصدار Android Release موقع للتطبيق. رقم حزمة الواجهة: ${{ steps.release-name.outputs.version }}.4." --target "$GITHUB_SHA" --latest
       - name: Replace latest OTA release
         env:
           GH_TOKEN: ${{ github.token }}
