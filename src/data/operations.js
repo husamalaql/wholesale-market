@@ -176,3 +176,11 @@ export async function getOperationalReports(from,to) {
     commissions: commissions.values?.[0] ?? {}
   };
 }
+
+/** تعرض بنود الفاتورة التي ما زالت قابلة للمرتجع مع الكمية المتبقية. */
+export async function listReturnableSaleItems(saleId) {
+  if (!String(saleId ?? "").trim()) return [];
+  const db = await initializeDatabase();
+  const result = await db.query("SELECT i.id, p.name product_name, p.unit_name, i.quantity, i.unit_price_minor, i.quantity-COALESCE(SUM(r.quantity),0) remaining_quantity FROM sale_items i JOIN shipment_items si ON si.id=i.shipment_item_id JOIN products p ON p.id=si.product_id LEFT JOIN sale_return_items r ON r.sale_item_id=i.id WHERE i.sale_id=? GROUP BY i.id HAVING i.quantity-COALESCE(SUM(r.quantity),0)>0 ORDER BY p.name", [saleId]);
+  return result.values ?? [];
+}
