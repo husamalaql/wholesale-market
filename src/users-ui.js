@@ -1,4 +1,4 @@
-import { createManagedUser, listManagedUsers, listRegisteredDevices } from "../auth/auth-service.js";
+import { createManagedUser, listManagedUsers, listRegisteredDevices } from "./auth/auth-service.js";
 import { initializeDatabase } from "../storage/database.js";
 
 /* تتيح للمدير إنشاء حسابات الدلالين والصندوق ومراجعة الأجهزة المرتبطة. */
