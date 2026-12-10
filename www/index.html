@@ -139,8 +139,8 @@
         <section class="finance-section">
           <h3>مرتجع مبيعات</h3>
           <form id="sale-return-form" class="form-fields">
-            <label class="form-field"><span>معرف الفاتورة</span><input name="sale_id" required></label>
-            <label class="form-field"><span>معرف بند البيع</span><input name="sale_item_id" required></label>
+            <label class="form-field"><span>فاتورة البيع</span><select name="sale_id" required></select></label>
+            <label class="form-field"><span>بند البيع والكمية المتبقية</span><select name="sale_item_id" required></select></label>
             <label class="form-field"><span>الكمية المرتجعة</span><input name="quantity" type="number" min="1" step="1" required></label>
             <label class="form-field"><span>حالة البضاعة</span><select name="condition_type"><option value="resalable">صالحة لإعادة البيع</option><option value="damaged">تالفة</option></select></label>
             <label class="form-field"><span>تاريخ المرتجع</span><input name="return_date" type="date" required></label>
