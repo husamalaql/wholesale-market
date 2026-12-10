@@ -1,5 +1,20 @@
 import { authenticateCurrentDevice, getAuthenticationState, setupInitialManager } from "../auth/auth-service.js";
 
+function appendAuthUpdate(root) {
+  const area = document.createElement("div");
+  area.className = "auth-update-area";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "auth-update-button";
+  button.textContent = "البحث عن تحديث";
+  button.addEventListener("click", () => document.querySelector("#check-updates")?.click());
+  const version = document.createElement("p");
+  version.className = "auth-version";
+  version.textContent = document.querySelector("#app-version")?.textContent || "الإصدار : 1.0.1.1";
+  area.append(button, version);
+  root.append(area);
+}
+
 /* يعرض شاشة إعداد المدير لأول مرة أو شاشة دخول المستخدم المرتبط بالجهاز. */
 export async function initializeAuthScreen(onAuthenticated) {
   const root = document.getElementById("auth-root");
@@ -28,6 +43,7 @@ export async function initializeAuthScreen(onAuthenticated) {
     note.textContent = "لن يتم السماح بالدخول قبل تسجيل الجهاز وربطه بحساب معتمد.";
     card.append(note);
     root.append(card);
+    appendAuthUpdate(root);
     return null;
   }
 
@@ -88,18 +104,7 @@ export async function initializeAuthScreen(onAuthenticated) {
     }
   });
   card.append(form);
-  const updateArea = document.createElement("div");
-  updateArea.className = "auth-update-area";
-  const updateButton = document.createElement("button");
-  updateButton.type = "button";
-  updateButton.className = "auth-update-button";
-  updateButton.textContent = "البحث عن تحديث";
-  updateButton.addEventListener("click", () => document.querySelector("#check-updates")?.click());
-  const version = document.createElement("p");
-  version.className = "auth-version";
-  version.textContent = document.querySelector("#app-version")?.textContent || "الإصدار : 1.0.1.1";
-  updateArea.append(updateButton, version);
-  root.append(card, updateArea);
+  appendAuthUpdate(root);
   form.querySelector("input")?.focus();
   return null;
 }
