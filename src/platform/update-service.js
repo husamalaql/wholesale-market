@@ -1,6 +1,7 @@
 import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import { LiveUpdate } from "@capawesome/capacitor-live-update";
+import { isValidUpdateVersion } from "./update-validation.js";
 
 const MANIFEST_URL = "https://raw.githubusercontent.com/husamalaql/wholesale-market/main/live-update-manifest.json";
 const RELEASE_PREFIX = "https://github.com/husamalaql/wholesale-market/releases/download/ota-latest/";
@@ -28,7 +29,7 @@ async function fetchManifest() {
     const manifest = await response.json();
     if (
       typeof manifest.version !== "string" ||
-      !/^\\d+\\.\\d+\\.\\d+\\.\\d+$/.test(manifest.version) ||
+      !isValidUpdateVersion(manifest.version) ||
       typeof manifest.bundleId !== "string" ||
       typeof manifest.url !== "string" ||
       !manifest.url.startsWith(RELEASE_PREFIX) ||
