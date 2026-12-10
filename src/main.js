@@ -1,3 +1,5 @@
+import { Capacitor } from "@capacitor/core";
+import { LiveUpdate } from "@capawesome/capacitor-live-update";
 import { initializeDatabase } from "./storage/database.js";
 import { deactivateParty, listParties, saveParty } from "./data/parties.js";
 import { validateParty } from "./data/party-validation.js";
@@ -271,6 +273,10 @@ function applyRoleAccess(user) {
 /* يهيئ SQLite ثم يطلب مصادقة المستخدم المخصص لهذا الجهاز قبل إظهار بيانات النظام. */
 async function startApplication() {
   try {
+    if (Capacitor.isNativePlatform()) {
+      try { await LiveUpdate.ready(); }
+      catch (error) { console.error("تعذر تأكيد جاهزية حزمة OTA:", error); }
+    }
     await initializeDatabase();
     await initializeAuthScreen((user) => {
       databaseReady = true;
