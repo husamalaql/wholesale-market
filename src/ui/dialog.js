@@ -1,3 +1,10 @@
+/* يحتفظ بمرجع إغلاق النافذة الحالية لإغلاقها من تدفقات التحديث. */
+let activeDialogClose = null;
+
+export function closeDialog(value = "close") {
+  activeDialogClose?.(value);
+}
+
 /* يعرض نافذة رسائل موحدة تبقى في المقدمة ولا تغلق بالنقر خارجها. */
 export function showDialog({ title, message = "", details = "", type = "info", actions = [], body = null }) {
   const root = document.getElementById("dialog-root");
@@ -48,6 +55,7 @@ export function showDialog({ title, message = "", details = "", type = "info", a
     }
     dialog.remove();
     root.hidden = true;
+    if (activeDialogClose === close) activeDialogClose = null;
     resolveResult(value);
   };
   const buttons = actions.length ? actions : [{ label: "إغلاق", value: "close", type }];
@@ -77,6 +85,7 @@ export function showDialog({ title, message = "", details = "", type = "info", a
     event.preventDefault();
     close("back");
   });
+  activeDialogClose = close;
   dialog.showModal();
   return result;
 }
