@@ -1,9 +1,10 @@
+import { isValidISODate } from "./date-validation.js";
 import { initializeDatabase } from "../storage/database.js";
 import { postJournalEntry } from "./finance.js";
 import { validateSaleReturnItems } from "./operations-validation.js";
 
 const uid = () => crypto.randomUUID();
-const validDate = value => /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(value ?? ""));
+const validDate = isValidISODate;
 
 /** يسجل حركة عهدة السلال مع منع إرجاع كمية تتجاوز العهدة القائمة. */
 export async function recordBasketMovement(data) {
