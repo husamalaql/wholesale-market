@@ -1,9 +1,11 @@
 import { createSale, getSale, listAvailableSaleItems, listSales } from "./data/sales.js";
 import { initializeDatabase } from "./storage/database.js";
 import { listFinancialAccounts } from "./data/finance.js";
+import { showToast } from "./ui/toast.js";
+import { showDialog } from "./ui/dialog.js";
 
 /** تهيئ شاشة المبيعات ونماذجها وتربطها بوظائف SQLite. */
-export function initializeSalesScreen() {
+export function initializeSalesScreen(currentUser = null) {
   const panel = document.querySelector("#sales-screen");
   const home = [...document.querySelectorAll(".welcome-panel,main > .management-panel:not(#shipments-screen):not(#sales-screen),main > .section-heading,.module-grid,.system-status")];
   const list = panel.querySelector("#sales-list");
@@ -27,6 +29,10 @@ export function initializeSalesScreen() {
     (customers.values ?? []).forEach(x => customerSelect.add(new Option(x.name, x.id)));
     brokerSelect.replaceChildren(new Option("بدون تحديد", ""));
     (brokers.values ?? []).forEach(x => brokerSelect.add(new Option(x.name, x.id)));
+    if (currentUser?.role === "broker") {
+      brokerSelect.value = currentUser.broker_id || "";
+      brokerSelect.disabled = true;
+    }
     const accountSelect = form.querySelector('[name="financial_account_id"]');
     accountSelect.replaceChildren(new Option("اختر حساب القبض", ""));
     accounts.forEach(x => accountSelect.add(new Option(x.name, x.id)));
@@ -118,7 +124,7 @@ export function initializeSalesScreen() {
   async function render() {
     list.replaceChildren();
     try {
-      const records = await listSales(search.value, filter.value);
+      const records = await listSales(search.value, filter.value, currentUser?.role === "broker" ? currentUser.broker_id : null);
       panel.querySelector("#sales-count").textContent = "عدد الفواتير: " + records.length;
       if (!records.length) {
         const empty = document.createElement("p");
@@ -146,12 +152,12 @@ export function initializeSalesScreen() {
         view.className = "quiet-button";
         view.textContent = "التفاصيل";
         view.addEventListener("click", async () => {
-          const sale = await getSale(record.id);
+          const sale = await getSale(record.id, currentUser?.role === "broker" ? currentUser.broker_id : null);
           if (!sale) return;
           const lines = sale.items.map(item =>
             `${item.product_name} — ${item.supplier_name} — كمية ${item.quantity} × ${money(item.unit_price_minor)}`
           );
-          alert(`الفاتورة: ${sale.sale_no}\nالتاريخ: ${sale.sold_at}\nالنوع: ${sale.sale_type === "cash" ? "نقدي" : "آجل"}\nالعميل: ${sale.customer_name || "غير محدد"}\nالدلال: ${sale.broker_name || "غير محدد"}\n\n${lines.join("\n")}\n\nالإجمالي: ${money(sale.items.reduce((sum, item) => sum + item.quantity * item.unit_price_minor, 0))}`);
+          await showDialog({ title: "تفاصيل الفاتورة " + sale.sale_no, message: `الفاتورة: ${sale.sale_no}\nالتاريخ: ${sale.sold_at}\nالنوع: ${sale.sale_type === "cash" ? "نقدي" : "آجل"}\nالعميل: ${sale.customer_name || "غير محدد"}\nالدلال: ${sale.broker_name || "غير محدد"}\n\n${lines.join("\n")}\n\nالإجمالي: ${money(sale.items.reduce((sum, item) => sum + item.quantity * item.unit_price_minor, 0))}`);
         });
         actions.append(view);
         card.append(details, actions);
@@ -192,11 +198,12 @@ export function initializeSalesScreen() {
     }));
     const data = Object.fromEntries(new FormData(form).entries());
     data.items = items;
+    if (currentUser?.role === "broker") data.broker_id = currentUser.broker_id;
     try {
       const saved = await createSale(data);
       resetForm();
       await render();
-      alert("تم حفظ الفاتورة " + saved.sale_no);
+      showToast("تم حفظ الفاتورة " + saved.sale_no, "success");
     } catch (reason) {
       error.textContent = reason.message || "تعذر حفظ الفاتورة.";
     }
