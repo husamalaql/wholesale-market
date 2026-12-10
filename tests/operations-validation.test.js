@@ -58,3 +58,9 @@ test("يحسب التقرير عدد الفواتير المميزة ويطرح 
   assert.match(source, /FROM shipment_expenses WHERE expense_date BETWEEN/);
   assert.match(source, /salesSummary\.net_total/);
 });
+
+test("يتحقق من وجود الطرف النشط قبل تسجيل حركة السلال", async () => {
+  const source = await readFile(new URL("../src/data/operations.js", import.meta.url), "utf8");
+  assert.match(source, /const partyTables = \{ supplier: "suppliers", customer: "customers", broker: "brokers" \}/);
+  assert.match(source, /WHERE id=\? AND is_active=1/);
+});
