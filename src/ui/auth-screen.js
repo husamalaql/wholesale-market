@@ -88,7 +88,18 @@ export async function initializeAuthScreen(onAuthenticated) {
     }
   });
   card.append(form);
-  root.append(card);
+  const updateArea = document.createElement("div");
+  updateArea.className = "auth-update-area";
+  const updateButton = document.createElement("button");
+  updateButton.type = "button";
+  updateButton.className = "auth-update-button";
+  updateButton.textContent = "البحث عن تحديث";
+  updateButton.addEventListener("click", () => document.querySelector("#check-updates")?.click());
+  const version = document.createElement("p");
+  version.className = "auth-version";
+  version.textContent = document.querySelector("#app-version")?.textContent || "الإصدار : 1.0.1.1";
+  updateArea.append(updateButton, version);
+  root.append(card, updateArea);
   form.querySelector("input")?.focus();
   return null;
 }
