@@ -9,6 +9,7 @@ import { showDialog } from "./ui/dialog.js";
 import { APP_VERSION } from "./platform/version.js";
 import { createUpdateService } from "./platform/update-service.js";
 import { initializeAuthScreen } from "./ui/auth-screen.js";
+import { initializeUsersScreen } from "./users-ui.js";
 
 document.querySelector("#app-version").textContent = `الإصدار : ${APP_VERSION}`;
 const updateService = createUpdateService();
@@ -257,11 +258,13 @@ function applyRoleAccess(user) {
     document.querySelector("#shipments-module")?.setAttribute("hidden", "");
     document.querySelector("#finance-module")?.setAttribute("hidden", "");
     document.querySelector("#finance-screen")?.setAttribute("hidden", "");
+    document.querySelector("#users-module")?.setAttribute("hidden", "");
   } else if (user.role === "cashier") {
     document.querySelector(".management-panel[aria-labelledby='management-title']")?.setAttribute("hidden", "");
     document.querySelector("#shipments-module")?.setAttribute("hidden", "");
     document.querySelector("#sales-module")?.setAttribute("hidden", "");
     document.querySelector("#sales-screen")?.setAttribute("hidden", "");
+    document.querySelector("#users-module")?.setAttribute("hidden", "");
   }
 }
 
@@ -275,6 +278,7 @@ async function startApplication() {
       initializeShipmentScreen();
       initializeSalesScreen();
       initializeFinanceScreen();
+      if (user.role === "manager") initializeUsersScreen(user);
       databaseStatus.textContent = "SQLite جاهزة على هذا الجهاز.";
       databaseStatus.dataset.state = "ready";
       renderRecords();
