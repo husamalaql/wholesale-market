@@ -23,3 +23,10 @@ export function validateParty(type, values) {
   }
   return { valid: true, message: "" };
 }
+
+/** يحدد الحقول التي يسمح بتحديثها مع إبقاء الحقول غير المعروضة كما هي. */
+export function getPartySaveFields(type, values, isUpdate = false) {
+  const fields = definitions[type];
+  if (!fields) return [];
+  return fields.filter(field => !isUpdate || Object.hasOwn(values, field));
+}
