@@ -49,3 +49,16 @@ test("خدمة التحديث تتحقق من إصدار OTA وبصمة الحز
   assert.match(source,/minAppVersion/);
   assert.match(source,/setNextBundle/);
 });
+
+test("ترقية تسجيل الأجهزة تضيف حالة الربط ورمز جلسة",()=>{
+  assert.equal(migrations[5].version,6);
+  assert.ok(migrations[5].sql.includes("CREATE TABLE IF NOT EXISTS app_device_pairings"));
+  assert.ok(migrations[5].sql.includes("session_token TEXT NOT NULL"));
+});
+test("خدمة الربط تستخدم تحدي HMAC وتشفير AES-GCM",async()=>{
+  const source=await readFile(new URL("../src/sync/pairing-service.js",import.meta.url),"utf8");
+  assert.ok(source.includes("HMAC"));
+  assert.ok(source.includes("AES-GCM"));
+  assert.ok(source.includes("/pair/challenge"));
+  assert.ok(source.includes("/pair/register"));
+});

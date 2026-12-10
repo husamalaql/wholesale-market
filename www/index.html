@@ -170,6 +170,18 @@
       <section id="users-screen" class="management-panel users-screen" hidden>
         <div class="section-heading"><div><span class="eyebrow">إدارة الصلاحيات</span><h2>المستخدمون والأجهزة</h2></div><button id="users-back" class="quiet-button" type="button">رجوع</button></div>
         <p class="form-hint">لكل مستخدم كلمة مرور مستقلة. لا يمكنه الدخول إلا من جهاز مرتبط بحسابه.</p>
+        <section class="pairing-panel">
+          <h3>تسجيل جهاز فرعي</h3>
+          <p class="form-hint">أنشئ رمزاً مؤقتاً على الجهاز الرئيسي، ثم أدخله في الجهاز الفرعي مع عنوان هذا الجهاز.</p>
+          <button id="pairing-code-create" class="primary-button" type="button">إنشاء رمز ربط</button>
+          <p id="pairing-code-value" class="pairing-code" dir="ltr"></p>
+          <p id="pairing-server-info" class="form-hint"></p>
+          <div class="form-fields">
+            <label class="form-field"><span>الجهاز المنتظر</span><select id="pair-device-select"></select></label>
+            <label class="form-field"><span>الحساب المخصص</span><select id="pair-user-select"></select></label>
+          </div>
+          <button id="pair-device-assign" class="primary-button" type="button" disabled>اعتماد الجهاز وربطه بالحساب</button>
+        </section>
         <form id="user-form" class="record-form" novalidate>
           <div class="form-fields">
             <label class="form-field"><span>الاسم الظاهر</span><input name="display_name" required></label>

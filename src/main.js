@@ -12,6 +12,7 @@ import { APP_VERSION } from "./platform/version.js";
 import { createUpdateService } from "./platform/update-service.js";
 import { initializeAuthScreen } from "./ui/auth-screen.js";
 import { initializeUsersScreen } from "./users-ui.js";
+import { startMasterPairingServer } from "./sync/pairing-service.js";
 
 document.querySelector("#app-version").textContent = `الإصدار : ${APP_VERSION}`;
 const updateService = createUpdateService();
@@ -284,7 +285,14 @@ async function startApplication() {
       initializeShipmentScreen();
       initializeSalesScreen(user);
       initializeFinanceScreen();
-      if (user.role === "manager") initializeUsersScreen(user);
+      if (user.role === "manager") {
+        initializeUsersScreen(user);
+        startMasterPairingServer(user).then(info => {
+          document.querySelector("#sync-status").textContent = "خادم تسجيل الأجهزة جاهز: " + (info.addresses || []).map(ip => ip + ":" + info.port).join(" ، ");
+        }).catch(error => {
+          document.querySelector("#sync-status").textContent = error.message || "تعذر تشغيل خادم تسجيل الأجهزة.";
+        });
+      }
       databaseStatus.textContent = "SQLite جاهزة على هذا الجهاز.";
       databaseStatus.dataset.state = "ready";
       renderRecords();

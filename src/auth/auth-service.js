@@ -59,6 +59,8 @@ export async function getAuthenticationState() {
   const db = await initializeDatabase();
   const device = await getLocalDevice(db);
   const users = await db.query("SELECT COUNT(*) AS total FROM app_users WHERE is_active=1");
+  const modeResult = await db.query("SELECT setting_value FROM app_settings WHERE setting_key='device_mode'");
+  const deviceMode = modeResult.values?.[0]?.setting_value || "";
   const binding = await db.query(`
     SELECT u.id,u.username,u.display_name,u.role,u.is_active,d.is_active device_active
     FROM app_device_auth d JOIN app_users u ON u.id=d.user_id
@@ -66,7 +68,8 @@ export async function getAuthenticationState() {
   `, [device.id]);
   return {
     deviceId: device.id,
-    needsManagerSetup: Number(users.values?.[0]?.total ?? 0) === 0,
+    needsManagerSetup: Number(users.values?.[0]?.total ?? 0) === 0 && deviceMode !== "client",
+    needsDeviceRegistration: Number(users.values?.[0]?.total ?? 0) === 0 && deviceMode === "client",
     registered: Boolean(binding.values?.length && Number(binding.values[0].device_active) === 1),
     assignedUser: binding.values?.[0] ?? null
   };
@@ -96,6 +99,7 @@ export async function setupInitialManager({ username, displayName, password }) {
       VALUES(?,?,?,'manager',?,?,?)
     `, [userId, normalized.username, normalized.displayName, toBase64(salt), passwordHash, ITERATIONS]);
     await db.run("UPDATE app_devices SET device_role='master',device_name='الجهاز الرئيسي' WHERE id=?", [device.id]);
+    await db.run("INSERT INTO app_settings(setting_key,setting_value) VALUES('device_mode','master') ON CONFLICT(setting_key) DO UPDATE SET setting_value='master'");
     await db.run(
       "INSERT INTO app_device_auth(device_id,user_id,device_fingerprint) VALUES(?,?,?)",
       [device.id, userId, device.fingerprint]
@@ -189,17 +193,36 @@ export async function assignUserToDevice(manager, deviceId, userId, deviceFinger
   }
   const localDevice = await getLocalDevice(db);
   if (localDevice.id === deviceId) throw new Error("لا يمكن تغيير مستخدم الجهاز الحالي من هذه الشاشة.");
-  await db.run(`
-    INSERT INTO app_device_auth(device_id,user_id,device_fingerprint)
-    VALUES(?,?,?)
-    ON CONFLICT(device_id) DO UPDATE SET user_id=excluded.user_id,device_fingerprint=excluded.device_fingerprint,is_active=1
-  `, [deviceId, userId, String(deviceFingerprint).trim()]);
+  const pairing = await db.query("SELECT device_fingerprint,status FROM app_device_pairings WHERE device_id=?", [deviceId]);
+  if (!pairing.values?.length || pairing.values[0].status !== "pending") throw new Error("الجهاز ليس في انتظار الموافقة على التسجيل.");
+  const verifiedFingerprint = String(deviceFingerprint || pairing.values[0].device_fingerprint).trim();
+  if (verifiedFingerprint !== pairing.values[0].device_fingerprint) throw new Error("بصمة الجهاز لا تطابق طلب التسجيل.");
+  await db.execute("BEGIN IMMEDIATE;");
+  try {
+    await db.run(`
+      INSERT INTO app_device_auth(device_id,user_id,device_fingerprint)
+      VALUES(?,?,?)
+      ON CONFLICT(device_id) DO UPDATE SET user_id=excluded.user_id,device_fingerprint=excluded.device_fingerprint,is_active=1
+    `, [deviceId, userId, verifiedFingerprint]);
+    await db.run("UPDATE app_device_pairings SET status='assigned',assigned_at=CURRENT_TIMESTAMP WHERE device_id=?", [deviceId]);
+    await db.execute("COMMIT;");
+  } catch (error) {
+    await db.execute("ROLLBACK;");
+    throw error;
+  }
   return true;
 }
 
 export async function listRegisteredDevices(manager) {
   if (manager?.role !== "manager") throw new Error("قائمة الأجهزة متاحة للمدير فقط.");
   const db = await initializeDatabase();
-  const result = await db.query("SELECT d.id,d.device_name,d.device_role,d.created_at,a.user_id,a.is_active auth_active,u.display_name,u.role FROM app_devices d LEFT JOIN app_device_auth a ON a.device_id=d.id LEFT JOIN app_users u ON u.id=a.user_id ORDER BY d.created_at,d.device_name");
+  const result = await db.query("SELECT d.id,d.device_name,d.device_role,d.created_at,a.user_id,a.is_active auth_active,u.display_name,u.role,p.status pairing_status,p.device_fingerprint,p.last_seen_at FROM app_devices d LEFT JOIN app_device_auth a ON a.device_id=d.id LEFT JOIN app_users u ON u.id=a.user_id LEFT JOIN app_device_pairings p ON p.device_id=d.id ORDER BY d.created_at,d.device_name");
   return result.values ?? [];
+}
+
+
+/* يعيد معرف الجهاز وبصمته الأصلية لاستخدامهما في طلب الربط مع الجهاز الرئيسي. */
+export async function getLocalDeviceInfo() {
+  const db = await initializeDatabase();
+  return getLocalDevice(db);
 }

@@ -404,5 +404,21 @@ export const migrations = [
       CREATE INDEX IF NOT EXISTS idx_app_users_role ON app_users(role,is_active);
     `
   }
+  ,
+  {
+    version: 6,
+    sql: `
+      CREATE TABLE IF NOT EXISTS app_device_pairings (
+        device_id TEXT PRIMARY KEY NOT NULL REFERENCES app_devices(id),
+        device_fingerprint TEXT NOT NULL,
+        session_token TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','assigned','revoked')),
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        assigned_at TEXT,
+        last_seen_at TEXT
+      );
+      CREATE INDEX IF NOT EXISTS idx_app_device_pairings_status ON app_device_pairings(status,created_at);
+    `
+  }
 
 ];

@@ -40,6 +40,8 @@ jobs:
           java-version: '21'
       - name: Generate Android project
         run: npx cap add android
+      - name: Install native LAN bridge
+        run: node scripts/prepare-android-native.mjs
       - name: Configure Android APK version
         run: node scripts/configure-android-version.mjs
       - name: Sync Capacitor
