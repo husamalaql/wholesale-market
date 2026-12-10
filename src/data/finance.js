@@ -1,32 +1,18 @@
 import { initializeDatabase } from "../storage/database.js";
+import { validateJournalLines, validateMoneyMovement } from "./finance-validation.js";
 
 const uid = () => crypto.randomUUID();
 const datePattern = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 
 /** يتحقق من التاريخ والمبلغ قبل تسجيل أي حركة مالية. */
 function validateMovement(data) {
-  if (!datePattern.test(String(data.date ?? ""))) throw new Error("التاريخ غير صحيح.");
-  if (!Number.isSafeInteger(Number(data.amount_minor)) || Number(data.amount_minor) <= 0) {
-    throw new Error("المبلغ يجب أن يكون عدداً صحيحاً أكبر من صفر.");
-  }
+  if (!validateMoneyMovement(data.date, data.amount_minor)) throw new Error("التاريخ أو المبلغ غير صحيح.");
 }
 
 /** ينشئ قيداً يومياً متوازناً داخل معاملة ذرية. */
 export async function postJournalEntry(db, { date, description, sourceType, sourceId, lines }) {
-  if (!datePattern.test(String(date ?? "")) || !Array.isArray(lines) || lines.length < 2) {
-    throw new Error("بيانات القيد غير مكتملة.");
-  }
-  let debit = 0, credit = 0;
-  for (const line of lines) {
-    const d = Number(line.debit_minor ?? 0), c = Number(line.credit_minor ?? 0);
-    if (!Number.isSafeInteger(d) || !Number.isSafeInteger(c) || d < 0 || c < 0 || (d > 0) === (c > 0)) {
-      throw new Error("أحد أطراف القيد غير صحيح.");
-    }
-    debit += d; credit += c;
-  }
-  if (!Number.isSafeInteger(debit) || !Number.isSafeInteger(credit) || debit !== credit || debit <= 0) {
-    throw new Error("القيد غير متوازن.");
-  }
+  if (!datePattern.test(String(date ?? ""))) throw new Error("بيانات القيد غير مكتملة.");
+  if (!validateJournalLines(lines).valid) throw new Error("القيد غير متوازن أو يحتوي أطرافاً غير صحيحة.");
   const id = uid();
   const entryNo = `J-${Date.now()}-${id.slice(0, 6).toUpperCase()}`;
   await db.run(
