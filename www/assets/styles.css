@@ -45,3 +45,44 @@ body { margin: 0; min-width: 320px; min-height: 100vh; background: #f3f6f3; }
 footer { padding: 23px 0 4px; text-align: center; color: #89958e; font-size: 10px; }
 footer span { color: var(--gold); padding: 0 4px; }
 @media (max-width: 380px) { .app-shell { padding-inline: 13px; } .welcome-panel { padding: 18px; } .welcome-panel h2 { font-size: 18px; } .welcome-symbol { flex-basis: 52px; height: 52px; } .module-card { padding: 12px; } }
+
+/* تنسيق شاشة إدارة البيانات الأساسية */
+.management-panel { margin-top: 25px; padding: 16px; border: 1px solid var(--line); border-radius: 19px; background: #fff; box-shadow: 0 3px 12px #163b2a08; }
+.management-panel .section-heading { margin: 0 2px 14px; }
+.entity-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; padding: 4px; border-radius: 12px; background: #f1f5f2; }
+.entity-tab { min-width: 0; padding: 10px 4px; border: 0; border-radius: 9px; color: #66756c; background: transparent; font: inherit; font-size: 11px; cursor: pointer; }
+.entity-tab.active { color: #fff; background: var(--green-800); box-shadow: 0 3px 8px #103b2c20; }
+.records-toolbar { display: flex; align-items: end; gap: 9px; margin-top: 15px; }
+.search-field, .form-field { display: grid; flex: 1; gap: 6px; color: #647269; font-size: 10px; }
+.search-field input, .form-field input { width: 100%; min-width: 0; height: 42px; padding: 0 11px; border: 1px solid #dfe7e1; border-radius: 10px; outline: none; color: #20362b; background: #fff; font: inherit; font-size: 12px; }
+.search-field input:focus, .form-field input:focus { border-color: var(--green-600); box-shadow: 0 0 0 3px #287a5015; }
+.primary-button { min-height: 42px; padding: 0 14px; border: 0; border-radius: 10px; color: #fff; background: var(--green-800); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.primary-button:active { background: var(--green-950); }
+.records-count { margin: 13px 2px 8px; color: var(--muted); font-size: 10px; }
+.records-list { display: grid; gap: 8px; }
+.record-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px; border: 1px solid #e9eee9; border-radius: 12px; background: #fff; }
+.record-details { display: grid; min-width: 0; gap: 4px; }
+.record-details strong { overflow-wrap: anywhere; color: #24372c; font-size: 12px; }
+.record-details span { overflow-wrap: anywhere; color: var(--muted); font-size: 10px; }
+.record-actions { display: flex; flex: 0 0 auto; gap: 5px; }
+.quiet-button, .danger-button { padding: 7px 9px; border: 1px solid #e1e8e2; border-radius: 8px; color: #476052; background: #fff; font: inherit; font-size: 10px; cursor: pointer; }
+.danger-button { border-color: #f0dddd; color: #a33f3f; }
+.empty-state { padding: 22px 8px; text-align: center; color: var(--muted); font-size: 11px; }
+.record-form { margin-top: 14px; padding: 14px; border: 1px solid #dce8df; border-radius: 13px; background: #f8fbf8; }
+.form-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 13px; }
+.form-heading h3 { color: #263b2f; font-size: 13px; }
+.form-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+.form-field { gap: 5px; }
+.form-field span { color: #53675a; }
+.form-error { min-height: 16px; margin-top: 7px; color: #b13e3e; font-size: 10px; }
+.save-button { width: 100%; }
+[hidden] { display: none !important; }
+@media (max-width: 390px) {
+  .management-panel { padding: 12px; }
+  .entity-tab { font-size: 10px; }
+  .records-toolbar { align-items: stretch; flex-direction: column; }
+  .primary-button { width: 100%; }
+  .record-card { align-items: flex-start; flex-direction: column; }
+  .record-actions { align-self: flex-end; }
+  .form-fields { grid-template-columns: 1fr; }
+}
