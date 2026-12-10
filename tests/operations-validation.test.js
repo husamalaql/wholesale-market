@@ -48,6 +48,5 @@ test("يرفض توزيع عمولة على كمية مرتجعة تتجاوز �
 
 test("يعيد فتح الشحنة المغلقة عند إرجاع بضاعة صالحة للبيع", async () => {
   const source = await readFile(new URL("../src/data/operations.js", import.meta.url), "utf8");
-  assert.ok(source.includes("UPDATE shipments SET status="));
-  assert.ok(source.includes("AND status="));
+  assert.match(source, /UPDATE shipments SET status=\x27open\x27.*AND status=\x27closed\x27/);
 });
