@@ -95,7 +95,7 @@ test("جميع واجهات إنشاء الحسابات وتسجيل الدخو�
   assert.match(login, /makeField\("password", "كلمة المرور", "password"\)/);
   assert.doesNotMatch(login, /makeField\("password", "كلمة المرور", "password",\s*6\)/);
   assert.doesNotMatch(html, /minlength=["']6["']|6 أحرف أو أرقام على الأقل/);
-  assert.match(auth, /if \(!username \|\| !displayName \|\| !password\)/);
+  assert.match(auth, /!normalized\.username \|\| !normalized\.displayName \|\| !normalized\.password/);
 });
 
 test("تحديث APK يتحقق من معمارية الجهاز والحجم وبصمة الملف", async () => {
