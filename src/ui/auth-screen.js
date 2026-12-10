@@ -140,7 +140,11 @@ export async function initializeAuthScreen(onAuthenticated) {
       const values = Object.fromEntries(new FormData(form).entries());
       try {
         if (values.password !== values.confirm_password) throw new Error("كلمتا المرور غير متطابقتين.");
-        const user = await setupInitialManager(values);
+        const user = await setupInitialManager({
+          username: values.username,
+          displayName: values.display_name,
+          password: values.password
+        });
         root.replaceChildren();
         app.hidden = false;
         onAuthenticated(user);
