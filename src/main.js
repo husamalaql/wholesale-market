@@ -1,19 +1,207 @@
 import { initializeDatabase } from "./storage/database.js";
+import { deactivateParty, listParties, saveParty } from "./data/parties.js";
+import { validateParty } from "./data/party-validation.js";
 
 const databaseStatus = document.querySelector("#database-status");
+const recordsList = document.querySelector("#records-list");
+const recordForm = document.querySelector("#record-form");
+const formFields = document.querySelector("#form-fields");
+const formError = document.querySelector("#form-error");
+const searchInput = document.querySelector("#record-search");
 
-/**
- * يبدأ التطبيق بتهيئة قاعدة البيانات المحلية قبل إظهار حالة التخزين.
- */
+const definitions = {
+  suppliers: {
+    title: "الموردون",
+    empty: "لا يوجد موردون مسجلون.",
+    fields: [
+      { name: "name", label: "اسم المورد", required: true },
+      { name: "phone", label: "رقم الهاتف", type: "tel" },
+      { name: "address", label: "العنوان" }
+    ]
+  },
+  customers: {
+    title: "العملاء",
+    empty: "لا يوجد عملاء مسجلون.",
+    fields: [
+      { name: "name", label: "اسم العميل", required: true },
+      { name: "phone", label: "رقم الهاتف", type: "tel" },
+      { name: "address", label: "العنوان" }
+    ]
+  },
+  brokers: {
+    title: "الدلالون",
+    empty: "لا يوجد دلالون مسجلون.",
+    fields: [
+      { name: "name", label: "اسم الدلال", required: true },
+      { name: "phone", label: "رقم الهاتف", type: "tel" }
+    ]
+  },
+  products: {
+    title: "المنتجات",
+    empty: "لا توجد منتجات مسجلة.",
+    fields: [
+      { name: "name", label: "اسم المنتج", required: true },
+      { name: "unit_name", label: "وحدة البيع", required: true, defaultValue: "كيس" }
+    ]
+  }
+};
+
+let currentEntity = "suppliers";
+let editingId = null;
+let databaseReady = false;
+
+/** ينشئ عناصر النموذج من تعريفات الحقول دون إدراج قيم المستخدم كنص HTML. */
+function buildForm(entity, values = {}) {
+  formFields.replaceChildren();
+  for (const field of definitions[entity].fields) {
+    const wrapper = document.createElement("label");
+    wrapper.className = "form-field";
+    const caption = document.createElement("span");
+    caption.textContent = field.label;
+    const input = document.createElement("input");
+    input.name = field.name;
+    input.type = field.type ?? "text";
+    input.required = Boolean(field.required);
+    input.value = values[field.name] ?? field.defaultValue ?? "";
+    input.autocomplete = "off";
+    wrapper.append(caption, input);
+    formFields.append(wrapper);
+  }
+}
+
+/** يعرض السجلات النشطة ويضيف أزرار التحرير والتعطيل لكل سجل. */
+async function renderRecords() {
+  if (!databaseReady) return;
+  recordsList.replaceChildren();
+  try {
+    const records = await listParties(currentEntity, searchInput.value);
+    document.querySelector("#records-count").textContent = `عدد ${definitions[currentEntity].title}: ${records.length}`;
+    if (!records.length) {
+      const empty = document.createElement("p");
+      empty.className = "empty-state";
+      empty.textContent = definitions[currentEntity].empty;
+      recordsList.append(empty);
+      return;
+    }
+    for (const record of records) {
+      const card = document.createElement("article");
+      card.className = "record-card";
+      const details = document.createElement("div");
+      details.className = "record-details";
+      const name = document.createElement("strong");
+      name.textContent = record.name;
+      const secondary = document.createElement("span");
+      secondary.textContent = currentEntity === "products"
+        ? record.unit_name
+        : [record.phone, record.address].filter(Boolean).join(" • ") || "لا توجد تفاصيل إضافية";
+      details.append(name, secondary);
+      const actions = document.createElement("div");
+      actions.className = "record-actions";
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "quiet-button";
+      edit.textContent = "تعديل";
+      edit.addEventListener("click", () => openEditor(record));
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "danger-button";
+      remove.textContent = "تعطيل";
+      remove.addEventListener("click", async () => {
+        if (!confirm(`تعطيل السجل «${record.name}»؟ سيبقى محفوظاً لحماية العمليات السابقة.`)) return;
+        try {
+          await deactivateParty(currentEntity, record.id);
+          await renderRecords();
+        } catch (error) {
+          showFormError(error.message || "تعذر تعطيل السجل.");
+        }
+      });
+      actions.append(edit, remove);
+      card.append(details, actions);
+      recordsList.append(card);
+    }
+  } catch (error) {
+    console.error("تعذر تحميل السجلات:", error);
+    document.querySelector("#records-count").textContent = "تعذر تحميل البيانات.";
+  }
+}
+
+/** يفتح نموذج الإضافة أو يملؤه ببيانات السجل المطلوب تعديله. */
+function openEditor(record = null) {
+  editingId = record?.id ?? null;
+  buildForm(currentEntity, record ?? {});
+  document.querySelector("#form-title").textContent = editingId
+    ? `تعديل ${definitions[currentEntity].title.slice(0, -1)}`
+    : `إضافة ${definitions[currentEntity].title.slice(0, -1)}`;
+  formError.textContent = "";
+  recordForm.hidden = false;
+  formFields.querySelector("input")?.focus();
+}
+
+/** يخفي النموذج ويعيد وضع الإضافة الافتراضي. */
+function closeEditor() {
+  recordForm.reset();
+  recordForm.hidden = true;
+  editingId = null;
+  formError.textContent = "";
+}
+
+function showFormError(message) {
+  formError.textContent = message;
+  recordForm.hidden = false;
+}
+
+/** يبدل نوع البيانات النشط ويحدث أزرار التبويب والقائمة. */
+async function selectEntity(entity) {
+  if (!definitions[entity]) return;
+  currentEntity = entity;
+  closeEditor();
+  document.querySelectorAll(".entity-tab").forEach((tab) => {
+    const selected = tab.dataset.entity === entity;
+    tab.classList.toggle("active", selected);
+    tab.setAttribute("aria-pressed", String(selected));
+  });
+  searchInput.value = "";
+  searchInput.placeholder = entity === "products" ? "ابحث باسم المنتج أو الوحدة" : "ابحث بالاسم أو الهاتف";
+  await renderRecords();
+}
+
+document.querySelectorAll(".entity-tab").forEach((tab) => {
+  tab.addEventListener("click", () => selectEntity(tab.dataset.entity));
+});
+document.querySelector("#add-record").addEventListener("click", () => openEditor());
+document.querySelector("#cancel-edit").addEventListener("click", closeEditor);
+searchInput.addEventListener("input", renderRecords);
+
+recordForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const values = Object.fromEntries(new FormData(recordForm).entries());
+  const validation = validateParty(currentEntity, values);
+  if (!validation.valid) {
+    showFormError(validation.message);
+    return;
+  }
+  try {
+    await saveParty(currentEntity, values, editingId);
+    closeEditor();
+    await renderRecords();
+  } catch (error) {
+    showFormError(error.message || "تعذر حفظ البيانات.");
+  }
+});
+
+/** يهيئ SQLite أولاً ثم يفعّل شاشة إدارة البيانات الأساسية. */
 async function startApplication() {
   try {
     await initializeDatabase();
+    databaseReady = true;
     databaseStatus.textContent = "SQLite جاهزة على هذا الجهاز.";
     databaseStatus.dataset.state = "ready";
+    await renderRecords();
   } catch (error) {
     console.error("تعذر تهيئة قاعدة البيانات:", error);
     databaseStatus.textContent = "تعذر فتح SQLite. تحقق من تشغيل التطبيق على Android.";
     databaseStatus.dataset.state = "error";
+    document.querySelector("#records-count").textContent = "إدارة البيانات متاحة بعد تشغيل قاعدة البيانات.";
   }
 }
 
