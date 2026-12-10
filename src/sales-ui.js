@@ -7,7 +7,7 @@ import { showDialog } from "./ui/dialog.js";
 /** تهيئ شاشة المبيعات ونماذجها وتربطها بوظائف SQLite. */
 export function initializeSalesScreen(currentUser = null) {
   const panel = document.querySelector("#sales-screen");
-  const home = [...document.querySelectorAll(".welcome-panel,main > .management-panel:not(#shipments-screen):not(#sales-screen),main > .section-heading,.module-grid,.system-status")];
+  const home = [...document.querySelectorAll(".welcome-panel,main > .management-panel:not(#shipments-screen):not(#users-screen):not(#sales-screen):not(#users-screen),main > .section-heading,.module-grid,.system-status")];
   const list = panel.querySelector("#sales-list");
   const form = panel.querySelector("#sale-form");
   const rows = panel.querySelector("#sale-items");
