@@ -26,5 +26,6 @@ test("يبني إدخال الحركات المالية باسم الجدول ا
   assert.ok(source.includes('const allowedTables = new Set(["customer_receipts", "supplier_settlements", "supplier_advances", "market_expenses", "shipment_expenses", "account_transfers"]); '.trimEnd()));
   const insertPrefix = "`INSERT INTO ${" + "table}(";
   assert.ok(source.includes(insertPrefix));
-  assert.ok(!source.includes(String.raw`\\${table}`));
+  const escapedTable = "\\" + "${table}";
+  assert.ok(!source.includes(escapedTable));
 });
