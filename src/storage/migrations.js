@@ -157,5 +157,13 @@ export const migrations = [
       CREATE INDEX IF NOT EXISTS idx_journal_entries_date ON journal_entries(entry_date);
       CREATE INDEX IF NOT EXISTS idx_sync_outbox_pending ON sync_outbox(synced_at, created_at);
     `
+  },
+  {
+    version: 2,
+    sql: `
+      CREATE INDEX IF NOT EXISTS idx_shipments_received_at ON shipments(received_at);
+      CREATE INDEX IF NOT EXISTS idx_shipments_status ON shipments(status);
+      CREATE INDEX IF NOT EXISTS idx_shipment_items_product ON shipment_items(product_id);
+    `
   }
 ];
