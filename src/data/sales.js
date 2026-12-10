@@ -25,7 +25,7 @@ export async function listAvailableSaleItems(search = "") {
 }
 
 /** تعرض فواتير البيع مع إجمالي المبيعات والعمولات. */
-export async function listSales(search = "", saleType = "all") {
+export async function listSales(search = "", saleType = "all", brokerId = null) {
   const db = await initializeDatabase();
   const filters = [], args = [];
   const term = String(search).trim();
@@ -34,6 +34,7 @@ export async function listSales(search = "", saleType = "all") {
     args.push(`%${term}%`, `%${term}%`, `%${term}%`);
   }
   if (saleType !== "all") { filters.push("s.sale_type=?"); args.push(saleType); }
+  if (brokerId) { filters.push("s.broker_id=?"); args.push(brokerId); }
   const result = await db.query(`
     SELECT s.*, c.name customer_name, b.name broker_name,
       COALESCE(SUM(i.quantity*i.unit_price_minor),0) gross_total,
@@ -51,7 +52,7 @@ export async function listSales(search = "", saleType = "all") {
 }
 
 /** تجلب الفاتورة وبنودها مع مرجع الشحنة والمورد والمنتج. */
-export async function getSale(id) {
+export async function getSale(id, brokerId = null) {
   const db = await initializeDatabase();
   const head = await db.query(`
     SELECT s.*, c.name customer_name, b.name broker_name
