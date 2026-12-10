@@ -19,3 +19,17 @@ test("يشترط وحدة بيع للمنتج", () => {
   assert.equal(validateParty("products", { name: "أرز", unit_name: "" }).valid, false);
   assert.equal(validateParty("products", { name: "أرز", unit_name: "كيس" }).valid, true);
 });
+
+import { getPartySaveFields } from "../src/data/party-validation.js";
+
+test("يحافظ تعديل المورد على الرصيد الافتتاحي غير المعروض", () => {
+  assert.deepEqual(getPartySaveFields("suppliers", { name: "مورد معدل", phone: "" }, true), ["name", "phone", "address"]);
+});
+
+test("يحافظ تعديل العميل على حد الائتمان غير المعروض", () => {
+  assert.deepEqual(getPartySaveFields("customers", { name: "عميل معدل" }, true), ["name"]);
+});
+
+test("يشمل إنشاء المورد حقول الرصيد الافتراضية", () => {
+  assert.deepEqual(getPartySaveFields("suppliers", { name: "مورد جديد" }, false), ["name", "phone", "address", "opening_balance_minor"]);
+});
