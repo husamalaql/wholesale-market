@@ -21,3 +21,15 @@ export function validateSaleReturnItems(items) {
 
   return { valid: true, message: "" };
 }
+
+/** يوزع العمولة على المرتجعات الجزئية دون فقد الكسور عند تكرار المرتجع. */
+export function calculateReturnCommission(totalCommission, soldQuantity, previouslyReturnedQuantity, returnQuantity) {
+  const values = [totalCommission, soldQuantity, previouslyReturnedQuantity, returnQuantity].map(Number);
+  const [commission, sold, previous, returned] = values;
+  if (!values.every(Number.isSafeInteger) || commission < 0 || sold <= 0 || previous < 0 || returned <= 0 || previous + returned > sold) {
+    throw new Error("بيانات توزيع العمولة على المرتجع غير صحيحة.");
+  }
+  const previousAllocated = Math.floor(commission * previous / sold);
+  const cumulativeAllocated = Math.floor(commission * (previous + returned) / sold);
+  return cumulativeAllocated - previousAllocated;
+}
