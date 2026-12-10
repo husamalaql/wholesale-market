@@ -126,7 +126,7 @@ export function initializeFinanceScreen() {
       reportBox.replaceChildren();
       const values=[
         ["إجمالي المبيعات",r.sales.gross_total],["مرتجعات المبيعات",r.sales.return_total],["صافي المبيعات",r.sales.net_total],["عدد الفواتير",r.sales.invoice_count],
-        ["عمولة السوق",r.commissions.market_total],["عمولة الدلال",r.commissions.broker_total],
+        ["عمولة السوق الصافية",s.market_commissions],["عمولة الدلال",r.commissions.broker_total],
         ["مصروفات السوق",r.expenses.market_total],["مصروفات الشحنات",r.expenses.shipment_total],["ذمم العملاء",s.customer_receivables],
         ["مستحقات الموردين",s.supplier_payables],["سلف الموردين",s.supplier_advances],
         ["صافي عمولة السوق بعد المصروفات",Number(s.market_commissions||0)-Number(s.market_expenses||0)]
