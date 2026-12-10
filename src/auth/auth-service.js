@@ -1,3 +1,4 @@
+import { Device } from "@capacitor/device";
 import { initializeDatabase } from "../storage/database.js";
 
 const ITERATIONS = 310000;
@@ -39,10 +40,15 @@ async function getLocalDevice(db) {
       [deviceId, "جهاز Android", "client"]
     );
   }
+  const deviceInfo = await Device.getId();
+  const fingerprint = String(deviceInfo.identifier || "").trim();
+  if (!fingerprint) throw new Error("تعذر قراءة هوية جهاز Android.");
   const fingerprintSetting = await db.query("SELECT setting_value FROM app_settings WHERE setting_key='device_fingerprint'");
-  let fingerprint = fingerprintSetting.values?.[0]?.setting_value;
-  if (!fingerprint) {
-    fingerprint = uid() + uid();
+  const savedFingerprint = fingerprintSetting.values?.[0]?.setting_value;
+  if (savedFingerprint && savedFingerprint !== fingerprint) {
+    throw new Error("قاعدة البيانات مرتبطة بجهاز آخر. اطلب تسجيل هذا الجهاز من المدير الرئيسي.");
+  }
+  if (!savedFingerprint) {
     await db.run("INSERT INTO app_settings(setting_key,setting_value) VALUES('device_fingerprint',?)", [fingerprint]);
   }
   return { id: deviceId, fingerprint };
