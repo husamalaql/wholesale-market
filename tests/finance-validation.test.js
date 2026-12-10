@@ -45,3 +45,10 @@ test("يطرح قيود عكس عمولة السوق عند حساب صافي ا
   const source = await readFile(new URL("../src/data/finance.js", import.meta.url), "utf8");
   assert.match(source, /SUM\(credit_minor-debit_minor\).*SYS-MARKET-COMMISSION/);
 });
+
+test("تعرض واجهة الحسابات كشف حساب للمورد والعميل والدلال", async () => {
+  const source = await readFile(new URL("../src/finance-ui.js", import.meta.url), "utf8");
+  assert.match(source, /getPartyStatement/);
+  assert.match(source, /type==="supplier"\?"suppliers":type==="customer"\?"customers":"brokers"/);
+  assert.match(source, /statement-run/);
+});
