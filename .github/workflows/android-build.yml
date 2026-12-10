@@ -59,7 +59,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete ota-latest --yes --cleanup-tag || true
-          VERSION=$(grep -oE '[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+' src/platform/version.js | head -1)
+          VERSION=$(node --input-type=module -e "import { APP_VERSION } from './src/platform/version.js'; process.stdout.write(APP_VERSION)")
           gh release create ota-latest "wholesale-web-$VERSION.zip" --title "سوق الجملة OTA $VERSION" --notes "حزمة تحديث واجهة سوق الجملة للإصدار $VERSION." --latest=false
       - name: Publish version and manifest
         run: |
