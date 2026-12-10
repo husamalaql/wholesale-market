@@ -135,11 +135,13 @@ footer span { color: var(--gold); padding: 0 4px; }
 
 
 /* ينسق زر فحص التحديثات ويعكس حالة الفحص والتوفر والتحديث الحالي. */
-.update-check-button{display:block;width:min(100%,390px);min-height:42px;margin:0 auto 9px;padding:8px 12px;border:1.5px solid #287a50;border-radius:10px;color:#18563d;background:#edf7f0;font:inherit;font-size:13px;font-weight:700}
+.update-check-button{display:block;width:min(100%,390px);min-height:42px;margin:0 auto 9px;padding:8px 12px;border:1.5px solid #2563eb;border-radius:10px;color:#1d4ed8;background:#eff5ff;font:inherit;font-size:14px;font-weight:700;transition:border-color 160ms ease,color 160ms ease,background 160ms ease,filter 160ms ease}
+.update-check-button[data-state="checking"]{color:#1d4ed8;background:#eff5ff;border-color:#2563eb}
 .update-check-button[data-state="available"]{color:#9a5200;background:#fff3df;border-color:#d97706}
 .update-check-button[data-state="current"]{color:#166534;background:#eaf7ee;border-color:#15803d}
 .update-check-button[data-state="applying"]{color:#fff;background:#166534;border-color:#14532d}
-.update-check-button:disabled{cursor:wait;opacity:.7}
+.update-check-button:hover{filter:brightness(.97)}
+.update-check-button:disabled{cursor:wait;opacity:.65}
 
 
 /* شاشة المصادقة تمنع إظهار بيانات النظام قبل التحقق من كلمة مرور الجهاز. */
