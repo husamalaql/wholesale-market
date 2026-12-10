@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import {readFile} from "node:fs/promises";
 import {migrations} from "../src/storage/migrations.js";
 test("تحتوي قاعدة البيانات على ترقية أولى",()=>{assert.equal(migrations[0].version,1);assert.ok(migrations[0].sql.includes("CREATE TABLE IF NOT EXISTS suppliers"));});
 test("ترقية الشحنات تضيف فهارس دون إعادة إنشاء البيانات",()=>{assert.equal(migrations[1].version,2);assert.ok(migrations[1].sql.includes("idx_shipments_received_at"));});
