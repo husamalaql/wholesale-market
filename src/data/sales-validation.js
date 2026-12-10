@@ -1,0 +1,38 @@
+/** تتحقق من بيانات فاتورة البيع قبل فتح معاملة قاعدة البيانات. */
+export function validateSale(data) {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(data.sold_at ?? ""))) {
+    return { valid: false, message: "تاريخ البيع غير صحيح." };
+  }
+  if (!["cash", "credit"].includes(data.sale_type)) {
+    return { valid: false, message: "حدد نوع البيع." };
+  }
+  if (data.sale_type === "credit" && !String(data.customer_id ?? "").trim()) {
+    return { valid: false, message: "اختر العميل للبيع الآجل." };
+  }
+  if (!Array.isArray(data.items) || data.items.length === 0) {
+    return { valid: false, message: "أضف منتجاً واحداً على الأقل." };
+  }
+  const seen = new Set();
+  for (const item of data.items) {
+    const id = String(item.shipment_item_id ?? "").trim();
+    if (!id || seen.has(id)) return { valid: false, message: "لا يمكن تكرار بند المخزون في الفاتورة." };
+    seen.add(id);
+    if (!Number.isSafeInteger(item.quantity) || item.quantity <= 0) {
+      return { valid: false, message: "الكمية المباعة يجب أن تكون عدداً صحيحاً أكبر من صفر." };
+    }
+    if (!Number.isSafeInteger(item.unit_price_minor) || item.unit_price_minor <= 0) {
+      return { valid: false, message: "سعر البيع يجب أن يكون عدداً صحيحاً أكبر من صفر." };
+    }
+    for (const field of ["market_commission_minor", "broker_commission_minor"]) {
+      if (!Number.isSafeInteger(item[field]) || item[field] < 0) {
+        return { valid: false, message: "قيمة العمولة غير صحيحة." };
+      }
+    }
+    const gross = item.quantity * item.unit_price_minor;
+    if (!Number.isSafeInteger(gross) ||
+        !Number.isSafeInteger(gross - item.market_commission_minor - item.broker_commission_minor)) {
+      return { valid: false, message: "قيمة بند البيع تتجاوز النطاق المالي المسموح." };
+    }
+  }
+  return { valid: true, message: "" };
+}
