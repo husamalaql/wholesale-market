@@ -4,7 +4,7 @@ import {showToast} from "./ui/toast.js";
 import {showDialog} from "./ui/dialog.js";
 /** تهيئ شاشة الشحنات وتربط النماذج بقاعدة SQLite. */
 export function initializeShipmentScreen(){
- const panel=document.querySelector("#shipments-screen"),home=[...document.querySelectorAll(".welcome-panel,main > .management-panel:not(#shipments-screen):not(#sales-screen),main > .section-heading,.module-grid,.system-status")],list=panel.querySelector("#shipment-list"),form=panel.querySelector("#shipment-form"),rows=panel.querySelector("#shipment-fields"),error=panel.querySelector("#shipment-error"),search=panel.querySelector("#shipment-search"),filter=panel.querySelector("#shipment-status");
+ const panel=document.querySelector("#shipments-screen"),home=[...document.querySelectorAll(".welcome-panel,main > .management-panel:not(#shipments-screen):not(#users-screen):not(#sales-screen):not(#users-screen),main > .section-heading,.module-grid,.system-status")],list=panel.querySelector("#shipment-list"),form=panel.querySelector("#shipment-form"),rows=panel.querySelector("#shipment-fields"),error=panel.querySelector("#shipment-error"),search=panel.querySelector("#shipment-search"),filter=panel.querySelector("#shipment-status");
  let editing=null,suppliers=[],products=[];
  async function load(){const db=await initializeDatabase(),[s,p]=await Promise.all([db.query("SELECT id,name FROM suppliers WHERE is_active=1 ORDER BY name"),db.query("SELECT id,name,unit_name FROM products WHERE is_active=1 ORDER BY name")]);suppliers=s.values??[];products=p.values??[];}
  function reset(){form.hidden=true;form.reset();rows.replaceChildren();editing=null;error.textContent="";}
