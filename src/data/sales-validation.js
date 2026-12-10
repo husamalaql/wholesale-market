@@ -6,6 +6,9 @@ export function validateSale(data) {
   if (!["cash", "credit"].includes(data.sale_type)) {
     return { valid: false, message: "حدد نوع البيع." };
   }
+  if (data.sale_type === "cash" && !String(data.financial_account_id ?? "").trim()) {
+    return { valid: false, message: "اختر حساب استلام المبلغ النقدي." };
+  }
   if (data.sale_type === "credit" && !String(data.customer_id ?? "").trim()) {
     return { valid: false, message: "اختر العميل للبيع الآجل." };
   }
