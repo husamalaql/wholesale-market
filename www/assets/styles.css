@@ -164,3 +164,6 @@ footer span { color: var(--gold); padding: 0 4px; }
 
 /* تنسيق ربط الأجهزة المحلية وإظهار رمز الاقتران بوضوح. */
 .pairing-panel{display:grid;gap:10px;margin:18px 0;padding:14px;border:1px solid #dce8df;border-radius:14px;background:#f7faf7}.pairing-panel h3{font-size:13px}.pairing-panel select{width:100%;min-width:0;height:42px;padding:0 10px;border:1px solid #dfe7e1;border-radius:10px;background:#fff;font:inherit;font-size:12px}.pairing-code{padding:12px;border:1px dashed #b8cbbb;border-radius:10px;background:#fff;color:#174b34;font-size:15px;font-weight:800;letter-spacing:1px;text-align:center;overflow-wrap:anywhere}.pairing-panel button:disabled{opacity:.5}.auth-secondary{width:100%;min-height:42px;margin-top:8px;padding:8px 12px;border:1px solid #dce6df;border-radius:10px;color:#23543c;background:#f5faf6;font:inherit;font-size:12px;font-weight:700}.auth-pair-card{margin-top:12px}
+
+/* إرشادات حقول ربط الجهاز لتوضيح مصدر العنوان ورمز الاقتران. */
+.auth-field-hint{margin-top:-7px;color:#718078;font-size:10px;line-height:1.7}
