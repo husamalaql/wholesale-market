@@ -369,4 +369,40 @@ export const migrations = [
       CREATE INDEX IF NOT EXISTS idx_party_ledger_source ON party_ledger_entries(source_type,source_id);
     `
   }
+  ,
+  {
+    version: 5,
+    sql: `
+      CREATE TABLE IF NOT EXISTS app_users (
+        id TEXT PRIMARY KEY NOT NULL,
+        username TEXT NOT NULL UNIQUE,
+        display_name TEXT NOT NULL,
+        role TEXT NOT NULL CHECK (role IN ('manager','broker','cashier')),
+        broker_id TEXT REFERENCES brokers(id),
+        password_salt TEXT NOT NULL,
+        password_hash TEXT NOT NULL,
+        password_iterations INTEGER NOT NULL DEFAULT 310000,
+        failed_attempts INTEGER NOT NULL DEFAULT 0 CHECK (failed_attempts >= 0),
+        locked_until TEXT,
+        is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0,1)),
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_app_users_single_manager
+        ON app_users(role) WHERE role='manager';
+
+      CREATE TABLE IF NOT EXISTS app_device_auth (
+        device_id TEXT PRIMARY KEY NOT NULL REFERENCES app_devices(id),
+        user_id TEXT NOT NULL REFERENCES app_users(id),
+        device_fingerprint TEXT NOT NULL,
+        is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0,1)),
+        registered_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        last_authenticated_at TEXT
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_app_device_auth_user ON app_device_auth(user_id);
+      CREATE INDEX IF NOT EXISTS idx_app_users_role ON app_users(role,is_active);
+    `
+  }
+
 ];
