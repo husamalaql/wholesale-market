@@ -1,8 +1,9 @@
+import { isValidISODate } from "./date-validation.js";
 import { initializeDatabase } from "../storage/database.js";
 import { validateJournalLines, validateMoneyMovement } from "./finance-validation.js";
 
 const uid = () => crypto.randomUUID();
-const datePattern = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
+
 
 /** يتحقق من التاريخ والمبلغ قبل تسجيل أي حركة مالية. */
 function validateMovement(data) {
@@ -11,7 +12,7 @@ function validateMovement(data) {
 
 /** ينشئ قيداً يومياً متوازناً داخل معاملة ذرية. */
 export async function postJournalEntry(db, { date, description, sourceType, sourceId, lines }) {
-  if (!datePattern.test(String(date ?? ""))) throw new Error("بيانات القيد غير مكتملة.");
+  if (!isValidISODate(date)) throw new Error("بيانات القيد غير مكتملة.");
   if (!validateJournalLines(lines).valid) throw new Error("القيد غير متوازن أو يحتوي أطرافاً غير صحيحة.");
   const id = uid();
   const entryNo = `J-${Date.now()}-${id.slice(0, 6).toUpperCase()}`;
@@ -195,7 +196,7 @@ export async function listJournalEntries() {
 
 /** يعرض ملخص الذمم والمصروفات والأرصدة ضمن فترة محددة. */
 export async function getFinancialSummary(from, to) {
-  if (!datePattern.test(String(from)) || !datePattern.test(String(to)) || from > to) throw new Error("الفترة الزمنية غير صحيحة.");
+  if (!isValidISODate(from) || !isValidISODate(to) || from > to) throw new Error("الفترة الزمنية غير صحيحة.");
   const db = await initializeDatabase();
   const result = await db.query(`
     SELECT
