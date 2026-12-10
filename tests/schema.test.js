@@ -107,3 +107,14 @@ test("تحديث APK يتحقق من معمارية الجهاز والحجم و
   assert.match(workflow, /Generate APK update manifest/);
   assert.match(workflow, /apk-update-manifest\.json/);
 });
+
+test("تهيئة المدير تمرر الاسم الظاهر إلى خدمة المصادقة بالاسم المتوقع وتقبل كلمة مرور من محرف واحد", async () => {
+  const screen = await readFile(new URL("../src/ui/auth-screen.js", import.meta.url), "utf8");
+  const service = await readFile(new URL("../src/auth/auth-service.js", import.meta.url), "utf8");
+  assert.match(screen, /username:\s*values\.username[\s\S]*?displayName:\s*values\.display_name[\s\S]*?password:\s*values\.password/);
+  assert.match(screen, /setupInitialManager\(\{/);
+  assert.match(service, /setupInitialManager\(\{\s*username,\s*displayName,\s*password\s*\}\)/);
+  assert.match(service, /!normalized\.username \|\| !normalized\.displayName \|\| !normalized\.password/);
+  assert.doesNotMatch(screen, /makeField\("password", "كلمة المرور", "password",\s*\d+\)/);
+  assert.doesNotMatch(screen, /makeField\("confirm_password", "تأكيد كلمة المرور", "password",\s*\d+\)/);
+});
