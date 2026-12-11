@@ -1,0 +1,76 @@
+name: Shorebird Android OTA Patch
+
+on:
+  push:
+    branches:
+      - feature/auth-sqlite-setup
+    paths:
+      - lib/core/constants/app_version.dart
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shorebird-android-ota-patch
+  cancel-in-progress: false
+
+jobs:
+  patch:
+    name: Publish OTA patch for installed 1.0.4 release
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Validate patch target and OTA version
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SHOREBIRD_TOKEN" || { echo "::error::SHOREBIRD_TOKEN is missing"; exit 1; }
+          grep -qx "version: 1.0.4+5004" pubspec.yaml
+          grep -Fq "static const String current = '1.0.4.2';" lib/core/constants/app_version.dart
+          grep -Fq "app_id: 83713905-1730-4ad0-a8fe-e311a3f3c337" shorebird.yaml
+
+      - name: Set up Shorebird
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Generate Android app icons
+        run: |
+          python -m pip install --disable-pip-version-check Pillow==12.3.0
+          python tool/generate_android_icons.py
+
+      - name: Prepare Android release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64" || { echo "::error::Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
+          test -n "$KEYSTORE_PASSWORD" || { echo "::error::Missing ANDROID_KEYSTORE_PASSWORD"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "::error::Missing ANDROID_KEY_ALIAS"; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "::error::Missing ANDROID_KEY_PASSWORD"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks
+          cat > android/key.properties <<EOF
+          storeFile=release-key.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+          keytool -list -keystore android/app/release-key.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+
+      - name: Publish Shorebird patch
+        run: shorebird patch android --release-version 1.0.4+5004 --track stable --json
