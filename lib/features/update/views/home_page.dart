@@ -562,7 +562,7 @@ class _HomePageState extends State<HomePage> {
               color: AppColors.error,
               icon: Transform.flip(
                 flipX: true,
-                child: Icon(Icons.logout_rounded),
+                child: const Icon(Icons.logout_rounded),
               ),
             ),
           ],
