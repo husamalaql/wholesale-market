@@ -86,15 +86,17 @@ class AccountsRepository {
         'id': id ?? _uuid(),
         'code': next,
         'name': name.trim(),
-        'phone': _clean(phone),
-        'address': _clean(address),
-        'reference': _clean(reference),
-        'unit': _clean(unit),
-        'expense_type': expenseType,
-        'symbol': _clean(symbol),
-        'exchange_rate': type.currency ? (next == 1 ? 1.0 : exchangeRate) : null,
         'status': active ? 'active' : 'inactive',
-      }..removeWhere((key, value) => value == null);
+      };
+      if (type.phone) values['phone'] = _clean(phone);
+      if (type.address) values['address'] = _clean(address);
+      if (type.reference) values['reference'] = _clean(reference);
+      if (type.unit) values['unit'] = _clean(unit);
+      if (type.expenseType) values['expense_type'] = expenseType;
+      if (type.currency) {
+        values['symbol'] = _clean(symbol);
+        values['exchange_rate'] = next == 1 ? 1.0 : exchangeRate;
+      }
       if (id == null) {
         await txn.insert(type.table, values, conflictAlgorithm: ConflictAlgorithm.abort);
       } else {
