@@ -561,11 +561,11 @@ class _HomePageState extends State<HomePage> {
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.error,
               ),
+              label: const Text('خروج'),
               icon: Transform.flip(
                 flipX: true,
                 child: const Icon(Icons.logout_rounded),
               ),
-              label: const Text('خروج'),
             ),
           ],
         ),
