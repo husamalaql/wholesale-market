@@ -1,4 +1,4 @@
-name: Android ARM64-only Release Verify
+name: Android ARM64-only Release Final
 
 on:
   workflow_dispatch:
