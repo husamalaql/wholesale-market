@@ -10,6 +10,11 @@
 - تحفظ كلمة المرور كتجزئة PBKDF2 مع ملح عشوائي، ولا تحفظ كنص صريح.
 - يحفظ شعار المؤسسة داخل SQLite بصيغة WebP مضغوطة.
 
+## الهوية البصرية
+- صورة شاشة البداية محفوظة في `assets/images/brand_reference.jpg`.
+- ينشئ الأمر `python tool/generate_android_icons.py` شاشة البداية الرأسية وأيقونات Android.
+- يجب تشغيل الأمر قبل البناء المحلي؛ وتنفذه GitHub Actions تلقائياً.
+
 ## قاعدة البيانات
 تُنشأ قاعدة البيانات `wholesale_market.db` داخل مساحة التطبيق الخاصة، وتضم:
 - `institutions`: بيانات المؤسسة والشعار.
@@ -23,7 +28,14 @@
 - تحديث APK يزيد الجزء الثالث ويعيد الجزء الرابع إلى 1.
 
 ## تشغيل وفحص المشروع
-الأوامر: `flutter pub get` ثم `flutter analyze` ثم `flutter test` ثم `flutter build apk --debug --target-platform android-arm64`.
+```bash
+python -m pip install Pillow
+python tool/generate_android_icons.py
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --release --target-platform android-arm64 --split-per-abi
+```
 
 ## ملاحظة معرّف Android
 يستخدم التطبيق `ANDROID_ID` الذي يوفره Android. ابتداءً من Android 8 يرتبط المعرّف بمفتاح توقيع التطبيق ومستخدم Android والجهاز، وقد يتغير بعد إعادة ضبط المصنع أو تغيير مفتاح التوقيع. لذلك يجب تثبيت إصدارات التطبيق باستخدام مفتاح التوقيع نفسه.

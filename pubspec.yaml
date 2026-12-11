@@ -1,7 +1,7 @@
 name: wholesale_market
 description: تطبيق سوق الجملة
 publish_to: "none"
-version: 1.0.1+2
+version: 1.0.1+2002
 environment:
   sdk: ">=3.5.0 <4.0.0"
 dependencies:
@@ -25,3 +25,5 @@ dev_dependencies:
   flutter_lints: ^5.0.0
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/app_splash.jpg
