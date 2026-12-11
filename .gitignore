@@ -1,0 +1,16 @@
+# ملفات Flutter وDart المولدة
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.metadata
+.idea/
+*.iml
+local.properties
+key.properties
+*.jks
+*.keystore
+shorebird.yaml
