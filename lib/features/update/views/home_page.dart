@@ -560,7 +560,7 @@ class _HomePageState extends State<HomePage> {
               tooltip: 'تسجيل الخروج',
               onPressed: _auth.logout,
               color: AppColors.error,
-              icon: const Transform.flip(
+              icon: Transform.flip(
                 flipX: true,
                 child: Icon(Icons.logout_rounded),
               ),
