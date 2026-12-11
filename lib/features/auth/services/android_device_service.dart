@@ -1,13 +1,14 @@
-import 'package:android_id/android_id.dart';
+import 'package:flutter/services.dart';
 
-/// يقرأ معرّف Android الرسمي المستخدم لربط الحساب بهذا الجهاز.
+/// يقرأ معرّف Android مباشرة من إعدادات النظام عبر قناة المنصة.
 class AndroidDeviceService {
   const AndroidDeviceService();
 
-  static const AndroidId _androidId = AndroidId();
+  static const MethodChannel _channel =
+      MethodChannel('com.husam.wholesalemarket/device');
 
   Future<String> readAndroidId() async {
-    final value = await _androidId.getId();
+    final value = await _channel.invokeMethod<String>('getAndroidId');
     if (value == null || value.trim().isEmpty) {
       throw StateError('تعذر الحصول على معرّف Android لهذا الجهاز');
     }
