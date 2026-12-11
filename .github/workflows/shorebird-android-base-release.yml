@@ -1,4 +1,5 @@
 name: Shorebird Android Base Release
+# Bootstrap only: run when this workflow definition changes, or manually.
 
 on:
   push:

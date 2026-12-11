@@ -1,16 +1,7 @@
-name: Android ARM64-only Release Build
+name: Legacy Android ARM64 Preview Build (not Shorebird-compatible)
 
 on:
-  push:
-    branches:
-      - feature/auth-sqlite-setup
   workflow_dispatch:
-    inputs:
-      publish_release:
-        description: "نشر GitHub Release بعد نجاح البناء"
-        required: false
-        default: false
-        type: boolean
 
 permissions:
   contents: write
@@ -124,21 +115,8 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: wholesale-market-${{ steps.verify.outputs.version }}-arm64-v8a
+          name: wholesale-market-${{ steps.verify.outputs.version }}-arm64-v8a-preview-nonshorebird
           path: ${{ steps.verify.outputs.apk }}
           if-no-files-found: error
           retention-days: 14
 
-      - name: Publish GitHub Release
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release }}
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ steps.verify.outputs.version }}
-          name: سوق الجملة ${{ steps.verify.outputs.version }} (ARM64)
-          target_commitish: ${{ github.sha }}
-          body: |
-            إصدار Android Release بمعمارية ARM64 فقط (arm64-v8a).
-            رقم الإصدار: ${{ steps.verify.outputs.version }}
-          files: ${{ steps.verify.outputs.apk }}
-          fail_on_unmatched_files: true
-          make_latest: true
