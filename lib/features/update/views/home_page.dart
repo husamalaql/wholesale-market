@@ -561,6 +561,7 @@ class _HomePageState extends State<HomePage> {
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.error,
               ),
+              iconAlignment: IconAlignment.end,
               label: const Text('خروج'),
               icon: Transform.flip(
                 flipX: true,
