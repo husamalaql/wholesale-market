@@ -76,13 +76,13 @@ jobs:
         run: flutter test
 
       - name: Build ARM64-only release APK
-        run: flutter build apk --release --target-platform android-arm64 --split-per-abi
+        run: flutter build apk --release --target-platform android-arm64
 
       - name: Verify APK architecture, package, version, and signature
         id: verify
         run: |
           set -euo pipefail
-          APK="build/app/outputs/flutter-apk/app-arm64-v8a-release.apk"
+          APK="build/app/outputs/flutter-apk/app-release.apk"
           test -s "$APK"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
           AAPT="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)"
