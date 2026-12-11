@@ -1,6 +1,11 @@
 name: Shorebird Android Base Release
 
 on:
+  push:
+    branches:
+      - feature/auth-sqlite-setup
+    paths:
+      - .github/workflows/shorebird-android-base-release.yml
   workflow_dispatch:
 
 permissions:
