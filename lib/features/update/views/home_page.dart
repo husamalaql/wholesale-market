@@ -265,26 +265,31 @@ class _HomePageState extends State<HomePage> {
   }) =>
       InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(48),
-        child: ClipOval(
-          child: Container(
-            width: 78,
-            height: 78,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          width: 96,
+          height: 96,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
             color: AppColors.primary.withValues(alpha: 0.09),
-            alignment: Alignment.center,
-            child: bytes == null
-                ? Icon(
-                    placeholderIcon,
-                    color: AppColors.primary,
-                    size: 34,
-                  )
-                : Image.memory(
-                    bytes,
-                    width: 78,
-                    height: 78,
-                    fit: BoxFit.contain,
-                  ),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: AppColors.primary.withValues(alpha: 0.18),
+            ),
           ),
+          alignment: Alignment.center,
+          child: bytes == null
+              ? Icon(
+                  placeholderIcon,
+                  color: AppColors.primary,
+                  size: 38,
+                )
+              : Image.memory(
+                  bytes,
+                  width: 96,
+                  height: 96,
+                  fit: BoxFit.contain,
+                ),
         ),
       );
 
