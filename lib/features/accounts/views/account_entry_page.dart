@@ -10,15 +10,15 @@ class AccountsPage extends StatelessWidget {
   const AccountsPage({super.key});
 
   static const _icons = <String, IconData>{
-    'customers': Icons.people_alt_rounded,
-    'suppliers': Icons.local_shipping_rounded,
-    'currencies': Icons.currency_exchange_rounded,
-    'items': Icons.inventory_2_rounded,
-    'cash_boxes': Icons.account_balance_wallet_rounded,
-    'employees': Icons.badge_rounded,
-    'revenues': Icons.trending_up_rounded,
-    'expenses': Icons.trending_down_rounded,
-    'warehouses': Icons.warehouse_rounded,
+    'customers': Icons.people,
+    'suppliers': Icons.local_shipping,
+    'currencies': Icons.payments,
+    'items': Icons.inventory_2,
+    'cash_boxes': Icons.account_balance,
+    'employees': Icons.person,
+    'revenues': Icons.attach_money,
+    'expenses': Icons.money_off,
+    'warehouses': Icons.warehouse,
   };
 
   static const _names = <String, String>{
@@ -44,6 +44,38 @@ class AccountsPage extends StatelessWidget {
     'expenses': Color(0xFFB34E45),
     'warehouses': Color(0xFF64733B),
   };
+
+  /// يوحد أبعاد وشكل أزرار إجراءات السجل مع تمييز كل إجراء بلونه وأيقونته.
+  Widget _actionButton({
+    required String label,
+    required IconData icon,
+    required Color color,
+    required VoidCallback? onPressed,
+  }) =>
+      SizedBox(
+        height: 50,
+        child: ElevatedButton.icon(
+          onPressed: onPressed,
+          icon: Icon(icon, size: 20),
+          label: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          ),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: color,
+            foregroundColor: Colors.white,
+            disabledBackgroundColor: color.withValues(alpha: .35),
+            disabledForegroundColor: Colors.white70,
+            elevation: 1,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -404,10 +436,29 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
           automaticallyImplyLeading: false,
           centerTitle: true,
           title: Text(widget.type.label),
+          leadingWidth: 84,
           leading: Center(
-            child: Text(
-              _code?.toString() ?? '—',
-              style: const TextStyle(fontWeight: FontWeight.w800),
+            child: Container(
+              width: 68,
+              height: 38,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: .08),
+                border: Border.all(
+                  color: AppColors.primary.withValues(alpha: .45),
+                  width: 1.2,
+                ),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                _code?.toString() ?? '—',
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
             ),
           ),
           actions: [
@@ -500,46 +551,53 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                             ],
                           ),
                         ),
-                        SizedBox(
-                          height: 52,
-                          child: ElevatedButton.icon(
-                            style: AppButtonStyles.primary(AppColors.primary),
-                            onPressed: _busy || (_editing && !_hasChanges) ? null : _save,
-                            icon: Icon(_editing ? Icons.edit_rounded : Icons.save_rounded),
-                            label: Text(
-                              _busy ? 'جارٍ المعالجة...' : (_editing ? 'تعديل' : 'حفظ'),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        SizedBox(
-                          height: 50,
-                          child: OutlinedButton.icon(
-                            onPressed: _busy ? null : _showAll,
-                            icon: const Icon(Icons.table_rows_rounded),
-                            label: const Text('عرض الكل'),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.primary,
-                              side: const BorderSide(color: AppColors.primary),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _actionButton(
+                                label: _busy
+                                    ? 'جارٍ المعالجة...'
+                                    : (_editing ? 'تعديل' : 'حفظ'),
+                                icon: _editing ? Icons.edit : Icons.save,
+                                color: AppColors.primary,
+                                onPressed: _busy || (_editing && !_hasChanges)
+                                    ? null
+                                    : _save,
                               ),
-                              textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                             ),
-                          ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: _actionButton(
+                                label: 'عرض الكل',
+                                icon: Icons.table_rows,
+                                color: const Color(0xFF287C83),
+                                onPressed: _busy ? null : _showAll,
+                              ),
+                            ),
+                          ],
                         ),
                         if (_editing) ...[
                           const SizedBox(height: 10),
-                          OutlinedButton.icon(
-                            onPressed: _busy ? null : _delete,
-                            icon: const Icon(Icons.delete_outline_rounded),
-                            label: const Text('حذف'),
-                            style: OutlinedButton.styleFrom(foregroundColor: AppColors.error),
-                          ),
-                          TextButton.icon(
-                            onPressed: _busy ? null : _newRecord,
-                            icon: const Icon(Icons.add_rounded),
-                            label: const Text('سجل جديد'),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _actionButton(
+                                  label: 'حذف',
+                                  icon: Icons.delete_outline,
+                                  color: AppColors.error,
+                                  onPressed: _busy ? null : _delete,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: _actionButton(
+                                  label: 'سجل جديد',
+                                  icon: Icons.add,
+                                  color: const Color(0xFF9A6A20),
+                                  onPressed: _busy ? null : _newRecord,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ],
