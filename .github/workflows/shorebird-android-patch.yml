@@ -73,4 +73,4 @@ jobs:
           keytool -list -keystore android/app/release-key.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
 
       - name: Publish Shorebird patch
-        run: shorebird patch android --release-version 1.0.4+5004 --track stable --json
+        run: shorebird patch android --release-version 1.0.4+5004 --track stable --allow-asset-diffs --json
