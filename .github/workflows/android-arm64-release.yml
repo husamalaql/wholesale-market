@@ -1,4 +1,4 @@
-name: Android ARM64-only Release Final
+name: Android ARM64-only Release Split
 
 on:
   workflow_dispatch:
@@ -63,13 +63,13 @@ jobs:
         run: flutter analyze
 
       - name: Build ARM64-only release APK
-        run: flutter build apk --release --target-platform android-arm64
+        run: flutter build apk --release --target-platform android-arm64 --split-per-abi
 
       - name: Verify APK architecture and signature
         id: verify
         run: |
           set -euo pipefail
-          APK="build/app/outputs/flutter-apk/app-release.apk"
+          APK="build/app/outputs/flutter-apk/app-arm64-v8a-release.apk"
           test -s "$APK"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
           AAPT="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)"
