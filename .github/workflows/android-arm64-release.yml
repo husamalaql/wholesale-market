@@ -87,8 +87,27 @@ jobs:
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
           AAPT="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)"
           "$APKSIGNER" verify --verbose "$APK"
-          BADGING="$("$AAPT" dump badging "$APK")"
-          echo "$BADGING" | grep -F "package: name='com.husam.wholesalemarket' versionCode='2002' versionName='1.0.1'"
+          BADGING="$(\"$AAPT\" dump badging "$APK")"
+          PACKAGE_LINE="$(printf '%s\\n' "$BADGING" | grep -m1 "^package:")"
+          echo "APK package metadata: $PACKAGE_LINE"
+          python - "$PACKAGE_LINE" <<'PY'
+          import re
+          import sys
+
+          # استخراج بيانات الحزمة من مخرجات aapt والتحقق من كل قيمة بصورة مستقلة.
+          line = sys.argv[1]
+          expected = {
+              "name": "com.husam.wholesalemarket",
+              "versionCode": "2002",
+              "versionName": "1.0.1",
+          }
+          for key, value in expected.items():
+              match = re.search(rf"(?:^|\\s){key}='([^']*)'", line)
+              actual = match.group(1) if match else None
+              print(f"{key}: {actual!r}")
+              if actual != value:
+                  raise SystemExit(f"APK {key} mismatch: expected {value!r}, got {actual!r}")
+          PY
           unzip -Z1 "$APK" | grep '^lib/' | tee /tmp/apk-libs.txt
           awk -F/ 'NF >= 3 {print $2}' /tmp/apk-libs.txt | sort -u > /tmp/apk-abis.txt
           echo "Detected ABIs: $(cat /tmp/apk-abis.txt)"
