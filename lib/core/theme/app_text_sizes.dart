@@ -7,4 +7,5 @@ class AppTextSizes {
   static const double dialogTitle = 18;
   static const double dialogBody = 14;
   static const double dialogButton = 14;
+  static const double input = 14;
 }

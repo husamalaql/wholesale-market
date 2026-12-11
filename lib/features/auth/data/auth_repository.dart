@@ -1,0 +1,133 @@
+import 'dart:math';
+
+import 'package:sqflite/sqflite.dart';
+
+import '../services/password_hasher.dart';
+import 'auth_database.dart';
+
+/// ينفذ عمليات القراءة والحفظ الذرية لبيانات المؤسسة والمستخدم والجهاز.
+class AuthRepository {
+  AuthRepository({AuthDatabase? database})
+      : _database = database ?? AuthDatabase.instance;
+
+  final AuthDatabase _database;
+
+  Future<Map<String, Object?>?> getInstitution() async {
+    final db = await _database.database;
+    final rows = await db.query('institutions', limit: 1);
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<bool> hasUsers() async {
+    final db = await _database.database;
+    final rows = await db.rawQuery('SELECT COUNT(*) AS total FROM users');
+    return (rows.first['total'] as int? ?? 0) > 0;
+  }
+
+  Future<Map<String, Object?>?> getUserForDevice(String androidId) async {
+    final db = await _database.database;
+    final rows = await db.rawQuery(
+      '''
+      SELECT users.*
+      FROM users
+      INNER JOIN devices ON devices.user_id = users.id
+      WHERE devices.android_id = ?
+      LIMIT 1
+      ''',
+      [androidId],
+    );
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<void> createInstitution({
+    required String name,
+    required String latinName,
+    String? phone,
+    String? address,
+    String? owner,
+    List<int>? logoWebp,
+  }) async {
+    final db = await _database.database;
+    await db.transaction((txn) async {
+      final existing = await txn.query('institutions', limit: 1);
+      if (existing.isNotEmpty) {
+        throw StateError('بيانات المؤسسة مسجلة مسبقاً');
+      }
+      await txn.insert('institutions', {
+        'id': _newUuid(),
+        'name': name.trim(),
+        'latin_name': latinName.trim(),
+        'phone': _nullable(phone),
+        'address': _nullable(address),
+        'owner': _nullable(owner),
+        'logo_webp': logoWebp,
+      });
+    });
+  }
+
+  Future<Map<String, Object?>> createFirstUserWithDevice({
+    required String username,
+    required PasswordDigest password,
+    required String passwordType,
+    required String job,
+    required String fullName,
+    required String androidId,
+    String? phone,
+    String? address,
+    List<int>? photo,
+  }) async {
+    final db = await _database.database;
+    return db.transaction((txn) async {
+      final institution = await txn.query('institutions', limit: 1);
+      if (institution.isEmpty) {
+        throw StateError('يجب تسجيل المؤسسة أولاً');
+      }
+      final existingUsers = await txn.rawQuery(
+        'SELECT COUNT(*) AS total FROM users',
+      );
+      if ((existingUsers.first['total'] as int? ?? 0) > 0) {
+        throw StateError('تم تسجيل المستخدم الأول مسبقاً');
+      }
+
+      final userId = _newUuid();
+      final createdAt = DateTime.now().toUtc().toIso8601String();
+      final user = <String, Object?>{
+        'id': userId,
+        'username': username.trim(),
+        'password_hash': password.hash,
+        'password_salt': password.salt,
+        'password_type': passwordType,
+        'job': job.trim(),
+        'full_name': fullName.trim(),
+        'phone': _nullable(phone),
+        'address': _nullable(address),
+        'photo': photo,
+        'created_at': createdAt,
+      };
+      await txn.insert('users', user, conflictAlgorithm: ConflictAlgorithm.abort);
+      await txn.insert('devices', {
+        'id': _newUuid(),
+        'android_id': androidId,
+        'user_id': userId,
+        'created_at': createdAt,
+      }, conflictAlgorithm: ConflictAlgorithm.abort);
+      return user;
+    });
+  }
+
+  String? _nullable(String? value) {
+    final cleaned = value?.trim();
+    return cleaned == null || cleaned.isEmpty ? null : cleaned;
+  }
+
+  String _newUuid() {
+    final random = Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final hex = bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
+        '${hex.substring(12, 16)}-${hex.substring(16, 20)}-'
+        '${hex.substring(20)}';
+  }
+}

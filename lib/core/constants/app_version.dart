@@ -1,5 +1,5 @@
-/// رقم الإصدار الرباعي المعروض داخل التطبيق.
+/// رقم الإصدار الرباعي المعروض داخل التطبيق وحزم التحديث.
 class AppVersion {
   AppVersion._();
-  static const String current = '1.0.0.1';
+  static const String current = '1.0.1.1';
 }
