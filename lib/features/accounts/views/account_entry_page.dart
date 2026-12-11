@@ -139,6 +139,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
   bool _active = true;
   bool _busy = false;
   bool _loading = true;
+  bool _settingValues = false;
   Map<String, Object?>? _original;
 
   bool get _editing => _id != null;
@@ -165,7 +166,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
 
   /// يعيد بناء حالة زر التعديل عند تغيير نص أحد الحقول.
   void _onFieldChanged() {
-    if (mounted && _editing) setState(() {});
+    if (mounted && _editing && !_settingValues) setState(() {});
   }
 
   /// يجلب الكود التسلسلي التالي مرة واحدة عند فتح نموذج جديد.
@@ -180,10 +181,12 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
 
   /// يفرغ النموذج ويعيده إلى وضع إنشاء سجل جديد.
   Future<void> _newRecord() async {
+    _settingValues = true;
     for (final controller in _controllers) {
       controller.clear();
     }
     _rate.text = '1';
+    _settingValues = false;
     setState(() {
       _id = null;
       _original = null;
@@ -250,7 +253,11 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
   }
 
   List<(String, String)> get _columns {
-    final result = <(String, String)>[('الكود', 'code'), ('الاسم', 'name')];
+    final result = <(String, String)>[
+      ('المعرف', 'id'),
+      ('الكود', 'code'),
+      ('الاسم', 'name'),
+    ];
     if (widget.type.phone) result.add(('الهاتف', 'phone'));
     if (widget.type.address) result.add(('العنوان', 'address'));
     if (widget.type.reference) result.add(('المرجع', 'reference'));
@@ -340,6 +347,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
 
   /// يملأ النموذج من الصف المختار ويحتفظ بنسخة للمقارنة.
   void _loadRecord(Map<String, Object?> row) {
+    _settingValues = true;
     setState(() {
       _id = row['id'] as String;
       _code = row['code'] as int;
@@ -354,6 +362,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
       _active = row['status'] == 'active';
       _original = Map<String, Object?>.from(row);
     });
+    _settingValues = false;
   }
 
   /// يحذف السجل بعد تأكيد المستخدم.
