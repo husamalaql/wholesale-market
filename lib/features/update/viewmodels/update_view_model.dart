@@ -34,6 +34,7 @@ class UpdateViewModel extends ChangeNotifier {
   UpdateManifest? _apkManifest;
   String? _errorMessage;
   double _downloadProgress = 0;
+  bool _downloadingApk = false;
 
   UpdateUiState get state => _state;
   UpdateManifest? get apkManifest => _apkManifest;
@@ -53,7 +54,9 @@ class UpdateViewModel extends ChangeNotifier {
       case UpdateUiState.apkAvailable:
         return 'تنزيل التحديث';
       case UpdateUiState.downloading:
-        return 'تنزيل التحديث $downloadPercent%';
+        return _downloadingApk
+            ? 'تنزيل التحديث $downloadPercent%'
+            : 'جار تنزيل تحديث التطبيق';
       case UpdateUiState.apkDownloaded:
         return 'تثبيت التحديث';
       case UpdateUiState.updated:
@@ -93,6 +96,7 @@ class UpdateViewModel extends ChangeNotifier {
     _setState(UpdateUiState.checking);
     _errorMessage = null;
     _downloadProgress = 0;
+    _downloadingApk = false;
     UpdateManifest? cachedManifest;
 
     try {
@@ -154,6 +158,7 @@ class UpdateViewModel extends ChangeNotifier {
   }
 
   Future<void> applyPatch() async {
+    _downloadingApk = false;
     _setState(UpdateUiState.downloading);
     try {
       await _shorebirdService.downloadUpdate();
@@ -183,6 +188,7 @@ class UpdateViewModel extends ChangeNotifier {
     }
 
     _downloadProgress = 0;
+    _downloadingApk = true;
     _setState(UpdateUiState.downloading);
     try {
       await _githubService.downloadApk(
@@ -197,8 +203,10 @@ class UpdateViewModel extends ChangeNotifier {
         },
       );
       _downloadProgress = 1;
+      _downloadingApk = false;
       _setState(UpdateUiState.apkDownloaded);
     } catch (error) {
+      _downloadingApk = false;
       _errorMessage = error.toString();
       _setState(UpdateUiState.error);
     }
