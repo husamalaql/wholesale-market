@@ -32,7 +32,7 @@ jobs:
           set -euo pipefail
           test -n "$SHOREBIRD_TOKEN" || { echo "::error::SHOREBIRD_TOKEN is missing"; exit 1; }
           grep -qx "version: 1.0.4+5004" pubspec.yaml
-          grep -Fq "static const String current = '1.0.4.5';" lib/core/constants/app_version.dart
+          grep -Fq "static const String current = '1.0.4.6';" lib/core/constants/app_version.dart
           grep -Fq "app_id: 83713905-1730-4ad0-a8fe-e311a3f3c337" shorebird.yaml
 
       - name: Set up Shorebird
