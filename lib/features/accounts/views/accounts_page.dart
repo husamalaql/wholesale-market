@@ -254,7 +254,7 @@ class _AccountsPageState extends State<AccountsPage> {
                     title: const Text('الحالة'),
                     subtitle: Text(_active ? 'يعمل' : 'متوقف'),
                     value: _active,
-                    activeColor: AppColors.primary,
+                    activeThumbColor: AppColors.primary,
                     onChanged: (v) => setState(() => _active = v),
                   ),
                   const SizedBox(height: 10),
