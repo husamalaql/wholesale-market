@@ -541,7 +541,7 @@ class _HomePageState extends State<HomePage> {
   Widget _dashboard() => Scaffold(
         appBar: AppBar(
           title: Text(
-            'مرحبا ${_auth.currentUser?['job'] ?? ''} ${_auth.currentUser?['full_name'] ?? ''}',
+            'مرحبا ${_auth.currentUser?['job'] ?? ''} ${_auth.currentUser?['username'] ?? ''}',
           ),
           actions: [
             IconButton(
