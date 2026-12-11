@@ -1,4 +1,4 @@
-name: Android ARM64-only Release Split
+name: Android ARM64-only Release Split Build
 
 on:
   workflow_dispatch:
