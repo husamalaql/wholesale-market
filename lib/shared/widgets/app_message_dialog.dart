@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dialog_styles.dart';
+import '../../core/theme/app_text_sizes.dart';
 
 enum MessageDialogType { information, success, warning, danger }
 
