@@ -17,6 +17,7 @@ import '../../auth/models/auth_models.dart';
 import '../../auth/viewmodels/auth_view_model.dart';
 import '../../auth/views/auth_widgets.dart';
 import '../viewmodels/update_view_model.dart';
+import 'settings_page.dart';
 
 /// يحدد شاشة التأسيس أو الدخول بحسب محتويات قاعدة البيانات والجهاز الحالي.
 class HomePage extends StatefulWidget {
@@ -219,71 +220,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Future<void> _onUpdatePressed() async {
-    final state = widget.viewModel.state;
-
-    if (state == UpdateUiState.patchAvailable) {
-      AppToast.show(context, message: 'تطبيق التحديث', type: ToastType.warning);
-      await widget.viewModel.applyPatch();
-      if (mounted && widget.viewModel.state == UpdateUiState.updated) {
-        AppToast.show(
-          context,
-          message: 'تم التحديث. سيُفعّل عند إعادة فتح التطبيق',
-          type: ToastType.success,
-        );
-      }
-      return;
-    }
-
-    if (state == UpdateUiState.apkAvailable) {
-      final manifest = widget.viewModel.apkManifest;
-      if (manifest == null) return;
-      final accepted = await AppMessageDialog.show(
-        context: context,
-        title: 'تحديث التطبيق',
-        message: 'يتوفر إصدار جديد ${manifest.version}\n'
-            'حجم الملف: ${manifest.formattedSize}\n\n'
-            '${manifest.releaseNotes}',
-        confirmText: 'تنزيل وتثبيت',
-        cancelText: 'إلغاء',
-        type: MessageDialogType.warning,
-      );
-      if (!accepted || !mounted) return;
-      AppToast.show(context, message: 'جار تنزيل تحديث التطبيق');
-      await widget.viewModel.installApk();
-      if (!mounted) return;
-      if (widget.viewModel.state == UpdateUiState.updated) {
-        AppToast.show(
-          context,
-          message: 'تم فتح مثبت Android لإكمال التثبيت',
-          type: ToastType.success,
-        );
-      } else if (widget.viewModel.state == UpdateUiState.error) {
-        AppToast.show(
-          context,
-          message: 'تعذر تنزيل التحديث',
-          type: ToastType.error,
-        );
-      }
-      return;
-    }
-
-    AppToast.show(context, message: 'جار البحث عن تحديث', type: ToastType.info);
-    await widget.viewModel.checkForUpdates();
-    if (!mounted) return;
-    switch (widget.viewModel.state) {
-      case UpdateUiState.patchAvailable:
-      case UpdateUiState.apkAvailable:
-        AppToast.show(context, message: 'هناك تحديث جديد', type: ToastType.warning);
-      case UpdateUiState.upToDate:
-        AppToast.show(context, message: 'أنت في آخر إصدار', type: ToastType.success);
-      case UpdateUiState.error:
-        AppToast.show(context, message: 'تعذر البحث عن التحديث', type: ToastType.error);
-      default:
-        break;
-    }
-  }
-
   Widget _card(String title, Widget child) => Container(
         width: double.infinity,
         padding: const EdgeInsets.all(18),
@@ -325,35 +261,33 @@ class _HomePageState extends State<HomePage> {
       );
 
   Widget _imagePicker({
-    required String label,
     required Uint8List? bytes,
     required VoidCallback onTap,
+    required IconData placeholderIcon,
   }) =>
-      Column(
-        children: [
-          InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(48),
-            child: CircleAvatar(
-              radius: 39,
-              backgroundColor: AppColors.primary.withValues(alpha: 0.09),
-              backgroundImage: bytes == null ? null : MemoryImage(bytes),
-              child: bytes == null
-                  ? const Icon(Icons.add_photo_alternate_outlined,
-                      color: AppColors.primary, size: 29)
-                  : null,
-            ),
+      InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(48),
+        child: ClipOval(
+          child: Container(
+            width: 78,
+            height: 78,
+            color: AppColors.primary.withValues(alpha: 0.09),
+            alignment: Alignment.center,
+            child: bytes == null
+                ? Icon(
+                    placeholderIcon,
+                    color: AppColors.primary,
+                    size: 34,
+                  )
+                : Image.memory(
+                    bytes,
+                    width: 78,
+                    height: 78,
+                    fit: BoxFit.contain,
+                  ),
           ),
-          const SizedBox(height: 6),
-          Text(
-            label,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
+        ),
       );
 
   Widget _institutionForm() => Center(
@@ -368,9 +302,9 @@ class _HomePageState extends State<HomePage> {
                 child: Column(
                   children: [
                     _imagePicker(
-                      label: 'شعار المؤسسة',
                       bytes: _logoPreview,
                       onTap: _pickLogo,
+                      placeholderIcon: Icons.storefront_rounded,
                     ),
                     const SizedBox(height: 18),
                     AuthTextField(
@@ -428,9 +362,9 @@ class _HomePageState extends State<HomePage> {
                 child: Column(
                   children: [
                     _imagePicker(
-                      label: 'الصورة الشخصية',
                       bytes: _userPhoto,
                       onTap: _pickUserPhoto,
+                      placeholderIcon: Icons.person_rounded,
                     ),
                     const SizedBox(height: 18),
                     AuthTextField(
@@ -578,6 +512,17 @@ class _HomePageState extends State<HomePage> {
           title: const Text('لوحة التحكم'),
           actions: [
             IconButton(
+              tooltip: 'الإعدادات',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SettingsPage(viewModel: widget.viewModel),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.settings_rounded),
+            ),
+            IconButton(
               tooltip: 'تسجيل الخروج',
               onPressed: _auth.logout,
               icon: const Icon(Icons.logout_rounded),
@@ -635,41 +580,11 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Widget _updateFooter() => SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AnimatedBuilder(
-                animation: widget.viewModel,
-                builder: (context, _) => SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    style: AppButtonStyles.primary(widget.viewModel.buttonColor),
-                    onPressed: widget.viewModel.isBusy ? null : _onUpdatePressed,
-                    child: Text(widget.viewModel.buttonLabel),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                'الإصدار : ${widget.viewModel.version}',
-                style: AppTextBoxStyles.version,
-                textDirection: TextDirection.rtl,
-              ),
-            ],
-          ),
-        ),
-      );
-
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: _auth,
         builder: (context, _) => Scaffold(
           body: SafeArea(child: _content()),
-          bottomNavigationBar: _updateFooter(),
         ),
       );
 }

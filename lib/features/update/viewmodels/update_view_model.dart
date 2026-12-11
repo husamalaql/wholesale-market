@@ -8,10 +8,18 @@ import '../services/github_update_service.dart';
 import '../services/shorebird_update_service.dart';
 
 enum UpdateUiState {
-  idle, checking, patchAvailable, apkAvailable, downloading, updated, upToDate, error
+  idle,
+  checking,
+  patchAvailable,
+  apkAvailable,
+  downloading,
+  apkDownloaded,
+  updated,
+  upToDate,
+  error,
 }
 
-/// يدير حالة التحديث ويفصل منطق العرض عن خدمات التحديث.
+/// يدير فحص التحديثات والتنزيل واستعادة حالة APK بين مرات تشغيل التطبيق.
 class UpdateViewModel extends ChangeNotifier {
   UpdateViewModel({
     required ShorebirdUpdateService shorebirdService,
@@ -25,52 +33,97 @@ class UpdateViewModel extends ChangeNotifier {
   UpdateUiState _state = UpdateUiState.idle;
   UpdateManifest? _apkManifest;
   String? _errorMessage;
+  double _downloadProgress = 0;
 
   UpdateUiState get state => _state;
   UpdateManifest? get apkManifest => _apkManifest;
   String? get errorMessage => _errorMessage;
   String get version => AppVersion.current;
+  int get downloadPercent =>
+      (_downloadProgress * 100).round().clamp(0, 100).toInt();
   bool get isBusy =>
       _state == UpdateUiState.checking || _state == UpdateUiState.downloading;
 
   String get buttonLabel {
     switch (_state) {
-      case UpdateUiState.checking: return 'جار البحث عن تحديث';
+      case UpdateUiState.checking:
+        return 'جار البحث عن تحديث';
       case UpdateUiState.patchAvailable:
-      case UpdateUiState.apkAvailable: return 'تطبيق التحديث';
-      case UpdateUiState.downloading: return 'جار تنزيل التحديث';
-      case UpdateUiState.updated: return 'تم التحديث';
-      case UpdateUiState.upToDate: return 'أنت في آخر إصدار';
+        return 'تطبيق التحديث';
+      case UpdateUiState.apkAvailable:
+        return 'تنزيل التحديث';
+      case UpdateUiState.downloading:
+        return 'تنزيل التحديث $downloadPercent%';
+      case UpdateUiState.apkDownloaded:
+        return 'تثبيت التحديث';
+      case UpdateUiState.updated:
+        return 'تم التحديث';
+      case UpdateUiState.upToDate:
+        return 'أنت في آخر إصدار';
       case UpdateUiState.error:
-      case UpdateUiState.idle: return 'تحديث';
+        return _apkManifest == null
+            ? 'إعادة البحث عن تحديث'
+            : 'استكمال تنزيل التحديث';
+      case UpdateUiState.idle:
+        return 'البحث عن تحديث';
     }
   }
 
   Color get buttonColor {
     switch (_state) {
       case UpdateUiState.checking:
-      case UpdateUiState.downloading: return AppColors.info;
+      case UpdateUiState.downloading:
+        return AppColors.info;
       case UpdateUiState.patchAvailable:
-      case UpdateUiState.apkAvailable: return AppColors.warning;
-      case UpdateUiState.updated: return AppColors.success;
-      case UpdateUiState.upToDate: return AppColors.neutral;
-      case UpdateUiState.error: return AppColors.error;
-      case UpdateUiState.idle: return AppColors.primary;
+      case UpdateUiState.apkAvailable:
+        return AppColors.warning;
+      case UpdateUiState.apkDownloaded:
+      case UpdateUiState.updated:
+        return AppColors.success;
+      case UpdateUiState.upToDate:
+        return AppColors.neutral;
+      case UpdateUiState.error:
+        return AppColors.error;
+      case UpdateUiState.idle:
+        return AppColors.primary;
     }
   }
 
   Future<void> checkForUpdates() async {
     _setState(UpdateUiState.checking);
     _errorMessage = null;
-    _apkManifest = null;
-    try {
-      final shorebirdStatus = await _shorebirdService.checkForUpdate();
-      final apk = await _githubService.fetchLatestApk();
+    _downloadProgress = 0;
+    UpdateManifest? cachedManifest;
 
-      if (apk != null && _compareVersions(apk.version, version) > 0) {
-        _apkManifest = apk;
-        _setState(UpdateUiState.apkAvailable);
-      } else if (shorebirdStatus == UpdateStatus.outdated) {
+    try {
+      cachedManifest = await _githubService.loadSavedManifest();
+      final shorebirdStatus = await _shorebirdService.checkForUpdate();
+      final remoteManifest = await _githubService.fetchLatestApk();
+
+      final candidate = remoteManifest != null &&
+              _compareVersions(remoteManifest.version, version) > 0
+          ? remoteManifest
+          : (cachedManifest != null &&
+                  _compareVersions(cachedManifest.version, version) > 0
+              ? cachedManifest
+              : null);
+
+      if (candidate != null) {
+        _apkManifest = candidate;
+        final downloaded = await _githubService.hasDownloadedApk(candidate);
+        _setState(downloaded
+            ? UpdateUiState.apkDownloaded
+            : UpdateUiState.apkAvailable);
+        return;
+      }
+
+      if (cachedManifest != null &&
+          _compareVersions(cachedManifest.version, version) <= 0) {
+        await _githubService.clearSavedApk(cachedManifest);
+      }
+
+      _apkManifest = null;
+      if (shorebirdStatus == UpdateStatus.outdated) {
         _setState(UpdateUiState.patchAvailable);
       } else if (shorebirdStatus == UpdateStatus.restartRequired) {
         _setState(UpdateUiState.updated);
@@ -78,8 +131,25 @@ class UpdateViewModel extends ChangeNotifier {
         _setState(UpdateUiState.upToDate);
       }
     } catch (error) {
-      _errorMessage = error.toString();
-      _setState(UpdateUiState.error);
+      if (cachedManifest != null &&
+          _compareVersions(cachedManifest.version, version) > 0) {
+        _apkManifest = cachedManifest;
+        final downloaded = await _githubService.hasDownloadedApk(cachedManifest);
+        final partialLength =
+            await _githubService.partialDownloadLength(cachedManifest);
+        if (downloaded) {
+          _setState(UpdateUiState.apkDownloaded);
+        } else {
+          if (cachedManifest.fileSize > 0) {
+            _downloadProgress =
+                (partialLength / cachedManifest.fileSize).clamp(0.0, 1.0).toDouble();
+          }
+          _setState(UpdateUiState.apkAvailable);
+        }
+      } else {
+        _errorMessage = error.toString();
+        _setState(UpdateUiState.error);
+      }
     }
   }
 
@@ -87,7 +157,6 @@ class UpdateViewModel extends ChangeNotifier {
     _setState(UpdateUiState.downloading);
     try {
       await _shorebirdService.downloadUpdate();
-      // تنزيل Shorebird يجهز النسخة لتعمل عند إعادة تشغيل التطبيق.
       _setState(UpdateUiState.updated);
     } catch (error) {
       _errorMessage = error.toString();
@@ -95,17 +164,40 @@ class UpdateViewModel extends ChangeNotifier {
     }
   }
 
+  /// ينزّل APK أو يستكمل الجزء المتبقي، ثم ينتظر ضغط المستخدم لتثبيته.
   Future<void> installApk() async {
     final manifest = _apkManifest;
     if (manifest == null) return;
+
+    if (_state == UpdateUiState.apkDownloaded ||
+        await _githubService.hasDownloadedApk(manifest)) {
+      try {
+        await _githubService.openDownloadedApk(manifest);
+        // يبقى زر التثبيت متاحاً إذا أغلق المستخدم مثبت Android دون إكمال التثبيت.
+        notifyListeners();
+      } catch (error) {
+        _errorMessage = error.toString();
+        _setState(UpdateUiState.error);
+      }
+      return;
+    }
+
+    _downloadProgress = 0;
     _setState(UpdateUiState.downloading);
     try {
-      await _githubService.downloadAndOpenApk(
+      await _githubService.downloadApk(
         manifest,
-        onProgress: (_, __) {},
+        onProgress: (received, total) {
+          final effectiveTotal = total > 0 ? total : manifest.fileSize;
+          if (effectiveTotal > 0) {
+            _downloadProgress =
+                (received / effectiveTotal).clamp(0.0, 1.0).toDouble();
+          }
+          notifyListeners();
+        },
       );
-      // تم فتح مثبت Android؛ إكمال التثبيت يتم من واجهة النظام.
-      _setState(UpdateUiState.updated);
+      _downloadProgress = 1;
+      _setState(UpdateUiState.apkDownloaded);
     } catch (error) {
       _errorMessage = error.toString();
       _setState(UpdateUiState.error);

@@ -52,6 +52,10 @@ class _WholesaleMarketAppState extends State<WholesaleMarketApp> {
   Widget build(BuildContext context) => MaterialApp(
         title: 'سوق الجملة',
         debugShowCheckedModeBanner: false,
+        builder: (context, child) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: child ?? const SizedBox.shrink(),
+        ),
         theme: ThemeData(
           useMaterial3: true,
           scaffoldBackgroundColor: AppColors.pageBackground,

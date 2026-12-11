@@ -98,8 +98,8 @@ jobs:
           line = sys.argv[1]
           expected = {
               "name": "com.husam.wholesalemarket",
-              "versionCode": "4002",
-              "versionName": "1.0.1",
+              "versionCode": "4003",
+              "versionName": "1.0.2",
           }
           for key, value in expected.items():
               match = re.search(rf"(?:^|\s){key}='([^']*)'", line)
@@ -115,7 +115,7 @@ jobs:
           test "$(wc -l < /tmp/apk-abis.txt)" -eq 1
           mkdir -p release
           VERSION="$(sed -n "s/.*current = '\([^']*\)'.*/\1/p" lib/core/constants/app_version.dart)"
-          test "$VERSION" = "1.0.1.1"
+          test "$VERSION" = "1.0.2.1"
           cp "$APK" "release/wholesale-market-$VERSION-arm64-v8a.apk"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "apk=release/wholesale-market-$VERSION-arm64-v8a.apk" >> "$GITHUB_OUTPUT"

@@ -73,6 +73,7 @@ class AppMessageDialog {
                           ),
                         ),
                       ),
+                      const SizedBox(height: 2),
                       _buildActions(
                         dialogContext,
                         confirmText: confirmText,
