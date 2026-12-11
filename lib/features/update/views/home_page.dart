@@ -544,25 +544,6 @@ class _HomePageState extends State<HomePage> {
           title: Text(
             'مرحبا ${_auth.currentUser?['job'] ?? ''} ${_auth.currentUser?['username'] ?? ''}',
           ),
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 320),
-            child: SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const AccountsPage(),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.account_balance_wallet_outlined),
-                label: const Text('الحسابات'),
-              ),
-            ),
-          ),
-        ),
           actions: [
             IconButton(
               tooltip: 'الإعدادات',
@@ -591,6 +572,25 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ],
+        ),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 320),
+            child: SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AccountsPage(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.account_balance_wallet_outlined),
+                label: const Text('الحسابات'),
+              ),
+            ),
+          ),
         ),
       );
 
