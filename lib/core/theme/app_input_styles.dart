@@ -22,7 +22,7 @@ class AppInputStyles {
       hintText: hint,
       floatingLabelBehavior: FloatingLabelBehavior.auto,
       filled: true,
-      fillColor: borderColor.withOpacity(0.035),
+      fillColor: borderColor.withValues(alpha: 0.035),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
       labelStyle: TextStyle(
         color: borderColor,

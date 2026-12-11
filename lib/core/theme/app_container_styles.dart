@@ -9,7 +9,7 @@ class AppContainerStyles {
   static BoxDecoration get authCard => BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.primary.withOpacity(0.32)),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.32)),
         boxShadow: const [
           BoxShadow(
             color: Color(0x12000000),

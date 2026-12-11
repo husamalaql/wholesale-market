@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -337,7 +336,7 @@ class _HomePageState extends State<HomePage> {
             borderRadius: BorderRadius.circular(48),
             child: CircleAvatar(
               radius: 39,
-              backgroundColor: AppColors.primary.withOpacity(0.09),
+              backgroundColor: AppColors.primary.withValues(alpha: 0.09),
               backgroundImage: bytes == null ? null : MemoryImage(bytes),
               child: bytes == null
                   ? const Icon(Icons.add_photo_alternate_outlined,
@@ -554,8 +553,8 @@ class _HomePageState extends State<HomePage> {
           padding: const EdgeInsets.all(20),
           child: _card(
             'الجهاز غير مسجل',
-            Column(
-              children: const [
+            const Column(
+              children: [
                 Icon(Icons.phonelink_erase_outlined,
                     color: AppColors.error, size: 42),
                 SizedBox(height: 14),
