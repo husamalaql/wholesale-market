@@ -3,24 +3,32 @@ import 'package:flutter/foundation.dart';
 import '../data/auth_repository.dart';
 import '../models/auth_models.dart';
 import '../services/android_device_service.dart';
+import '../services/biometric_auth_service.dart';
 import '../services/password_hasher.dart';
 
-/// ينسق حالة التسجيل والدخول ويربط المستخدم بالجهاز الحالي.
+/// ينسق التسجيل والدخول بكلمة المرور أو المصادقة الحيوية ويربط المستخدم بالجهاز.
 class AuthViewModel extends ChangeNotifier {
   AuthViewModel({
     AuthRepository? repository,
     AndroidDeviceService deviceService = const AndroidDeviceService(),
     PasswordHasher? passwordHasher,
+    BiometricAuthService? biometricService,
   })  : _repository = repository ?? AuthRepository(),
         _deviceService = deviceService,
-        _passwordHasher = passwordHasher ?? PasswordHasher();
+        _passwordHasher = passwordHasher ?? PasswordHasher(),
+        _biometricService = biometricService ?? BiometricAuthService();
 
   final AuthRepository _repository;
   final AndroidDeviceService _deviceService;
   final PasswordHasher _passwordHasher;
+  final BiometricAuthService _biometricService;
 
   AuthStatus status = AuthStatus.loading;
   bool isBusy = false;
+  bool biometricEnabled = false;
+  bool biometricAvailable = false;
+  bool biometricBusy = false;
+  String? biometricMessage;
   String? errorMessage;
   String? _androidId;
   Map<String, Object?>? currentUser;
@@ -42,6 +50,7 @@ class AuthViewModel extends ChangeNotifier {
         if (registeredUser != null) {
           currentUser = registeredUser;
           status = AuthStatus.login;
+          await _loadBiometricSettings();
         } else {
           status = AuthStatus.deviceBlocked;
         }
@@ -51,6 +60,80 @@ class AuthViewModel extends ChangeNotifier {
       errorMessage = error.toString().replaceFirst('Bad state: ', '');
     }
     notifyListeners();
+  }
+
+  /// يحمّل حالة البصمة ويتحقق من توفر وسيلة حيوية مسجلة على الجهاز.
+  Future<void> _loadBiometricSettings() async {
+    biometricEnabled = await _repository.isBiometricLoginEnabled();
+    biometricAvailable = await _biometricService.isAvailable();
+  }
+
+  /// يعيد فحص توفر البصمة عند فتح صفحة الإعدادات.
+  Future<void> refreshBiometricAvailability() async {
+    biometricAvailable = await _biometricService.isAvailable();
+    notifyListeners();
+  }
+
+  /// يتطلب تحققاً حيوياً ناجحاً قبل تفعيل الدخول بالبصمة أو يحفظ إيقافه.
+  Future<bool> setBiometricLoginEnabled(bool enabled) async {
+    if (biometricBusy) return false;
+    biometricBusy = true;
+    biometricMessage = null;
+    notifyListeners();
+    try {
+      if (enabled) {
+        biometricAvailable = await _biometricService.isAvailable();
+        if (!biometricAvailable) {
+          biometricMessage = 'لا توجد بصمة أو وسيلة تحقق حيوية مسجلة على الجهاز';
+          return false;
+        }
+        final verified = await _biometricService.authenticate(
+          reason: 'تحقق من هويتك لتفعيل الدخول ببصمة الجوال',
+        );
+        if (!verified) {
+          biometricMessage = 'لم يتم التحقق من البصمة';
+          return false;
+        }
+      }
+      await _repository.setBiometricLoginEnabled(enabled);
+      biometricEnabled = enabled;
+      return true;
+    } catch (_) {
+      biometricMessage = 'تعذر حفظ إعداد البصمة';
+      return false;
+    } finally {
+      biometricBusy = false;
+      notifyListeners();
+    }
+  }
+
+  /// ينقل المستخدم إلى لوحة التحكم بعد نجاح التحقق الحيوي على الجهاز المسجل.
+  Future<bool> loginWithBiometrics() async {
+    if (!biometricEnabled || biometricBusy || _androidId == null) return false;
+    biometricBusy = true;
+    biometricMessage = null;
+    notifyListeners();
+    try {
+      final verified = await _biometricService.authenticate(
+        reason: 'تحقق من هويتك للدخول إلى سوق الجملة',
+      );
+      if (!verified) return false;
+
+      final user = await _repository.getUserForDevice(_androidId!);
+      if (user == null) {
+        status = AuthStatus.deviceBlocked;
+        return false;
+      }
+      currentUser = user;
+      status = AuthStatus.dashboard;
+      return true;
+    } catch (_) {
+      biometricMessage = 'تعذر التحقق بالبصمة';
+      return false;
+    } finally {
+      biometricBusy = false;
+      notifyListeners();
+    }
   }
 
   Future<bool> registerInstitution({

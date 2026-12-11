@@ -5,7 +5,7 @@ import 'package:sqflite/sqflite.dart';
 import '../services/password_hasher.dart';
 import 'auth_database.dart';
 
-/// ينفذ عمليات القراءة والحفظ الذرية لبيانات المؤسسة والمستخدم والجهاز.
+/// ينفذ عمليات القراءة والحفظ الذرية لبيانات المؤسسة والمستخدم والجهاز والإعدادات.
 class AuthRepository {
   AuthRepository({AuthDatabase? database})
       : _database = database ?? AuthDatabase.instance;
@@ -37,6 +37,32 @@ class AuthRepository {
       [androidId],
     );
     return rows.isEmpty ? null : rows.first;
+  }
+
+  /// يقرأ تفعيل الدخول بالبصمة من إعدادات الجهاز المحلية.
+  Future<bool> isBiometricLoginEnabled() async {
+    final db = await _database.database;
+    final rows = await db.query(
+      'app_settings',
+      columns: ['setting_value'],
+      where: 'setting_key = ?',
+      whereArgs: ['biometric_login_enabled'],
+      limit: 1,
+    );
+    return rows.isNotEmpty && rows.first['setting_value'] == '1';
+  }
+
+  /// يحفظ حالة الدخول بالبصمة دون تخزين أي بيانات حيوية.
+  Future<void> setBiometricLoginEnabled(bool enabled) async {
+    final db = await _database.database;
+    await db.insert(
+      'app_settings',
+      {
+        'setting_key': 'biometric_login_enabled',
+        'setting_value': enabled ? '1' : '0',
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
   Future<void> createInstitution({

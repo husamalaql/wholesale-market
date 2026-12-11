@@ -218,6 +218,21 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Future<void> _loginWithBiometrics() async {
+    if (_loginPending || !_auth.biometricEnabled) return;
+    _loginPending = true;
+    final valid = await _auth.loginWithBiometrics();
+    _loginPending = false;
+    if (!mounted) return;
+    if (!valid && _auth.status == AuthStatus.deviceBlocked) {
+      AppToast.show(
+        context,
+        message: 'هذا الجهاز غير مسجل',
+        type: ToastType.error,
+      );
+    }
+  }
+
   Widget _card(String title, Widget child) => Container(
         width: double.infinity,
         padding: const EdgeInsets.all(18),
@@ -476,6 +491,19 @@ class _HomePageState extends State<HomePage> {
                     },
                     onSubmitted: (_) => _login(),
                   ),
+                  if (_auth.biometricEnabled) ...[
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: _loginPending || _auth.biometricBusy
+                            ? null
+                            : _loginWithBiometrics,
+                        icon: const Icon(Icons.fingerprint_rounded),
+                        label: const Text('الدخول بالبصمة'),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   _submitButton('دخول', _login),
                 ],
@@ -519,7 +547,10 @@ class _HomePageState extends State<HomePage> {
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => SettingsPage(viewModel: widget.viewModel),
+                    builder: (_) => SettingsPage(
+                      viewModel: widget.viewModel,
+                      authViewModel: _auth,
+                    ),
                   ),
                 );
               },
@@ -528,7 +559,11 @@ class _HomePageState extends State<HomePage> {
             IconButton(
               tooltip: 'تسجيل الخروج',
               onPressed: _auth.logout,
-              icon: const Icon(Icons.logout_rounded),
+              color: AppColors.error,
+              icon: const Transform.flip(
+                flipX: true,
+                child: Icon(Icons.logout_rounded),
+              ),
             ),
           ],
         ),

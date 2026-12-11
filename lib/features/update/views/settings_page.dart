@@ -6,13 +6,19 @@ import '../../../core/theme/app_text_box_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
 import '../../../shared/widgets/app_message_dialog.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../auth/viewmodels/auth_view_model.dart';
 import '../viewmodels/update_view_model.dart';
 
-/// صفحة إعدادات التطبيق، وتضم التحكم الوحيد بتحديثات التطبيق.
+/// صفحة إعدادات التطبيق، وتضم الدخول بالبصمة والتحكم بتحديثات التطبيق.
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key, required this.viewModel});
+  const SettingsPage({
+    super.key,
+    required this.viewModel,
+    required this.authViewModel,
+  });
 
   final UpdateViewModel viewModel;
+  final AuthViewModel authViewModel;
 
   Future<void> _onUpdatePressed(BuildContext context) async {
     final state = viewModel.state;
@@ -108,11 +114,37 @@ class SettingsPage extends StatelessWidget {
     }
   }
 
+  Future<void> _onBiometricChanged(BuildContext context, bool enabled) async {
+    final saved = await authViewModel.setBiometricLoginEnabled(enabled);
+    if (!context.mounted) return;
+    if (!saved) {
+      AppToast.show(
+        context,
+        message: authViewModel.biometricMessage ?? 'تعذر تغيير إعداد البصمة',
+        type: ToastType.error,
+      );
+    } else {
+      AppToast.show(
+        context,
+        message: enabled ? 'تم تفعيل الدخول بالبصمة' : 'تم إيقاف الدخول بالبصمة',
+        type: ToastType.success,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
+          automaticallyImplyLeading: false,
           title: const Text('الإعدادات'),
           centerTitle: true,
+          actions: [
+            TextButton.icon(
+              onPressed: () => Navigator.of(context).maybePop(),
+              icon: const BackButtonIcon(),
+              label: const Text('رجوع'),
+            ),
+          ],
         ),
         body: SafeArea(
           child: Padding(
@@ -120,6 +152,33 @@ class SettingsPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                AnimatedBuilder(
+                  animation: authViewModel,
+                  builder: (context, _) => SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(
+                      Icons.fingerprint_rounded,
+                      color: AppColors.primary,
+                      size: 30,
+                    ),
+                    title: const Text(
+                      'الدخول ببصمة الجوال',
+                      textDirection: TextDirection.rtl,
+                    ),
+                    subtitle: Text(
+                      authViewModel.biometricAvailable
+                          ? 'استخدم البصمة بدلاً من كلمة المرور'
+                          : 'سجّل بصمة في إعدادات الجهاز أولاً',
+                      textDirection: TextDirection.rtl,
+                    ),
+                    value: authViewModel.biometricEnabled,
+                    onChanged: authViewModel.biometricBusy ||
+                            (!authViewModel.biometricAvailable &&
+                                !authViewModel.biometricEnabled)
+                        ? null
+                        : (enabled) => _onBiometricChanged(context, enabled),
+                  ),
+                ),
                 const SizedBox(height: 8),
                 AnimatedBuilder(
                   animation: viewModel,

@@ -1,12 +1,12 @@
 package com.husam.wholesalemarket
 
 import android.provider.Settings
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-/// يوفّر معرّف Android للنواة البرمجية عبر قناة Flutter آمنة ومحددة.
-class MainActivity : FlutterActivity() {
+/// يوفّر معرّف Android للنواة البرمجية ويدعم واجهات المصادقة الحيوية.
+class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
