@@ -139,10 +139,16 @@ class SettingsPage extends StatelessWidget {
           title: const Text('الإعدادات'),
           centerTitle: true,
           actions: [
-            TextButton.icon(
+            TextButton(
               onPressed: () => Navigator.of(context).maybePop(),
-              icon: const BackButtonIcon(),
-              label: const Text('رجوع'),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('رجوع'),
+                  SizedBox(width: 8),
+                  Icon(Icons.arrow_forward_rounded),
+                ],
+              ),
             ),
           ],
         ),
@@ -179,7 +185,11 @@ class SettingsPage extends StatelessWidget {
                         : (enabled) => _onBiometricChanged(context, enabled),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const Divider(
+                  height: 16,
+                  thickness: 1,
+                  color: Color(0xFFE0E6E2),
+                ),
                 AnimatedBuilder(
                   animation: viewModel,
                   builder: (context, _) => ElevatedButton(

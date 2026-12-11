@@ -556,14 +556,16 @@ class _HomePageState extends State<HomePage> {
               },
               icon: const Icon(Icons.settings_rounded),
             ),
-            IconButton(
-              tooltip: 'تسجيل الخروج',
+            TextButton.icon(
               onPressed: _auth.logout,
-              color: AppColors.error,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.error,
+              ),
               icon: Transform.flip(
                 flipX: true,
                 child: const Icon(Icons.logout_rounded),
               ),
+              label: const Text('خروج'),
             ),
           ],
         ),
