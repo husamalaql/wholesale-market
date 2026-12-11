@@ -1,0 +1,99 @@
+name: Bootstrap Android platform
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/bootstrap-android.yml
+permissions:
+  contents: write
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+      - name: Generate Android platform
+        run: flutter create --platforms=android --project-name wholesale_market --org com.husam.wholesalemarket --no-pub .
+      - name: Apply application identity and Android permissions
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          import xml.etree.ElementTree as ET
+
+          app_id = "com.husam.wholesalemarket"
+          gradle = Path("android/app/build.gradle.kts")
+          source = gradle.read_text()
+          source = re.sub(r'namespace\s*=\s*"[^"]+"', f'namespace = "{app_id}"', source, count=1)
+          source = re.sub(r'applicationId\s*=\s*"[^"]+"', f'applicationId = "{app_id}"', source, count=1)
+          gradle.write_text(source)
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+          required = {
+              "android.permission.INTERNET",
+              "android.permission.REQUEST_INSTALL_PACKAGES",
+          }
+          existing = {
+              node.get(android + "name")
+              for node in root.findall("uses-permission")
+          }
+          for permission in sorted(required - existing):
+              ET.ElementTree(root).getroot().insert(
+                  0, ET.Element("uses-permission", {android + "name": permission})
+              )
+          application = root.find("application")
+          if application is not None:
+              application.set(android + "label", "سوق الجملة")
+          ET.indent(tree, space="    ")
+          tree.write(manifest, encoding="utf-8", xml_declaration=True)
+
+          candidates = list(Path("android/app/src/main/kotlin").rglob("MainActivity.kt"))
+          if len(candidates) != 1:
+              raise SystemExit(f"Expected one MainActivity.kt, found {len(candidates)}")
+          activity = candidates[0]
+          kotlin_package = app_id
+          activity_text = activity.read_text()
+          activity_text = re.sub(
+              r"^package\s+[^\n]+",
+              f"package {kotlin_package}",
+              activity_text,
+              count=1,
+              flags=re.MULTILINE,
+          )
+          target = Path("android/app/src/main/kotlin") / Path(*kotlin_package.split(".")) / "MainActivity.kt"
+          target.parent.mkdir(parents=True, exist_ok=True)
+          target.write_text(activity_text)
+          if activity != target:
+              activity.unlink()
+          PY
+      - name: Commit generated Android platform
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android
+          git rm .github/workflows/bootstrap-android.yml
+          git add android
+          if git diff --cached --quiet; then
+            echo "No Android platform files were generated."
+            exit 1
+          fi
+          git commit -m "chore(android): generate Flutter platform scaffold"
+          git push
