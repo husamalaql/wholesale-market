@@ -1,4 +1,4 @@
-name: Android ARM64-only Release Build
+name: Android ARM64-only Release Verify
 
 on:
   workflow_dispatch:
@@ -75,7 +75,9 @@ jobs:
           AAPT="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)"
           "$APKSIGNER" verify --verbose "$APK"
           "$AAPT" dump badging "$APK" | grep -F "package: name='com.husam.wholesalemarket'"
-          unzip -Z1 "$APK" | awk -F/ '$1=="lib" && NF>=3 {print $2}' | sort -u > /tmp/apk-abis.txt
+          unzip -Z1 "$APK" | grep '^lib/' | tee /tmp/apk-libs.txt
+          awk -F/ 'NF >= 3 {print $2}' /tmp/apk-libs.txt | sort -u > /tmp/apk-abis.txt
+          echo "Detected ABIs: $(cat /tmp/apk-abis.txt)"
           grep -qx "arm64-v8a" /tmp/apk-abis.txt
           test "$(wc -l < /tmp/apk-abis.txt)" -eq 1
           mkdir -p release
