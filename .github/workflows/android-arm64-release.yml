@@ -87,8 +87,8 @@ jobs:
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
           AAPT="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)"
           "$APKSIGNER" verify --verbose "$APK"
-          BADGING="$(\"$AAPT\" dump badging "$APK")"
-          PACKAGE_LINE="$(printf '%s\\n' "$BADGING" | grep -m1 "^package:")"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          PACKAGE_LINE="$(printf '%s\n' "$BADGING" | grep -m1 '^package:')"
           echo "APK package metadata: $PACKAGE_LINE"
           python - "$PACKAGE_LINE" <<'PY'
           import re
@@ -102,7 +102,7 @@ jobs:
               "versionName": "1.0.1",
           }
           for key, value in expected.items():
-              match = re.search(rf"(?:^|\\s){key}='([^']*)'", line)
+              match = re.search(rf"(?:^|\s){key}='([^']*)'", line)
               actual = match.group(1) if match else None
               print(f"{key}: {actual!r}")
               if actual != value:
