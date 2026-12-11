@@ -1,7 +1,7 @@
 name: wholesale_market
 description: تطبيق سوق الجملة
 publish_to: "none"
-version: 1.0.3+4004
+version: 1.0.4+5004
 environment:
   sdk: ">=3.5.0 <4.0.0"
 dependencies:
@@ -28,3 +28,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/app_splash.jpg
+    - shorebird.yaml
