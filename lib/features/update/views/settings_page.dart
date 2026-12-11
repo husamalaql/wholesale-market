@@ -45,12 +45,25 @@ class SettingsPage extends StatelessWidget {
     if (state == UpdateUiState.apkAvailable) {
       final manifest = viewModel.apkManifest;
       if (manifest == null) return;
+      // إزالة عنوان الإصدار من الملاحظات حتى لا يتكرر داخل النافذة.
+      final releaseNotes = manifest.releaseNotes
+          .replaceFirst(
+            RegExp(
+              r'^\s*#{1,6}\s*الإصدار\s+' +
+                  RegExp.escape(manifest.version) +
+                  r'\s*',
+              multiLine: true,
+            ),
+            '',
+          )
+          .trim();
       final accepted = await AppMessageDialog.show(
         context: context,
         title: 'تحديث التطبيق',
-        message: 'يتوفر إصدار جديد ${manifest.version}\n'
-            'حجم الملف: ${manifest.formattedSize}\n\n'
-            '${manifest.releaseNotes}',
+        message: 'الإصدار: ${manifest.version}\n'
+            'الحجم: ${manifest.formattedSize}\n\n'
+            'ما الجديد في هذا التحديث؟\n'
+            '${releaseNotes.isEmpty ? 'لا توجد تفاصيل لهذا التحديث.' : releaseNotes}',
         confirmText: 'تنزيل التحديث',
         cancelText: 'إلغاء',
         type: MessageDialogType.warning,
