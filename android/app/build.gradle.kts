@@ -28,11 +28,6 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-
-        // يقيّد كل المكتبات الأصلية داخل APK بمعمارية ARM64 فقط.
-        ndk {
-            abiFilters += "arm64-v8a"
-        }
     }
 
     signingConfigs {
