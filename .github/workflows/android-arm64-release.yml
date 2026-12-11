@@ -1,0 +1,96 @@
+name: Android ARM64 Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-arm64-release
+  cancel-in-progress: false
+
+jobs:
+  build-release:
+    name: Build signed ARM64 APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.47.9"
+          cache: true
+
+      - name: Prepare release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64" || { echo "::error::Missing ANDROID_KEYSTORE_BASE64 secret"; exit 1; }
+          test -n "$KEYSTORE_PASSWORD" || { echo "::error::Missing ANDROID_KEYSTORE_PASSWORD secret"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "::error::Missing ANDROID_KEY_ALIAS secret"; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "::error::Missing ANDROID_KEY_PASSWORD secret"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks
+          cat > android/key.properties <<EOF
+          storeFile=app/release-key.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+          keytool -list -keystore android/app/release-key.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze Flutter project
+        run: flutter analyze
+
+      - name: Build ARM64-only release APK
+        run: flutter build apk --release --target-platform android-arm64
+
+      - name: Verify APK architecture and signature
+        id: verify
+        run: |
+          set -euo pipefail
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)"
+          "$APKSIGNER" verify --verbose "$APK"
+          "$AAPT" dump badging "$APK" | grep -F "package: name='com.husam.wholesalemarket'"
+          unzip -Z1 "$APK" | awk -F/ '$1=="lib" && NF>=3 {print $2}' | sort -u > /tmp/apk-abis.txt
+          grep -qx "arm64-v8a" /tmp/apk-abis.txt
+          test "$(wc -l < /tmp/apk-abis.txt)" -eq 1
+          mkdir -p release
+          VERSION="$(sed -n "s/.*current = '\([^']*\)'.*/\1/p" lib/core/constants/app_version.dart)"
+          test -n "$VERSION"
+          cp "$APK" "release/wholesale-market-$VERSION-arm64-v8a.apk"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "apk=release/wholesale-market-$VERSION-arm64-v8a.apk" >> "$GITHUB_OUTPUT"
+          echo "Verified ABI: $(cat /tmp/apk-abis.txt)"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.verify.outputs.version }}
+          name: سوق الجملة ${{ steps.verify.outputs.version }} (ARM64)
+          target_commitish: ${{ github.sha }}
+          body: |
+            إصدار Android Release بمعمارية ARM64 فقط (arm64-v8a).
+            رقم الإصدار: ${{ steps.verify.outputs.version }}
+          files: ${{ steps.verify.outputs.apk }}
+          fail_on_unmatched_files: true
+          make_latest: true
