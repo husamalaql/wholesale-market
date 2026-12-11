@@ -1,5 +1,8 @@
 from pathlib import Path
-from PIL import Image, ImageEnhance
+from PIL import Image, ImageEnhance, ImageFile
+
+# تتجاوز بيانات الصورة المرجعية التالفة جزئياً مع إعادة حفظ الأصول الناتجة بصورة سليمة.
+ImageFile.LOAD_TRUNCATED_IMAGES = True
 import shutil
 
 # يجهّز أصول شاشة البداية وأيقونات Android من الصورة المرجعية.
