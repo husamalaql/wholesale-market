@@ -1,0 +1,56 @@
+name: Publish Shorebird Base GitHub Release
+
+on:
+  push:
+    branches:
+      - feature/auth-sqlite-setup
+    paths:
+      - .github/workflows/publish-shorebird-base-release.yml
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: publish-shorebird-base-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish verified Shorebird APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the successful Shorebird base APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: wholesale-market-1.0.4.1-arm64-v8a-shorebird-base
+          path: release
+          repository: husamalaql/wholesale-market
+          run-id: 48843935995
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify release file
+        run: |
+          set -euo pipefail
+          APK="release/wholesale-market-1.0.4.1-arm64-v8a-shorebird.apk"
+          test -s "$APK"
+          sha256sum "$APK"
+
+      - name: Create GitHub Release and upload APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.4.1
+          target_commitish: feature/auth-sqlite-setup
+          name: v1.0.4.1
+          body: |
+            ## الإصدار 1.0.4.1
+
+            - إصدار تأسيسي متوافق مع Shorebird.
+            - يدعم استقبال تحديثات Dart عبر Shorebird دون إعادة تثبيت APK.
+            - حزمة Android بمعمارية ARM64 (arm64-v8a).
+          draft: false
+          prerelease: false
+          make_latest: true
+          fail_on_unmatched_files: true
+          files: release/wholesale-market-1.0.4.1-arm64-v8a-shorebird.apk
