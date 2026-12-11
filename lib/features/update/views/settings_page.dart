@@ -223,14 +223,7 @@ class SettingsPage extends StatelessWidget {
                   textDirection: TextDirection.rtl,
                   style: AppTextBoxStyles.version,
                 ),
-                const SizedBox(height: 18),
-                const Divider(color: Color(0xFFE0E6E2)),
-                const ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.info_outline, color: AppColors.primary),
-                  title: Text('سوق الجملة'),
-                  subtitle: Text('إدارة التطبيق والتحديثات'),
-                ),
+
               ],
             ),
           ),
