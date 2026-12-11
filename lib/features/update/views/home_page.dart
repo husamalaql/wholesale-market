@@ -573,21 +573,39 @@ class _HomePageState extends State<HomePage> {
             ),
           ],
         ),
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 320),
-            child: SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const AccountsPage(),
+        body: SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 66,
+                  child: ElevatedButton.icon(
+                    style: AppButtonStyles.primary(AppColors.primary).copyWith(
+                      elevation: const WidgetStatePropertyAll(2),
+                      shape: WidgetStatePropertyAll(
+                        RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                      ),
                     ),
-                  );
-                },
-                icon: const Icon(Icons.account_balance_wallet_outlined),
-                label: const Text('الحسابات'),
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const AccountsPage(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.tune_rounded, size: 27),
+                    label: const Text(
+                      'تهيئة الحسابات والأصناف',
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
