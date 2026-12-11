@@ -48,6 +48,20 @@ android {
         }
     }
 
+    // استبعاد مكتبات المعماريات الأخرى من ملف APK النهائي.
+    packaging {
+        jniLibs {
+            excludes += setOf(
+                "lib/armeabi/**",
+                "lib/armeabi-v7a/**",
+                "lib/x86/**",
+                "lib/x86_64/**",
+                "lib/mips/**",
+                "lib/mips64/**"
+            )
+        }
+    }
+
     buildTypes {
         release {
             // يمنع إنتاج APK غير موقع بمفتاح Debug.
