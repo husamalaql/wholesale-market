@@ -76,6 +76,12 @@ jobs:
           EOF
           keytool -list -keystore android/app/release-key.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
 
+      - name: Prepare Gradle wrapper for Shorebird initialization
+        run: |
+          set -euo pipefail
+          flutter pub get
+          flutter build apk --debug --target-platform android-arm64
+
       - name: Initialize Shorebird app and persist its configuration
         run: |
           set -euo pipefail
