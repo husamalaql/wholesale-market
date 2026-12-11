@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='utf-8'?>
+<manifest xmlns:ns0="http://schemas.android.com/apk/res/android">
+    <uses-permission ns0:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission ns0:name="android.permission.INTERNET" />
+    <application ns0:label="سوق الجملة" ns0:name="${applicationName}" ns0:icon="@mipmap/ic_launcher">
+        <activity ns0:name=".MainActivity" ns0:exported="true" ns0:launchMode="singleTop" ns0:taskAffinity="" ns0:theme="@style/LaunchTheme" ns0:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode" ns0:hardwareAccelerated="true" ns0:windowSoftInputMode="adjustResize">
+            <meta-data ns0:name="io.flutter.embedding.android.NormalTheme" ns0:resource="@style/NormalTheme" />
+            <intent-filter>
+                <action ns0:name="android.intent.action.MAIN" />
+                <category ns0:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <meta-data ns0:name="flutterEmbedding" ns0:value="2" />
+    </application>
+    <queries>
+        <intent>
+            <action ns0:name="android.intent.action.PROCESS_TEXT" />
+            <data ns0:mimeType="text/plain" />
+        </intent>
+    </queries>
+</manifest>
