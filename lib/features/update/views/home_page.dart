@@ -540,7 +540,9 @@ class _HomePageState extends State<HomePage> {
 
   Widget _dashboard() => Scaffold(
         appBar: AppBar(
-          title: const Text('لوحة التحكم'),
+          title: Text(
+            'مرحبا ${_auth.currentUser?['job'] ?? ''} ${_auth.currentUser?['full_name'] ?? ''}',
+          ),
           actions: [
             IconButton(
               tooltip: 'الإعدادات',
@@ -569,17 +571,6 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ],
-        ),
-        body: Center(
-          child: Text(
-            'مرحباً ${_auth.currentUser?['full_name'] ?? ''}',
-            textDirection: TextDirection.rtl,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
         ),
       );
 
