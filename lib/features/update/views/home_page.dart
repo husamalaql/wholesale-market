@@ -16,6 +16,7 @@ import '../../auth/viewmodels/auth_view_model.dart';
 import '../../auth/views/auth_widgets.dart';
 import '../viewmodels/update_view_model.dart';
 import 'settings_page.dart';
+import '../../accounts/views/accounts_page.dart';
 
 /// يحدد شاشة التأسيس أو الدخول بحسب محتويات قاعدة البيانات والجهاز الحالي.
 class HomePage extends StatefulWidget {
@@ -543,6 +544,25 @@ class _HomePageState extends State<HomePage> {
           title: Text(
             'مرحبا ${_auth.currentUser?['job'] ?? ''} ${_auth.currentUser?['username'] ?? ''}',
           ),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 320),
+            child: SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AccountsPage(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.account_balance_wallet_outlined),
+                label: const Text('الحسابات'),
+              ),
+            ),
+          ),
+        ),
           actions: [
             IconButton(
               tooltip: 'الإعدادات',
