@@ -1,0 +1,129 @@
+import 'dart:math';
+
+import 'package:sqflite/sqflite.dart';
+
+import '../../auth/data/auth_database.dart';
+
+/// يعرّف أنواع السجلات وحقولها في صفحة البيانات الأساسية.
+class AccountType {
+  const AccountType({
+    required this.table,
+    required this.label,
+    required this.nameLabel,
+    this.phone = false,
+    this.address = false,
+    this.reference = false,
+    this.unit = false,
+    this.expenseType = false,
+    this.currency = false,
+  });
+
+  final String table;
+  final String label;
+  final String nameLabel;
+  final bool phone;
+  final bool address;
+  final bool reference;
+  final bool unit;
+  final bool expenseType;
+  final bool currency;
+
+  static const all = <AccountType>[
+    AccountType(table: 'customers', label: 'عميل', nameLabel: 'اسم العميل', phone: true, address: true),
+    AccountType(table: 'suppliers', label: 'مورد', nameLabel: 'اسم المورد', phone: true, address: true),
+    AccountType(table: 'items', label: 'صنف', nameLabel: 'اسم الصنف', unit: true),
+    AccountType(table: 'cash_boxes', label: 'صندوق', nameLabel: 'اسم الصندوق', reference: true),
+    AccountType(table: 'employees', label: 'موظف', nameLabel: 'اسم الموظف', phone: true, address: true),
+    AccountType(table: 'revenues', label: 'إيراد', nameLabel: 'اسم الإيراد'),
+    AccountType(table: 'expenses', label: 'مصروف', nameLabel: 'اسم المصروف', expenseType: true),
+    AccountType(table: 'warehouses', label: 'مخزن', nameLabel: 'اسم المخزن'),
+    AccountType(table: 'currencies', label: 'عملة', nameLabel: 'اسم العملة', currency: true),
+  ];
+}
+
+/// ينفذ عمليات إدارة البيانات الأساسية داخل قاعدة SQLite المحلية.
+class AccountsRepository {
+  AccountsRepository({AuthDatabase? database})
+      : _database = database ?? AuthDatabase.instance;
+
+  final AuthDatabase _database;
+
+  Future<int> nextCode(AccountType type) async {
+    final db = await _database.database;
+    final rows = await db.rawQuery('SELECT COALESCE(MAX(code), 0) + 1 AS next_code FROM ${type.table}');
+    return rows.first['next_code'] as int;
+  }
+
+  Future<void> save({
+    required AccountType type,
+    int? code,
+    String? id,
+    required String name,
+    String? phone,
+    String? address,
+    String? reference,
+    String? unit,
+    String? expenseType,
+    String? symbol,
+    double? exchangeRate,
+    required bool active,
+  }) async {
+    final db = await _database.database;
+    await db.transaction((txn) async {
+      final next = code ?? ((await txn.rawQuery(
+        'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM ${type.table}',
+      )).first['n'] as int);
+      if (type.currency) {
+        final currencies = await txn.query('currencies', orderBy: 'code ASC', limit: 1);
+        if (currencies.isEmpty && next == 1 && (exchangeRate ?? 1) != 1) {
+          throw StateError('سعر صرف العملة الأولى يجب أن يساوي 1');
+        }
+        if (currencies.isNotEmpty && next == 1 && (exchangeRate ?? 1) != 1) {
+          throw StateError('سعر صرف العملة الأولى يجب أن يساوي 1');
+        }
+      }
+      final values = <String, Object?>{
+        'id': id ?? _uuid(),
+        'code': next,
+        'name': name.trim(),
+        'phone': _clean(phone),
+        'address': _clean(address),
+        'reference': _clean(reference),
+        'unit': _clean(unit),
+        'expense_type': expenseType,
+        'symbol': _clean(symbol),
+        'exchange_rate': type.currency ? (next == 1 ? 1.0 : exchangeRate) : null,
+        'status': active ? 'active' : 'inactive',
+      }..removeWhere((key, value) => value == null);
+      if (id == null) {
+        await txn.insert(type.table, values, conflictAlgorithm: ConflictAlgorithm.abort);
+      } else {
+        await txn.update(type.table, values..remove('id'), where: 'id = ?', whereArgs: [id]);
+      }
+    });
+  }
+
+  Future<List<Map<String, Object?>>> all(AccountType type) async {
+    final db = await _database.database;
+    return db.query(type.table, orderBy: 'code ASC');
+  }
+
+  Future<void> delete(AccountType type, String id) async {
+    final db = await _database.database;
+    await db.delete(type.table, where: 'id = ?', whereArgs: [id]);
+  }
+
+  String _uuid() {
+    final random = Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+  }
+
+  String? _clean(String? value) {
+    final text = value?.trim();
+    return text == null || text.isEmpty ? null : text;
+  }
+}
