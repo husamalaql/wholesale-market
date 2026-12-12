@@ -452,7 +452,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
               ),
               icon: _exportingExcel
                   ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const AppSvgIcon(name: 'file-excel', size: 21, color: Color(0xFF16834A)),
+                  : const AppSvgIcon(name: 'file-excel', size: 21, color: Color(0xFF16834A), useColorFilter: false),
               label: const Text('Excel', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
             ),
             TextButton.icon(
@@ -466,7 +466,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
               ),
               icon: _sharing
                   ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const AppSvgIcon(name: 'file-pdf', size: 21, color: Color(0xFFD32F2F)),
+                  : const AppSvgIcon(name: 'file-pdf', size: 21, color: Color(0xFFD32F2F), useColorFilter: false),
               label: const Text('PDF', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
             ),
             const AppBackButton(),

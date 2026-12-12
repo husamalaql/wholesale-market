@@ -9,12 +9,14 @@ class AppSvgIcon extends StatelessWidget {
     this.size = 24,
     this.color = Colors.black,
     this.semanticLabel,
+    this.useColorFilter = true,
   });
 
   final String name;
   final double size;
   final Color color;
   final String? semanticLabel;
+  final bool useColorFilter;
 
   static const Map<String, String> _paths = {
     'people': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
@@ -54,7 +56,7 @@ class AppSvgIcon extends StatelessWidget {
       svg,
       width: size,
       height: size,
-      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+      colorFilter: useColorFilter ? ColorFilter.mode(color, BlendMode.srcIn) : null,
       semanticsLabel: semanticLabel,
     );
   }
