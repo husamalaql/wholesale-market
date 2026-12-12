@@ -102,7 +102,7 @@ class AccountsPage extends StatelessWidget {
                           ),
                         ),
                       ),
-                      AppSvgIcon(name: 'chevron-left', size: 25, color: Colors.white),
+                      const AppSvgIcon(name: 'chevron-left', size: 25, color: Colors.white),
                     ],
                   ),
                 ),
