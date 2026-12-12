@@ -92,7 +92,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
     const tableTop = 82.0;
     const rowHeight = 29.0;
     const scale = 2.0;
-    final availableWidth = pageWidth - margin * 2;
+    const availableWidth = pageWidth - margin * 2;
     final columnWidth = availableWidth / _columns.length;
     final rowsPerPage = ((pageHeight - tableTop - margin) / rowHeight).floor() - 1;
     final pageCount = _records.isEmpty ? 1 : (_records.length / rowsPerPage).ceil();
