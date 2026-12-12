@@ -1,10 +1,16 @@
+import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:cross_file/cross_file.dart';
+import 'package:excel/excel.dart';
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as path;
+import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_toast_styles.dart';
@@ -28,6 +34,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
   List<Map<String, Object?>> _records = [];
   bool _loading = true;
   bool _sharing = false;
+  bool _exportingExcel = false;
   String? _loadError;
 
   List<(String, String)> get _columns {
@@ -270,6 +277,51 @@ class _AccountTablePageState extends State<AccountTablePage> {
     }
   }
 
+
+  /// ينشئ ملف Excel يحتوي عناوين الجدول وجميع السجلات المعروضة ثم يشاركه.
+  Future<void> _exportExcel() async {
+    if (_loading || _loadError != null || _sharing || _exportingExcel) return;
+    setState(() => _exportingExcel = true);
+    try {
+      final workbook = Excel.createExcel();
+      final sheet = workbook['Sheet1'];
+      sheet.appendRow(
+        _columns.map((column) => TextCellValue(column.$1)).toList(),
+      );
+      for (final record in _records) {
+        sheet.appendRow(
+          _columns
+              .map((column) => TextCellValue(_cell(column.$2, record)))
+              .toList(),
+        );
+      }
+
+      final bytes = workbook.encode();
+      if (bytes == null) throw StateError('تعذر إنشاء ملف Excel');
+      final directory = await getTemporaryDirectory();
+      final file = File(
+        path.join(
+          directory.path,
+          'جدول-${widget.type.label}-${DateTime.now().millisecondsSinceEpoch}.xlsx',
+        ),
+      );
+      await file.writeAsBytes(bytes, flush: true);
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        text: 'جدول ${widget.type.label}',
+      );
+    } catch (error) {
+      if (!mounted) return;
+      AppToast.show(
+        context,
+        message: 'تعذر تصدير ملف Excel',
+        type: ToastType.error,
+      );
+    } finally {
+      if (mounted) setState(() => _exportingExcel = false);
+    }
+  }
+
   Widget _table() => LayoutBuilder(
         builder: (context, constraints) => Container(
           color: Colors.white,
@@ -392,16 +444,76 @@ class _AccountTablePageState extends State<AccountTablePage> {
               ),
               child: const AppBackButton(),
             ),
-            IconButton(
-              tooltip: 'مشاركة PDF A4',
-              onPressed: _loading || _loadError != null || _sharing ? null : _sharePdf,
-              icon: _sharing
-                  ? const SizedBox(
-                      width: 21,
-                      height: 21,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.picture_as_pdf_rounded),
+            Container(
+              margin: const EdgeInsetsDirectional.only(start: 4, end: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: AppColors.primary.withValues(alpha: .45),
+                  width: 1.1,
+                ),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextButton.icon(
+                    onPressed: _loading ||
+                            _loadError != null ||
+                            _sharing ||
+                            _exportingExcel
+                        ? null
+                        : _exportExcel,
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 7),
+                      minimumSize: const Size(0, 38),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    icon: _exportingExcel
+                        ? const SizedBox(
+                            width: 17,
+                            height: 17,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.grid_on_rounded, size: 18),
+                    label: const Text(
+                      'Excel',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  Container(
+                    width: 1,
+                    height: 25,
+                    color: AppColors.primary.withValues(alpha: .25),
+                  ),
+                  TextButton.icon(
+                    onPressed: _loading ||
+                            _loadError != null ||
+                            _sharing ||
+                            _exportingExcel
+                        ? null
+                        : _sharePdf,
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 7),
+                      minimumSize: const Size(0, 38),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    icon: _sharing
+                        ? const SizedBox(
+                            width: 17,
+                            height: 17,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.picture_as_pdf_rounded, size: 18),
+                    label: const Text(
+                      'PDF',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
