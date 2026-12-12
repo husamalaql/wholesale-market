@@ -247,20 +247,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     }
   }
 
-  Widget _field(TextEditingController controller, String label,
-          {TextInputType? keyboard, bool required = false}) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: TextFormField(
-          controller: controller,
-          keyboardType: keyboard,
-          decoration: AppInputStyles.decoration(label: label),
-          validator: required
-              ? (value) => value == null || value.trim().isEmpty ? 'هذا الحقل مطلوب' : null
-              : null,
-        ),
-      );
-
   Widget _dropdown({
     required String label,
     required String? value,
@@ -269,7 +255,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   }) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: DropdownButtonFormField<String>(
-          value: rows.any((row) => row['id'] == value) ? value : null,
+          initialValue: rows.any((row) => row['id'] == value) ? value : null,
           decoration: AppInputStyles.decoration(label: label),
           items: rows.map((row) => DropdownMenuItem<String>(
             value: row['id'] as String,
