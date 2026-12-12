@@ -59,7 +59,7 @@ class AccountsPage extends StatelessWidget {
                 children: [
                   Text('رجوع'),
                   SizedBox(width: 8),
-                  const AppSvgIcon(name: 'arrow-right', size: 20),
+                  AppSvgIcon(name: 'arrow-right', size: 20),
                 ],
               ),
             ),
@@ -91,7 +91,7 @@ class AccountsPage extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      Icon(_icons[type.table], size: 27),
+                      AppSvgIcon(name: _icons[type.table] ?? 'package', size: 27, color: Colors.white),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Text(
@@ -102,7 +102,7 @@ class AccountsPage extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const AppSvgIcon(name: 'chevron-left', size: 25, color: Colors.white),
+                      AppSvgIcon(name: 'chevron-left', size: 25, color: Colors.white),
                     ],
                   ),
                 ),
@@ -536,7 +536,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                 children: [
                   Text('رجوع'),
                   SizedBox(width: 8),
-                  const AppSvgIcon(name: 'arrow-right', size: 20),
+                  AppSvgIcon(name: 'arrow-right', size: 20),
                 ],
               ),
             ),

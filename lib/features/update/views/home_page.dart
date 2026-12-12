@@ -522,7 +522,7 @@ class _HomePageState extends State<HomePage> {
             'الجهاز غير مسجل',
             const Column(
               children: [
-                const AppSvgIcon(
+                AppSvgIcon(
                   name: 'smartphone',
                   color: AppColors.error,
                   size: 42,
