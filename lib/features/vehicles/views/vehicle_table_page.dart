@@ -311,6 +311,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
                     child: Container(
                       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13), border: Border.all(color: const Color(0xFFDCE5DF))),
                       child: DataTable(
+                        showCheckboxColumn: false,
                         headingRowHeight: 42,
                         dataRowMinHeight: 38,
                         dataRowMaxHeight: 42,
