@@ -412,33 +412,54 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
             const SizedBox(height: 14),
             Form(key: _formKey, child: _panel('بيانات المركبة', Column(children: [
               _dropdown(label: 'المورد', value: _supplierId, rows: _lookups['suppliers'] ?? [], onChanged: (v) => setState(() => _supplierId = v)),
-              _field(_vehicleNumber, 'رقم المركبة', required: true),
-              _field(_driverName, 'اسم السائق', required: true),
-              _field(_reference, 'المرجع'),
+              Row(children: [
+                Expanded(child: _field(_vehicleNumber, 'رقم المركبة', required: true)),
+                const SizedBox(width: 8),
+                Expanded(child: _field(_driverName, 'اسم السائق', required: true)),
+              ]),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: InputDecorator(
+                    decoration: AppInputStyles.decoration(label: 'التاريخ'),
+                    child: Align(alignment: Alignment.centerRight, child: Text('${_date.year.toString().padLeft(4, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.day.toString().padLeft(2, '0')}')),
+                  ),
+                )),
+                const SizedBox(width: 8),
+                Expanded(child: _field(_reference, 'المرجع')),
+              ]),
               _field(_statement, 'البيان'),
               Row(children: [
                 Expanded(child: _dropdown(label: 'العملة', value: _currencyId, rows: _lookups['currencies'] ?? [], onChanged: (v) => setState(() => _currencyId = v))),
                 const SizedBox(width: 8),
                 Expanded(child: _dropdown(label: 'المخزن', value: _warehouseId, rows: _lookups['warehouses'] ?? [], onChanged: (v) => setState(() => _warehouseId = v))),
               ]),
-              InputDecorator(
-                decoration: AppInputStyles.decoration(label: 'التاريخ'),
-                child: Align(alignment: Alignment.centerRight, child: Text('${_date.year.toString().padLeft(4, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.day.toString().padLeft(2, '0')}')),
-              ),
             ]))),
             _panel('إضافة الأصناف', Column(children: [
               _dropdown(label: 'الصنف', value: _itemId, rows: _lookups['items'] ?? [], onChanged: (v) => setState(() => _itemId = v)),
-              Row(children: [
-                Expanded(child: _field(_quantity, 'الكمية', keyboardType: TextInputType.number)),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(flex: 2, child: _field(_quantity, 'الكمية', keyboardType: TextInputType.number)),
                 const SizedBox(width: 8),
-                Expanded(child: _field(_sellingPrice, 'سعر البيع', keyboardType: const TextInputType.numberWithOptions(decimal: true))),
+                Expanded(flex: 4, child: _field(_sellingPrice, 'سعر البيع', keyboardType: const TextInputType.numberWithOptions(decimal: true))),
+                const SizedBox(width: 8),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: SizedBox(
+                    width: 76,
+                    height: 56,
+                    child: ElevatedButton(
+                      onPressed: _addItem,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF287C83),
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                      ),
+                      child: const Icon(Icons.add_rounded, size: 25),
+                    ),
+                  ),
+                ),
               ]),
-              SizedBox(height: 44, child: ElevatedButton.icon(
-                onPressed: _addItem,
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('إضافة'),
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF287C83), foregroundColor: Colors.white),
-              )),
               const SizedBox(height: 12),
               if (_vehicleItems.isEmpty)
                 const Padding(padding: EdgeInsets.all(12), child: Text('لم تتم إضافة أصناف', textAlign: TextAlign.center))

@@ -532,33 +532,21 @@ class _AccountTablePageState extends State<AccountTablePage> {
           elevation: 0,
           title: null,
           actions: [
-            TextButton.icon(
+            IconButton(
               onPressed: _loading || _loadError != null || _sharing || _exportingExcel ? null : _exportExcel,
-              style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFF16834A),
-                padding: const EdgeInsets.symmetric(horizontal: 7),
-                minimumSize: const Size(0, 40),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                visualDensity: VisualDensity.compact,
-              ),
+              tooltip: 'Excel',
+              splashRadius: 21,
               icon: _exportingExcel
-                  ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const AppSvgIcon(name: 'file-excel', size: 21, color: Color(0xFF16834A), useColorFilter: false),
-              label: const Text('Excel', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF16834A)))
+                  : const AppSvgIcon(name: 'file-excel', size: 23, color: Color(0xFF16834A), useColorFilter: false),
             ),
-            TextButton.icon(
+            IconButton(
               onPressed: _loading || _loadError != null || _sharing || _exportingExcel ? null : _sharePdf,
-              style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFFD32F2F),
-                padding: const EdgeInsets.symmetric(horizontal: 7),
-                minimumSize: const Size(0, 40),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                visualDensity: VisualDensity.compact,
-              ),
+              tooltip: 'PDF',
+              splashRadius: 21,
               icon: _sharing
-                  ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const AppSvgIcon(name: 'file-pdf', size: 21, color: Color(0xFFD32F2F), useColorFilter: false),
-              label: const Text('PDF', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFD32F2F)))
+                  : const AppSvgIcon(name: 'file-pdf', size: 23, color: Color(0xFFD32F2F), useColorFilter: false),
             ),
             const AppBackButton(),
           ],

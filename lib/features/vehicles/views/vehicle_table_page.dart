@@ -260,15 +260,21 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
       title: const Text('سجل تسجيل المركبات'),
       centerTitle: true,
       actions: [
-        TextButton.icon(
+        IconButton(
           onPressed: _exporting || _visible.isEmpty ? null : _exportExcel,
-          icon: const AppSvgIcon(name: 'file-excel', color: Color(0xFF16834A), size: 20, useColorFilter: false),
-          label: const Text('Excel', style: TextStyle(color: Color(0xFF16834A))),
+          tooltip: 'Excel',
+          splashRadius: 21,
+          icon: _exporting
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF16834A)))
+              : const AppSvgIcon(name: 'file-excel', color: Color(0xFF16834A), size: 23, useColorFilter: false),
         ),
-        TextButton.icon(
+        IconButton(
           onPressed: _exporting || _visible.isEmpty ? null : _exportPdf,
-          icon: const AppSvgIcon(name: 'file-pdf', color: Color(0xFFD32F2F), size: 20, useColorFilter: false),
-          label: const Text('PDF', style: TextStyle(color: Color(0xFFD32F2F))),
+          tooltip: 'PDF',
+          splashRadius: 21,
+          icon: _exporting
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFD32F2F)))
+              : const AppSvgIcon(name: 'file-pdf', color: Color(0xFFD32F2F), size: 23, useColorFilter: false),
         ),
         const AppBackButton(),
       ],
