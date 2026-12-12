@@ -98,7 +98,31 @@ jobs:
         run: flutter test
 
       - name: Build and publish Shorebird Android release
-        run: shorebird release android --artifact apk --target-platform android-arm64 --flutter-version 3.47.9
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          set +e
+          RELEASE_OUTPUT="$(shorebird release android --artifact apk --target-platform android-arm64 --flutter-version 3.47.9 2>&1)"
+          RELEASE_STATUS=$?
+          set -e
+          printf '%s\\n' "$RELEASE_OUTPUT"
+          if [ "$RELEASE_STATUS" -ne 0 ]; then
+            if grep -Fq "existing android release for version 1.0.5+5005" <<< "$RELEASE_OUTPUT"; then
+              echo "Shorebird base release already exists; rebuilding the same version without publishing a duplicate."
+              set +e
+              DRY_RUN_OUTPUT="$(shorebird release android --artifact apk --target-platform android-arm64 --flutter-version 3.47.9 --dry-run 2>&1)"
+              DRY_RUN_STATUS=$?
+              set -e
+              printf '%s\\n' "$DRY_RUN_OUTPUT"
+              if [ "$DRY_RUN_STATUS" -ne 0 ] && ! grep -Fq "existing android release for version 1.0.5+5005" <<< "$DRY_RUN_OUTPUT"; then
+                exit "$DRY_RUN_STATUS"
+              fi
+            else
+              exit "$RELEASE_STATUS"
+            fi
+          fi
+          test -s "$APK"
 
       - name: Verify APK package, version, architecture, Shorebird metadata, and signature
         id: verify
