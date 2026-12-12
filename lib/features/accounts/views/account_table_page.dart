@@ -130,7 +130,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
     const pageWidth = 595.28;
     const pageHeight = 841.89;
     const margin = 24.0;
-    const tableTop = 100.0;
+    const tableTop = 84.0;
     const footerTop = 790.0;
     const rowHeight = 29.0;
     const scale = 2.0;
@@ -156,7 +156,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
 
       void drawText(String value, double x, double y, double width,
           {double fontSize = 10, ui.Color color = const ui.Color(0xFF263238),
-          bool bold = false}) {
+          bool bold = false, TextAlign textAlign = TextAlign.center}) {
         final painter = TextPainter(
           text: TextSpan(
             text: value,
@@ -167,7 +167,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
             ),
           ),
           textDirection: TextDirection.rtl,
-          textAlign: TextAlign.center,
+          textAlign: textAlign,
           maxLines: 1,
           ellipsis: '…',
         )..layout(maxWidth: width - 6);
@@ -177,6 +177,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
         );
       }
 
+      // يعرض عنوان السجل يميناً وتاريخ الطباعة يساراً في سطر واحد.
       drawText(
         _reportTitle,
         margin,
@@ -185,14 +186,16 @@ class _AccountTablePageState extends State<AccountTablePage> {
         fontSize: 19,
         color: const ui.Color(0xFF176B59),
         bold: true,
+        textAlign: TextAlign.right,
       );
       drawText(
         'تاريخ الطباعة: $printDateText',
         margin,
-        53,
+        22,
         availableWidth,
         fontSize: 9,
         color: const ui.Color(0xFF68757A),
+        textAlign: TextAlign.left,
       );
 
       canvas.drawRect(
@@ -361,75 +364,163 @@ class _AccountTablePageState extends State<AccountTablePage> {
     }
   }
 
-  /// يعرض الجدول بعرض أعمدته الفعلي داخل إطار دون حشو داخلي.
-  Widget _table() => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: SingleChildScrollView(
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: const Color(0xFFDCE5DF)),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: DataTable(
-              showCheckboxColumn: false,
-              headingRowHeight: 54,
-              dataRowMinHeight: 58,
-              dataRowMaxHeight: 72,
-              horizontalMargin: 8,
-              columnSpacing: 20,
-              dividerThickness: 0.7,
-              headingRowColor: const WidgetStatePropertyAll(AppColors.primary),
-              headingTextStyle: const TextStyle(
-                color: Colors.white,
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-              ),
-              dataTextStyle: const TextStyle(
+  /// يحدد عرضاً ثابتاً لكل عمود ويوسع عمود الاسم لملء الشاشة عند الحاجة.
+  Widget _table(double availableWidth) {
+    const columnWidths = <String, double>{
+      'code': 58,
+      'name': 132,
+      'phone': 100,
+      'address': 116,
+      'reference': 104,
+      'unit': 76,
+      'expense_type': 112,
+      'symbol': 72,
+      'exchange_rate': 92,
+      'status': 66,
+    };
+    final widths = _columns
+        .map((column) => columnWidths[column.$2] ?? 92)
+        .toList();
+    final baseWidth = widths.fold<double>(0, (sum, width) => sum + width);
+    final extraWidth =
+        (availableWidth - baseWidth).clamp(0.0, double.infinity).toDouble();
+    final nameIndex = _columns.indexWhere((column) => column.$2 == 'name');
+    if (nameIndex >= 0) widths[nameIndex] += extraWidth;
+    final tableWidth = widths.fold<double>(0, (sum, width) => sum + width);
+
+    Widget cellText(String value, double width, {bool centered = false}) =>
+        SizedBox(
+          width: width,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 7),
+            child: Text(
+              value,
+              textDirection: TextDirection.rtl,
+              textAlign: centered ? TextAlign.center : TextAlign.start,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
                 color: AppColors.textPrimary,
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: FontWeight.w500,
               ),
-              border: const TableBorder(
-                horizontalInside: BorderSide(color: Color(0xFFE9EEEA), width: 0.7),
-                verticalInside: BorderSide(color: Color(0xFFE9EEEA), width: 0.7),
-              ),
-              columns: _columns.map((column) => DataColumn(label: Text(column.$1))).toList(),
-              rows: _records.asMap().entries.map((entry) {
-                final index = entry.key;
-                final record = entry.value;
-                return DataRow(
-                  color: WidgetStatePropertyAll(index.isOdd ? const Color(0xFFF1F6F4) : Colors.white),
-                  cells: _columns.map((column) {
-                    if (column.$2 == 'status') {
-                      final active = record['status'] == 'active';
-                      return DataCell(Center(
-                        child: Checkbox(
-                          value: active,
-                          onChanged: null,
-                          checkColor: Colors.white,
-                          side: BorderSide(color: active ? AppColors.success : AppColors.error, width: 1.8),
-                          fillColor: WidgetStatePropertyAll(active ? AppColors.success : Colors.transparent),
-                        ),
-                      ));
-                    }
-                    return DataCell(Text(
-                      _cell(column.$2, record),
-                      textDirection: TextDirection.rtl,
-                      textAlign: TextAlign.start,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ));
-                  }).toList(),
-                  onSelectChanged: (selected) {
-                    if (selected == true) Navigator.of(context).pop(record);
-                  },
-                );
-              }).toList(),
             ),
           ),
+        );
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(13),
+        child: Container(
+          width: tableWidth,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border.all(color: const Color(0xFFDCE5DF)),
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                color: AppColors.primary,
+                height: 40,
+                child: Row(
+                  textDirection: TextDirection.rtl,
+                  children: [
+                    for (var i = 0; i < _columns.length; i++)
+                      SizedBox(
+                        width: widths[i],
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 7),
+                          child: Text(
+                            _columns[i].$1,
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              for (final rowEntry in _records.asMap().entries)
+                Material(
+                  color: rowEntry.key.isOdd
+                      ? const Color(0xFFF1F6F4)
+                      : Colors.white,
+                  child: InkWell(
+                    onTap: () => Navigator.of(context).pop(rowEntry.value),
+                    child: Container(
+                      height: 39,
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                            color: Color(0xFFE9EEEA),
+                            width: 0.65,
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        textDirection: TextDirection.rtl,
+                        children: [
+                          for (var columnIndex = 0;
+                              columnIndex < _columns.length;
+                              columnIndex++)
+                            if (_columns[columnIndex].$2 == 'status')
+                              SizedBox(
+                                width: widths[columnIndex],
+                                child: Center(
+                                  child: SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: Checkbox(
+                                      value: rowEntry.value['status'] == 'active',
+                                      onChanged: null,
+                                      materialTapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                      visualDensity: VisualDensity.compact,
+                                      checkColor: Colors.white,
+                                      side: BorderSide(
+                                        color: rowEntry.value['status'] == 'active'
+                                            ? AppColors.success
+                                            : AppColors.error,
+                                        width: 1.5,
+                                      ),
+                                      fillColor: WidgetStatePropertyAll(
+                                        rowEntry.value['status'] == 'active'
+                                            ? AppColors.success
+                                            : Colors.transparent,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              )
+                            else
+                              cellText(
+                                _cell(
+                                  _columns[columnIndex].$2,
+                                  rowEntry.value,
+                                ),
+                                widths[columnIndex],
+                                centered: _columns[columnIndex].$2 == 'code',
+                              ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
-      );
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -497,7 +588,10 @@ class _AccountTablePageState extends State<AccountTablePage> {
                         )
                       : _records.isEmpty
                           ? const Center(child: Text('لا توجد سجلات'))
-                          : _table(),
+                          : LayoutBuilder(
+                              builder: (context, constraints) =>
+                                  _table(constraints.maxWidth),
+                            ),
             ),
           ),
         ),

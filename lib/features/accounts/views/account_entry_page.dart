@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_input_styles.dart';
+import '../../../core/theme/app_toast_styles.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
+import '../../../shared/widgets/app_message_dialog.dart';
+import '../../../shared/widgets/app_toast.dart';
 import '../data/accounts_repository.dart';
 import 'account_table_page.dart';
 
@@ -272,14 +275,18 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
         active: _active,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_editing ? 'تم تحديث البيانات' : 'تم الحفظ')),
+      AppToast.show(
+        context,
+        message: _editing ? 'تم تحديث البيانات بنجاح' : 'تم حفظ البيانات بنجاح',
+        type: ToastType.success,
       );
       await _newRecord();
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString().replaceFirst('Bad state: ', ''))),
+      AppToast.show(
+        context,
+        message: error.toString().replaceFirst('Bad state: ', ''),
+        type: ToastType.error,
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -323,24 +330,40 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
     _settingValues = false;
   }
 
-  /// يحذف السجل بعد تأكيد المستخدم.
+  /// يطلب تأكيد الحذف بالنافذة الموحدة ثم يعرض نتيجة العملية.
   Future<void> _delete() async {
     final id = _id;
     if (id == null || _busy) return;
-    final accepted = await showDialog<bool>(
+    final accepted = await AppMessageDialog.show(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('حذف السجل'),
-        content: const Text('هل تريد حذف هذا السجل؟'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
-          TextButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حذف')),
-        ],
-      ),
+      title: 'حذف السجل',
+      message: 'هل تريد حذف هذا السجل؟',
+      confirmText: 'حذف',
+      cancelText: 'إلغاء',
+      type: MessageDialogType.danger,
     );
-    if (accepted != true) return;
-    await _repo.delete(widget.type, id);
-    if (mounted) await _newRecord();
+    if (!accepted || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      await _repo.delete(widget.type, id);
+      if (!mounted) return;
+      AppToast.show(
+        context,
+        message: 'تم حذف السجل بنجاح',
+        type: ToastType.success,
+      );
+      await _newRecord();
+    } catch (error) {
+      if (!mounted) return;
+      AppToast.show(
+        context,
+        message: 'تعذر حذف السجل',
+        type: ToastType.error,
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   /// ينشئ حقلاً موحداً مع دعم التحقق من صحة المدخلات.

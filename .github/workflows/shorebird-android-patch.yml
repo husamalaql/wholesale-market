@@ -6,6 +6,7 @@ on:
       - feature/auth-sqlite-setup
     paths:
       - lib/features/accounts/views/account_table_page.dart
+      - lib/features/accounts/views/account_entry_page.dart
       - lib/shared/widgets/app_svg_icon.dart
       - lib/core/constants/app_version.dart
   workflow_dispatch:
