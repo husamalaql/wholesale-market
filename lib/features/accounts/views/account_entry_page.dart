@@ -59,7 +59,7 @@ class AccountsPage extends StatelessWidget {
                 children: [
                   Text('رجوع'),
                   SizedBox(width: 8),
-                  AppSvgIcon(name: 'arrow-right', size: 20),
+                  Icon(Icons.arrow_forward_rounded),
                 ],
               ),
             ),
@@ -536,7 +536,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                 children: [
                   Text('رجوع'),
                   SizedBox(width: 8),
-                  AppSvgIcon(name: 'arrow-right', size: 20),
+                  Icon(Icons.arrow_forward_rounded),
                 ],
               ),
             ),

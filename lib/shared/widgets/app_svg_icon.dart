@@ -38,6 +38,7 @@ class AppSvgIcon extends StatelessWidget {
     'fingerprint': '<path d="M12 11a2 2 0 0 0-2 2c0 3-1 5-2 7M12 7a6 6 0 0 0-6 6c0 2-.3 3.5-1 5M12 3a10 10 0 0 0-10 10M12 7a6 6 0 0 1 6 6c0 3-.5 5.5-1.5 8M12 11a2 2 0 0 1 2 2c0 2.5-.2 4.7-.8 7M20 9a10 10 0 0 1 2 6"/>',
     'smartphone': '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
     'settings': '<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4L7 15a8 8 0 0 1 0-2l-1.4-1.1L7 9.5l1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 .2 2Z"/>',
+    'account-catalog': '<circle cx="7" cy="6.5" r="2.5"/><path d="M2.5 18v-1a4.5 4.5 0 0 1 9 0v1z"/><rect x="14" y="4" width="8" height="7" rx="1"/><path d="M14 7.5h8M18 4v7"/><rect x="14" y="14" width="8" height="6" rx="1"/><path d="M18 14v6"/>',
     'logout': '<path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>',
     'sliders': '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M2 14h4M10 8h4M18 16h4"/>',
   };

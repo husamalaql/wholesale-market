@@ -561,7 +561,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                 );
               },
-              icon: const AppSvgIcon(name: 'settings', color: AppColors.primary),
+              icon: const Icon(Icons.settings_rounded),
             ),
             TextButton.icon(
               onPressed: _auth.logout,
@@ -603,7 +603,7 @@ class _HomePageState extends State<HomePage> {
                         ),
                       );
                     },
-                    icon: const AppSvgIcon(name: 'sliders', size: 27, color: Colors.white),
+                    icon: const AppSvgIcon(name: 'account-catalog', size: 27, color: Colors.white),
                     label: const Text(
                       'تهيئة الحسابات والأصناف',
                       style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
