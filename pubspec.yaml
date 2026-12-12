@@ -8,6 +8,7 @@ dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
+  flutter_svg: ^2.5.1
   dio: ^5.8.0+1
   http: ^1.3.0
   open_filex: ^4.7.0

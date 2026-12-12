@@ -11,6 +11,7 @@ import '../../../core/theme/app_container_styles.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../../shared/widgets/app_svg_icon.dart';
 import '../../auth/models/auth_models.dart';
 import '../../auth/viewmodels/auth_view_model.dart';
 import '../../auth/views/auth_widgets.dart';
@@ -277,7 +278,7 @@ class _HomePageState extends State<HomePage> {
   Widget _imagePicker({
     required Uint8List? bytes,
     required VoidCallback onTap,
-    required IconData placeholderIcon,
+    required String placeholderIcon,
   }) =>
       InkWell(
         onTap: onTap,
@@ -295,8 +296,8 @@ class _HomePageState extends State<HomePage> {
           ),
           alignment: Alignment.center,
           child: bytes == null
-              ? Icon(
-                  placeholderIcon,
+              ? AppSvgIcon(
+                  name: placeholderIcon,
                   color: AppColors.primary,
                   size: 38,
                 )
@@ -323,7 +324,7 @@ class _HomePageState extends State<HomePage> {
                     _imagePicker(
                       bytes: _logoPreview,
                       onTap: _pickLogo,
-                      placeholderIcon: Icons.storefront_rounded,
+                      placeholderIcon: 'store',
                     ),
                     const SizedBox(height: 18),
                     AuthTextField(
@@ -383,7 +384,7 @@ class _HomePageState extends State<HomePage> {
                     _imagePicker(
                       bytes: _userPhoto,
                       onTap: _pickUserPhoto,
-                      placeholderIcon: Icons.person_rounded,
+                      placeholderIcon: 'user',
                     ),
                     const SizedBox(height: 18),
                     AuthTextField(
@@ -474,8 +475,8 @@ class _HomePageState extends State<HomePage> {
               'تسجيل الدخول',
               Column(
                 children: [
-                  const Icon(
-                    Icons.lock_outline_rounded,
+                  const AppSvgIcon(
+                    name: 'lock',
                     size: 42,
                     color: AppColors.primary,
                   ),
@@ -500,7 +501,7 @@ class _HomePageState extends State<HomePage> {
                         onPressed: _loginPending || _auth.biometricBusy
                             ? null
                             : _loginWithBiometrics,
-                        icon: const Icon(Icons.fingerprint_rounded),
+                        icon: const AppSvgIcon(name: 'fingerprint', color: AppColors.primary),
                         label: const Text('الدخول بالبصمة'),
                       ),
                     ),
@@ -521,8 +522,11 @@ class _HomePageState extends State<HomePage> {
             'الجهاز غير مسجل',
             const Column(
               children: [
-                Icon(Icons.phonelink_erase_outlined,
-                    color: AppColors.error, size: 42),
+                const AppSvgIcon(
+                  name: 'smartphone',
+                  color: AppColors.error,
+                  size: 42,
+                ),
                 SizedBox(height: 14),
                 Text(
                   'هذا الجهاز غير مرتبط بالمستخدم المسجل. لا يمكن تسجيل الدخول من هذا الجهاز.',
@@ -557,7 +561,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                 );
               },
-              icon: const Icon(Icons.settings_rounded),
+              icon: const AppSvgIcon(name: 'settings', color: AppColors.primary),
             ),
             TextButton.icon(
               onPressed: _auth.logout,
@@ -568,7 +572,7 @@ class _HomePageState extends State<HomePage> {
               label: const Text('خروج'),
               icon: Transform.flip(
                 flipX: true,
-                child: const Icon(Icons.logout_rounded),
+                child: const AppSvgIcon(name: 'logout', color: AppColors.error),
               ),
             ),
           ],
@@ -599,7 +603,7 @@ class _HomePageState extends State<HomePage> {
                         ),
                       );
                     },
-                    icon: const Icon(Icons.tune_rounded, size: 27),
+                    icon: const AppSvgIcon(name: 'sliders', size: 27, color: Colors.white),
                     label: const Text(
                       'تهيئة الحسابات والأصناف',
                       style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),

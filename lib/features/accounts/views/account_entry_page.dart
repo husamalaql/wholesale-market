@@ -2,22 +2,23 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_input_styles.dart';
+import '../../../shared/widgets/app_svg_icon.dart';
 import '../data/accounts_repository.dart';
 
 /// تعرض أنواع الحسابات والأصناف المتاحة للتهيئة.
 class AccountsPage extends StatelessWidget {
   const AccountsPage({super.key});
 
-  static const _icons = <String, IconData>{
-    'customers': Icons.people,
-    'suppliers': Icons.local_shipping,
-    'currencies': Icons.payments,
-    'items': Icons.inventory_2,
-    'cash_boxes': Icons.account_balance,
-    'employees': Icons.person,
-    'revenues': Icons.attach_money,
-    'expenses': Icons.money_off,
-    'warehouses': Icons.warehouse,
+  static const _icons = <String, String>{
+    'customers': 'people',
+    'suppliers': 'truck',
+    'currencies': 'coins',
+    'items': 'package',
+    'cash_boxes': 'landmark',
+    'employees': 'user',
+    'revenues': 'trending-up',
+    'expenses': 'wallet',
+    'warehouses': 'warehouse',
   };
 
   static const _names = <String, String>{
@@ -58,7 +59,7 @@ class AccountsPage extends StatelessWidget {
                 children: [
                   Text('رجوع'),
                   SizedBox(width: 8),
-                  Icon(Icons.arrow_forward_rounded),
+                  const AppSvgIcon(name: 'arrow-right', size: 20),
                 ],
               ),
             ),
@@ -101,7 +102,7 @@ class AccountsPage extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const Icon(Icons.chevron_left_rounded, size: 25),
+                      const AppSvgIcon(name: 'chevron-left', size: 25, color: Colors.white),
                     ],
                   ),
                 ),
@@ -125,7 +126,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
   /// يوحد أبعاد وشكل أزرار إجراءات السجل مع تمييز كل إجراء بلونه وأيقونته.
   Widget _actionButton({
     required String label,
-    required IconData icon,
+    required String icon,
     required Color color,
     required VoidCallback? onPressed,
   }) =>
@@ -133,7 +134,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
         height: 50,
         child: ElevatedButton.icon(
           onPressed: onPressed,
-          icon: Icon(icon, size: 20),
+          icon: AppSvgIcon(name: icon, size: 20, color: Colors.white),
           label: Text(
             label,
             maxLines: 1,
@@ -338,32 +339,98 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
               Expanded(
                 child: records.isEmpty
                     ? const Center(child: Text('لا توجد سجلات'))
-                    : SingleChildScrollView(
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: DataTable(
-                            columnSpacing: 22,
-                            headingRowColor: WidgetStateProperty.all(
-                              AppColors.primary.withValues(alpha: .08),
+                    : Container(
+                        margin: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: const Color(0xFFE1E8E3)),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x0D000000),
+                              blurRadius: 12,
+                              offset: Offset(0, 3),
                             ),
-                            columns: _columns
-                                .map((column) => DataColumn(
-                                      label: Text(
-                                        column.$1,
-                                        style: const TextStyle(fontWeight: FontWeight.w700),
-                                      ),
-                                    ))
-                                .toList(),
-                            rows: records.map((record) => DataRow(
-                              cells: _columns
-                                  .map((column) => DataCell(Text(_cell(column.$2, record))))
+                          ],
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: SingleChildScrollView(
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: DataTable(
+                              showCheckboxColumn: true,
+                              headingRowHeight: 54,
+                              dataRowMinHeight: 58,
+                              dataRowMaxHeight: 72,
+                              horizontalMargin: 16,
+                              columnSpacing: 24,
+                              dividerThickness: 0.7,
+                              headingRowColor: const WidgetStatePropertyAll(
+                                AppColors.primary,
+                              ),
+                              headingTextStyle: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                              ),
+                              dataTextStyle: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              dataRowColor: WidgetStateProperty.resolveWith((states) {
+                                if (states.contains(WidgetState.selected)) {
+                                  return AppColors.primary.withValues(alpha: .07);
+                                }
+                                return Colors.white;
+                              }),
+                              border: const TableBorder(
+                                horizontalInside: BorderSide(
+                                  color: Color(0xFFE9EEEA),
+                                  width: 0.7,
+                                ),
+                              ),
+                              columns: _columns
+                                  .map((column) => DataColumn(
+                                        label: Text(column.$1),
+                                      ))
                                   .toList(),
-                              onSelectChanged: (selected) {
-                                if (selected != true) return;
-                                Navigator.pop(sheetContext);
-                                _loadRecord(record);
-                              },
-                            )).toList(),
+                              rows: records.map((record) => DataRow(
+                                cells: _columns.map((column) {
+                                  final isId = column.$2 == 'id';
+                                  return DataCell(
+                                    SizedBox(
+                                      width: isId ? 220 : null,
+                                      child: Text(
+                                        _cell(column.$2, record),
+                                        textDirection: isId
+                                            ? TextDirection.ltr
+                                            : TextDirection.rtl,
+                                        textAlign: isId
+                                            ? TextAlign.left
+                                            : TextAlign.start,
+                                        maxLines: isId ? 2 : 1,
+                                        softWrap: isId,
+                                        overflow: isId
+                                            ? TextOverflow.visible
+                                            : TextOverflow.ellipsis,
+                                        style: isId
+                                            ? const TextStyle(
+                                                fontFamily: 'monospace',
+                                                fontSize: 12,
+                                              )
+                                            : null,
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
+                                onSelectChanged: (selected) {
+                                  if (selected != true) return;
+                                  Navigator.pop(sheetContext);
+                                  _loadRecord(record);
+                                },
+                              )).toList(),
+                            ),
                           ),
                         ),
                       ),
@@ -469,7 +536,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                 children: [
                   Text('رجوع'),
                   SizedBox(width: 8),
-                  Icon(Icons.arrow_forward_rounded),
+                  const AppSvgIcon(name: 'arrow-right', size: 20),
                 ],
               ),
             ),
@@ -558,7 +625,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                                 label: _busy
                                     ? 'جارٍ المعالجة...'
                                     : (_editing ? 'تعديل' : 'حفظ'),
-                                icon: _editing ? Icons.edit : Icons.save,
+                                icon: _editing ? 'pencil' : 'save',
                                 color: AppColors.primary,
                                 onPressed: _busy || (_editing && !_hasChanges)
                                     ? null
@@ -569,7 +636,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                             Expanded(
                               child: _actionButton(
                                 label: 'عرض الكل',
-                                icon: Icons.table_rows,
+                                icon: 'table',
                                 color: const Color(0xFF287C83),
                                 onPressed: _busy ? null : _showAll,
                               ),
@@ -583,7 +650,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                               Expanded(
                                 child: _actionButton(
                                   label: 'حذف',
-                                  icon: Icons.delete_outline,
+                                  icon: 'trash',
                                   color: AppColors.error,
                                   onPressed: _busy ? null : _delete,
                                 ),
@@ -592,7 +659,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                               Expanded(
                                 child: _actionButton(
                                   label: 'سجل جديد',
-                                  icon: Icons.add,
+                                  icon: 'plus',
                                   color: const Color(0xFF9A6A20),
                                   onPressed: _busy ? null : _newRecord,
                                 ),
