@@ -339,19 +339,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                 child: records.isEmpty
                     ? const Center(child: Text('لا توجد سجلات'))
                     : Container(
-                        margin: const EdgeInsets.fromLTRB(12, 12, 12, 16),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: const Color(0xFFE1E8E3)),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x0D000000),
-                              blurRadius: 12,
-                              offset: Offset(0, 3),
-                            ),
-                          ],
-                        ),
+                        color: Colors.white,
                         clipBehavior: Clip.antiAlias,
                         child: SingleChildScrollView(
                           child: SingleChildScrollView(
@@ -361,8 +349,8 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                               headingRowHeight: 54,
                               dataRowMinHeight: 58,
                               dataRowMaxHeight: 72,
-                              horizontalMargin: 16,
-                              columnSpacing: 24,
+                              horizontalMargin: 0,
+                              columnSpacing: 20,
                               dividerThickness: 0.7,
                               headingRowColor: const WidgetStatePropertyAll(
                                 AppColors.primary,
@@ -377,14 +365,12 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,
                               ),
-                              dataRowColor: WidgetStateProperty.resolveWith((states) {
-                                if (states.contains(WidgetState.selected)) {
-                                  return AppColors.primary.withValues(alpha: .07);
-                                }
-                                return Colors.white;
-                              }),
                               border: const TableBorder(
                                 horizontalInside: BorderSide(
+                                  color: Color(0xFFE9EEEA),
+                                  width: 0.7,
+                                ),
+                                verticalInside: BorderSide(
                                   color: Color(0xFFE9EEEA),
                                   width: 0.7,
                                 ),
@@ -394,43 +380,52 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                                         label: Text(column.$1),
                                       ))
                                   .toList(),
-                              rows: records.map((record) => DataRow(
-                                cells: _columns.map((column) {
-                                  if (column.$2 == 'status') {
-                                    final active = record['status'] == 'active';
-                                    return DataCell(
-                                      Center(
-                                        child: Checkbox(
-                                          value: active,
-                                          onChanged: null,
-                                          checkColor: Colors.white,
-                                          side: BorderSide(
-                                            color: active ? AppColors.success : AppColors.error,
-                                            width: 1.8,
-                                          ),
-                                          fillColor: WidgetStatePropertyAll(
-                                            active ? AppColors.success : Colors.transparent,
+                              rows: records.asMap().entries.map((entry) {
+                                final index = entry.key;
+                                final record = entry.value;
+                                return DataRow(
+                                  color: WidgetStatePropertyAll(
+                                    index.isOdd
+                                        ? const Color(0xFFF1F6F4)
+                                        : Colors.white,
+                                  ),
+                                  cells: _columns.map((column) {
+                                    if (column.$2 == 'status') {
+                                      final active = record['status'] == 'active';
+                                      return DataCell(
+                                        Center(
+                                          child: Checkbox(
+                                            value: active,
+                                            onChanged: null,
+                                            checkColor: Colors.white,
+                                            side: BorderSide(
+                                              color: active ? AppColors.success : AppColors.error,
+                                              width: 1.8,
+                                            ),
+                                            fillColor: WidgetStatePropertyAll(
+                                              active ? AppColors.success : Colors.transparent,
+                                            ),
                                           ),
                                         ),
+                                      );
+                                    }
+                                    return DataCell(
+                                      Text(
+                                        _cell(column.$2, record),
+                                        textDirection: TextDirection.rtl,
+                                        textAlign: TextAlign.start,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     );
-                                  }
-                                  return DataCell(
-                                    Text(
-                                      _cell(column.$2, record),
-                                      textDirection: TextDirection.rtl,
-                                      textAlign: TextAlign.start,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  );
-                                }).toList(),
-                                onSelectChanged: (selected) {
-                                  if (selected != true) return;
-                                  Navigator.pop(sheetContext);
-                                  _loadRecord(record);
-                                },
-                              )).toList(),
+                                  }).toList(),
+                                  onSelectChanged: (selected) {
+                                    if (selected != true) return;
+                                    Navigator.pop(sheetContext);
+                                    _loadRecord(record);
+                                  },
+                                );
+                              }).toList(),
                             ),
                           ),
                         ),
