@@ -8,6 +8,9 @@ import 'package:printing/printing.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_back_button.dart';
+import '../../../shared/widgets/app_message_dialog.dart';
+import '../../../shared/widgets/app_toast.dart';
+import '../../../core/theme/app_toast_styles.dart';
 import '../data/accounts_repository.dart';
 
 /// تعرض جميع سجلات نوع الحساب في صفحة مستقلة وتتيح اختيار سجل أو مشاركته PDF.
@@ -67,9 +70,20 @@ class _AccountTablePageState extends State<AccountTablePage> {
       });
     } catch (error) {
       if (!mounted) return;
+      final message = error.toString().replaceFirst('Bad state: ', '');
       setState(() {
-        _loadError = error.toString().replaceFirst('Bad state: ', '');
+        _loadError = message;
         _loading = false;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        AppMessageDialog.show(
+          context: context,
+          title: 'تعذر تحميل البيانات',
+          message: message,
+          confirmText: 'حسناً',
+          type: MessageDialogType.danger,
+        );
       });
     }
   }
@@ -246,8 +260,10 @@ class _AccountTablePageState extends State<AccountTablePage> {
       );
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذرت مشاركة ملف PDF: ${error.toString()}')),
+      AppToast.show(
+        context,
+        message: 'تعذرت مشاركة ملف PDF',
+        type: ToastType.error,
       );
     } finally {
       if (mounted) setState(() => _sharing = false);
@@ -342,9 +358,40 @@ class _AccountTablePageState extends State<AccountTablePage> {
         appBar: AppBar(
           automaticallyImplyLeading: false,
           centerTitle: true,
-          title: Text('جميع سجلات ${widget.type.label}'),
+          backgroundColor: AppColors.pageBackground,
+          surfaceTintColor: AppColors.pageBackground,
+          elevation: 0,
+          title: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: .45),
+                width: 1.1,
+              ),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              'جميع سجلات ${widget.type.label}',
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
           actions: [
-            const AppBackButton(),
+            Container(
+              margin: const EdgeInsetsDirectional.only(end: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: AppColors.primary.withValues(alpha: .45),
+                  width: 1.1,
+                ),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const AppBackButton(),
+            ),
             IconButton(
               tooltip: 'مشاركة PDF A4',
               onPressed: _loading || _loadError != null || _sharing ? null : _sharePdf,
@@ -358,7 +405,9 @@ class _AccountTablePageState extends State<AccountTablePage> {
             ),
           ],
         ),
-        body: SafeArea(
+        body: ColoredBox(
+          color: AppColors.pageBackground,
+          child: SafeArea(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
               : _loadError != null
@@ -380,6 +429,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
                   : _records.isEmpty
                       ? const Center(child: Text('لا توجد سجلات'))
                       : _table(),
+          ),
         ),
       );
 }
