@@ -4,6 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
 import '../data/accounts_repository.dart';
+import 'account_table_page.dart';
 
 /// تعرض أنواع الحسابات والأصناف المتاحة للتهيئة.
 class AccountsPage extends StatelessWidget {
@@ -285,156 +286,18 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
     }
   }
 
-  List<(String, String)> get _columns {
-    final result = <(String, String)>[
-      ('الكود', 'code'),
-      ('الاسم', 'name'),
-    ];
-    if (widget.type.phone) result.add(('الهاتف', 'phone'));
-    if (widget.type.address) result.add(('العنوان', 'address'));
-    if (widget.type.reference) result.add(('المرجع', 'reference'));
-    if (widget.type.unit) result.add(('الوحدة', 'unit'));
-    if (widget.type.expenseType) result.add(('نوع المصروف', 'expense_type'));
-    if (widget.type.currency) {
-      result
-        ..add(('الرمز', 'symbol'))
-        ..add(('سعر الصرف', 'exchange_rate'));
-    }
-    result.add(('الحالة', 'status'));
-    return result;
-  }
-
-  String _cell(String key, Map<String, Object?> row) {
-    final value = row[key];
-    if (key == 'status') return value == 'active' ? 'نشط' : 'متوقف';
-    if (key == 'expense_type') {
-      return value == 'truck' ? 'مصروف شاحنة' : 'مصروف عام';
-    }
-    return value?.toString() ?? '—';
-  }
-
-  /// يعرض السجلات في جدول، ويحمّل السجل المختار في نموذج الإدخال.
+  /// يفتح صفحة مستقلة لعرض السجلات ويحمّل السجل عند اختياره.
   Future<void> _showAll() async {
+    if (_busy) return;
     setState(() => _busy = true);
     try {
-      final records = await _repo.all(widget.type);
-      if (!mounted) return;
-      await showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        builder: (sheetContext) => SizedBox(
-          height: MediaQuery.of(sheetContext).size.height * .82,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  'جميع سجلات ${widget.type.label}',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                ),
-              ),
-              const Divider(height: 1),
-              Expanded(
-                child: records.isEmpty
-                    ? const Center(child: Text('لا توجد سجلات'))
-                    : Container(
-                        color: Colors.white,
-                        clipBehavior: Clip.antiAlias,
-                        child: SingleChildScrollView(
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: DataTable(
-                              showCheckboxColumn: false,
-                              headingRowHeight: 54,
-                              dataRowMinHeight: 58,
-                              dataRowMaxHeight: 72,
-                              horizontalMargin: 0,
-                              columnSpacing: 20,
-                              dividerThickness: 0.7,
-                              headingRowColor: const WidgetStatePropertyAll(
-                                AppColors.primary,
-                              ),
-                              headingTextStyle: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                              ),
-                              dataTextStyle: const TextStyle(
-                                color: AppColors.textPrimary,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              border: const TableBorder(
-                                horizontalInside: BorderSide(
-                                  color: Color(0xFFE9EEEA),
-                                  width: 0.7,
-                                ),
-                                verticalInside: BorderSide(
-                                  color: Color(0xFFE9EEEA),
-                                  width: 0.7,
-                                ),
-                              ),
-                              columns: _columns
-                                  .map((column) => DataColumn(
-                                        label: Text(column.$1),
-                                      ))
-                                  .toList(),
-                              rows: records.asMap().entries.map((entry) {
-                                final index = entry.key;
-                                final record = entry.value;
-                                return DataRow(
-                                  color: WidgetStatePropertyAll(
-                                    index.isOdd
-                                        ? const Color(0xFFF1F6F4)
-                                        : Colors.white,
-                                  ),
-                                  cells: _columns.map((column) {
-                                    if (column.$2 == 'status') {
-                                      final active = record['status'] == 'active';
-                                      return DataCell(
-                                        Center(
-                                          child: Checkbox(
-                                            value: active,
-                                            onChanged: null,
-                                            checkColor: Colors.white,
-                                            side: BorderSide(
-                                              color: active ? AppColors.success : AppColors.error,
-                                              width: 1.8,
-                                            ),
-                                            fillColor: WidgetStatePropertyAll(
-                                              active ? AppColors.success : Colors.transparent,
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    }
-                                    return DataCell(
-                                      Text(
-                                        _cell(column.$2, record),
-                                        textDirection: TextDirection.rtl,
-                                        textAlign: TextAlign.start,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    );
-                                  }).toList(),
-                                  onSelectChanged: (selected) {
-                                    if (selected != true) return;
-                                    Navigator.pop(sheetContext);
-                                    _loadRecord(record);
-                                  },
-                                );
-                              }).toList(),
-                            ),
-                          ),
-                        ),
-                      ),
-              ),
-            ],
-          ),
+      final selected = await Navigator.of(context).push<Map<String, Object?>>(
+        MaterialPageRoute<Map<String, Object?>>(
+          builder: (_) => AccountTablePage(type: widget.type),
         ),
       );
+      if (!mounted || selected == null) return;
+      _loadRecord(selected);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

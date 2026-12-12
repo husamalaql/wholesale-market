@@ -21,6 +21,8 @@ dependencies:
   path: ^1.9.1
   sqflite: ^2.4.6
   local_auth: ^2.3.0
+  pdf: ^3.11.3
+  printing: ^5.14.2
 dev_dependencies:
   flutter_test:
     sdk: flutter
