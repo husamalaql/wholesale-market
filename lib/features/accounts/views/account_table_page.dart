@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:cross_file/cross_file.dart';
-import 'package:excel/excel.dart';
+import 'package:excel/excel.dart' as xl;
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
@@ -283,15 +283,15 @@ class _AccountTablePageState extends State<AccountTablePage> {
     if (_loading || _loadError != null || _sharing || _exportingExcel) return;
     setState(() => _exportingExcel = true);
     try {
-      final workbook = Excel.createExcel();
+      final workbook = xl.Excel.createExcel();
       final sheet = workbook['Sheet1'];
       sheet.appendRow(
-        _columns.map((column) => TextCellValue(column.$1)).toList(),
+        _columns.map((column) => xl.TextCellValue(column.$1)).toList(),
       );
       for (final record in _records) {
         sheet.appendRow(
           _columns
-              .map((column) => TextCellValue(_cell(column.$2, record)))
+              .map((column) => xl.TextCellValue(_cell(column.$2, record)))
               .toList(),
         );
       }
