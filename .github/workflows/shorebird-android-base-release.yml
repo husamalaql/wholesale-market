@@ -111,7 +111,7 @@ jobs:
           AAPT="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)"
           "$APKSIGNER" verify --verbose "$APK"
           BADGING="$("$AAPT" dump badging "$APK")"
-          PACKAGE_LINE="$(printf '%s\\n' "$BADGING" | grep -m1 '^package:')"
+          PACKAGE_LINE="$(printf '%s\n' "$BADGING" | grep -m1 '^package:')"
           python - "$PACKAGE_LINE" "$ANDROID_VERSION_NAME" "$ANDROID_VERSION_CODE" <<'PY'
           import re
           import sys
@@ -124,7 +124,7 @@ jobs:
               "versionCode": expected_code,
           }
           for key, value in expected.items():
-              match = re.search(rf"(?:^|\\s){key}='([^']*)'", line)
+              match = re.search(rf"(?:^|\s){key}='([^']*)'", line)
               actual = match.group(1) if match else None
               print(f"{key}: {actual!r}")
               if actual != value:
