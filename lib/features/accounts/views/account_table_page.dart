@@ -52,7 +52,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
     _loadRecords();
   }
 
-  /// يحمّل السجلات من قاعدة البيانات ويعرض خطأ التحميل بدلاً من إخفائه.
+  /// يحمّل السجلات مرتبة بالكود ويعرض أي خطأ في قاعدة البيانات بدلاً من إخفائه.
   Future<void> _loadRecords() async {
     setState(() {
       _loading = true;
