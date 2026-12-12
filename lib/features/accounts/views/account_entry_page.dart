@@ -404,8 +404,12 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                                           value: active,
                                           onChanged: null,
                                           checkColor: Colors.white,
+                                          side: BorderSide(
+                                            color: active ? AppColors.success : AppColors.error,
+                                            width: 1.8,
+                                          ),
                                           fillColor: WidgetStatePropertyAll(
-                                            active ? AppColors.success : AppColors.error,
+                                            active ? AppColors.success : Colors.transparent,
                                           ),
                                         ),
                                       ),
