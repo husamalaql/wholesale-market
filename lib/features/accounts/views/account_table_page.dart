@@ -151,7 +151,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
       );
 
       canvas.drawRect(
-        ui.Rect.fromLTWH(margin, tableTop, availableWidth, rowHeight),
+        const ui.Rect.fromLTWH(margin, tableTop, availableWidth, rowHeight),
         ui.Paint()..color = const ui.Color(0xFF176B59),
       );
       for (var columnIndex = 0; columnIndex < _columns.length; columnIndex++) {
