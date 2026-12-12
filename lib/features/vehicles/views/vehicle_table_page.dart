@@ -1,0 +1,349 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+import 'package:excel/excel.dart' as xl;
+import 'package:flutter/material.dart';
+import 'package:path/path.dart' as path;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:printing/printing.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+
+import '../../../core/theme/app_input_styles.dart';
+import '../../../core/theme/app_toast_styles.dart';
+import '../../../shared/widgets/app_back_button.dart';
+import '../../../shared/widgets/app_svg_icon.dart';
+import '../../../shared/widgets/app_toast.dart';
+import '../data/vehicles_repository.dart';
+
+/// تعرض سجل تسجيل المركبات مع البحث والفترة الزمنية والتصدير.
+class VehicleTablePage extends StatefulWidget {
+  const VehicleTablePage({super.key});
+
+  @override
+  State<VehicleTablePage> createState() => _VehicleTablePageState();
+}
+
+class _VehicleTablePageState extends State<VehicleTablePage> {
+  final _repository = VehiclesRepository();
+  final _filter = TextEditingController();
+  List<Map<String, Object?>> _all = [];
+  List<Map<String, Object?>> _visible = [];
+  DateTime? _from;
+  DateTime? _to;
+  bool _loading = true;
+  bool _exporting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _filter.addListener(_applyFilters);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _filter.removeListener(_applyFilters);
+    _filter.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final rows = await _repository.all();
+      if (!mounted) return;
+      setState(() { _all = rows; _loading = false; });
+      _applyFilters();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _loading = false);
+        AppToast.show(context, message: 'تعذر تحميل سجل المركبات', type: ToastType.error);
+      }
+    }
+  }
+
+  void _applyFilters() {
+    final query = _filter.text.trim().toLowerCase();
+    setState(() {
+      _visible = _all.where((row) {
+        final haystack = [
+          row['supplier_name'], row['supplier_phone'], row['vehicle_number'],
+          row['driver_name'], row['reference'], row['statement'], row['item_names'],
+        ].map((value) => (value ?? '').toString().toLowerCase()).join(' ');
+        final date = DateTime.tryParse(row['date'] as String? ?? '');
+        final afterFrom = _from == null || (date != null && !date.isBefore(DateTime(_from!.year, _from!.month, _from!.day)));
+        final beforeTo = _to == null || (date != null && !date.isAfter(DateTime(_to!.year, _to!.month, _to!.day, 23, 59, 59)));
+        return (query.isEmpty || haystack.contains(query)) && afterFrom && beforeTo;
+      }).toList();
+    });
+  }
+
+  Future<DateTime?> _pickDate(DateTime? current) => showDatePicker(
+    context: context,
+    initialDate: current ?? DateTime.now(),
+    firstDate: DateTime(2000),
+    lastDate: DateTime(2100),
+  );
+
+  String _dateText(Object? value) {
+    final date = DateTime.tryParse(value?.toString() ?? '');
+    if (date == null) return '—';
+    return '${date.year.toString().padLeft(4, '0')}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _exportExcel() async {
+    if (_exporting || _visible.isEmpty) return;
+    setState(() => _exporting = true);
+    try {
+      final workbook = xl.Excel.createExcel();
+      final sheet = workbook['سجل المركبات'];
+      const headers = ['الرقم التسلسلي','اسم المورد','هاتف المورد','المركبة','اسم السائق','المرجع','البيان','الأصناف','المخزن','العملة','التاريخ'];
+      sheet.appendRow(headers.map((v) => xl.TextCellValue(v)).toList());
+      for (final row in _visible) {
+        final values = [
+          row['code'], row['supplier_name'], row['supplier_phone'], row['vehicle_number'],
+          row['driver_name'], row['reference'], row['statement'], row['item_names'],
+          row['warehouse_name'], row['currency_name'], _dateText(row['date']),
+        ];
+        sheet.appendRow(values.map((v) => xl.TextCellValue((v ?? '—').toString())).toList());
+      }
+      final bytes = workbook.encode();
+      if (bytes == null) throw StateError('تعذر إنشاء ملف Excel');
+      final dir = await getTemporaryDirectory();
+      final stamp = DateTime.now().toIso8601String().substring(0, 10).replaceAll('-', '');
+      final file = File(path.join(dir.path, 'سجل المركبات-$stamp.xlsx'));
+      await file.writeAsBytes(bytes, flush: true);
+      await Share.shareXFiles([XFile(file.path)], text: 'سجل المركبات-$stamp');
+    } catch (_) {
+      if (mounted) AppToast.show(context, message: 'تعذر تصدير ملف Excel', type: ToastType.error);
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  /// يرسم تقرير المركبات على صفحات A4 أفقية للحفاظ على ظهور العربية.
+  Future<Uint8List> _createPdf() async {
+    const pageWidth = 841.89;
+    const pageHeight = 595.28;
+    const margin = 18.0;
+    const tableTop = 72.0;
+    const footerTop = 565.0;
+    const rowHeight = 25.0;
+    const scale = 2.0;
+    const availableWidth = pageWidth - margin * 2;
+    final columnWidth = availableWidth / 11;
+    const rowsPerPage = 18;
+    final pageCount = (_visible.length / rowsPerPage).ceil();
+    final now = DateTime.now();
+    final stamp = '${now.year.toString().padLeft(4, '0')}/${now.month.toString().padLeft(2, '0')}/${now.day.toString().padLeft(2, '0')}';
+    const headers = ['الرقم التسلسلي','اسم المورد','هاتف المورد','المركبة','اسم السائق','المرجع','البيان','الأصناف','المخزن','العملة','التاريخ'];
+    final document = pw.Document();
+
+    for (var pageIndex = 0; pageIndex < pageCount; pageIndex++) {
+      final pageRows = _visible.skip(pageIndex * rowsPerPage).take(rowsPerPage).toList();
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder)..scale(scale);
+      canvas.drawRect(const ui.Rect.fromLTWH(0, 0, pageWidth, pageHeight),
+          ui.Paint()..color = const ui.Color(0xFFFFFFFF));
+
+      void drawText(String value, double x, double y, double width,
+          {double fontSize = 7.0, ui.Color color = const ui.Color(0xFF263238), bool bold = false}) {
+        final painter = TextPainter(
+          text: TextSpan(text: value, style: TextStyle(
+            color: color, fontSize: fontSize,
+            fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+          )),
+          textDirection: TextDirection.rtl,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          ellipsis: '…',
+        )..layout(maxWidth: width - 4);
+        painter.paint(canvas, ui.Offset(
+          x + (width - painter.width) / 2,
+          y + (rowHeight - painter.height) / 2,
+        ));
+      }
+
+      final titlePainter = TextPainter(
+        text: const TextSpan(text: 'سجل تسجيل المركبات', style: TextStyle(
+          color: ui.Color(0xFF145C43), fontSize: 17, fontWeight: FontWeight.bold,
+        )),
+        textDirection: TextDirection.rtl,
+      )..layout(maxWidth: availableWidth * .65);
+      titlePainter.paint(canvas, ui.Offset(pageWidth - margin - titlePainter.width, 20));
+      final datePainter = TextPainter(
+        text: TextSpan(text: 'تاريخ الطباعة: $stamp', style: const TextStyle(
+          color: ui.Color(0xFF68757A), fontSize: 8,
+        )),
+        textDirection: TextDirection.rtl,
+      )..layout(maxWidth: availableWidth * .35);
+      datePainter.paint(canvas, ui.Offset(margin, 25));
+
+      canvas.drawRect(const ui.Rect.fromLTWH(margin, tableTop, availableWidth, rowHeight),
+          ui.Paint()..color = const ui.Color(0xFF145C43));
+      for (var i = 0; i < headers.length; i++) {
+        final x = pageWidth - margin - (i + 1) * columnWidth;
+        drawText(headers[i], x, tableTop, columnWidth,
+            color: const ui.Color(0xFFFFFFFF), bold: true, fontSize: 6.5);
+      }
+
+      for (var rowIndex = 0; rowIndex < pageRows.length; rowIndex++) {
+        final row = pageRows[rowIndex];
+        final y = tableTop + rowHeight * (rowIndex + 1);
+        canvas.drawRect(ui.Rect.fromLTWH(margin, y, availableWidth, rowHeight),
+            ui.Paint()..color = rowIndex.isOdd
+                ? const ui.Color(0xFFF1F6F4) : const ui.Color(0xFFFFFFFF));
+        final values = [
+          row['code'], row['supplier_name'], row['supplier_phone'], row['vehicle_number'],
+          row['driver_name'], row['reference'], row['statement'], row['item_names'],
+          row['warehouse_name'], row['currency_name'], _dateText(row['date']),
+        ];
+        for (var i = 0; i < values.length; i++) {
+          final x = pageWidth - margin - (i + 1) * columnWidth;
+          drawText((values[i] ?? '—').toString(), x, y, columnWidth);
+        }
+      }
+
+      final bottom = tableTop + rowHeight * (pageRows.length + 1);
+      final line = ui.Paint()
+        ..color = const ui.Color(0xFFDCE5DF)
+        ..strokeWidth = .6
+        ..style = ui.PaintingStyle.stroke;
+      canvas.drawRect(ui.Rect.fromLTWH(margin, tableTop, availableWidth, bottom - tableTop), line);
+      for (var i = 1; i < 11; i++) {
+        final x = pageWidth - margin - i * columnWidth;
+        canvas.drawLine(ui.Offset(x, tableTop), ui.Offset(x, bottom), line);
+      }
+      final footer = TextPainter(
+        text: TextSpan(text: 'صفحة ${pageIndex + 1} من $pageCount', style: const TextStyle(
+          color: ui.Color(0xFF68757A), fontSize: 8,
+        )),
+        textDirection: TextDirection.rtl,
+      )..layout(maxWidth: availableWidth);
+      footer.paint(canvas, ui.Offset(margin, footerTop - 10));
+
+      final picture = recorder.endRecording();
+      final image = await picture.toImage((pageWidth * scale).round(), (pageHeight * scale).round());
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      picture.dispose();
+      if (data == null) throw StateError('تعذر إنشاء صورة صفحة PDF');
+      document.addPage(pw.Page(
+        pageFormat: PdfPageFormat.a4.landscape,
+        margin: pw.EdgeInsets.zero,
+        build: (_) => pw.Image(pw.MemoryImage(data.buffer.asUint8List()), fit: pw.BoxFit.contain),
+      ));
+    }
+    return document.save();
+  }
+
+  Future<void> _exportPdf() async {
+    if (_exporting || _visible.isEmpty) return;
+    setState(() => _exporting = true);
+    try {
+      final now = DateTime.now();
+      final bytes = await _createPdf();
+      final stamp = '${now.year.toString().padLeft(4, '0')}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
+      await Printing.sharePdf(bytes: bytes, filename: 'سجل المركبات-$stamp.pdf');
+    } catch (_) {
+      if (mounted) AppToast.show(context, message: 'تعذر تصدير ملف PDF', type: ToastType.error);
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      automaticallyImplyLeading: false,
+      title: const Text('سجل تسجيل المركبات'),
+      centerTitle: true,
+      actions: [
+        TextButton.icon(
+          onPressed: _exporting || _visible.isEmpty ? null : _exportExcel,
+          icon: const AppSvgIcon(name: 'file-excel', color: Color(0xFF16834A), size: 20, useColorFilter: false),
+          label: const Text('Excel', style: TextStyle(color: Color(0xFF16834A))),
+        ),
+        TextButton.icon(
+          onPressed: _exporting || _visible.isEmpty ? null : _exportPdf,
+          icon: const AppSvgIcon(name: 'file-pdf', color: Color(0xFFD32F2F), size: 20, useColorFilter: false),
+          label: const Text('PDF', style: TextStyle(color: Color(0xFFD32F2F))),
+        ),
+        const AppBackButton(),
+      ],
+    ),
+    body: SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Column(children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFDCE5DF))),
+            child: Column(children: [
+              TextField(
+                controller: _filter,
+                decoration: AppInputStyles.decoration(label: 'بحث باسم المورد أو هاتفه أو رقم المركبة أو السائق'),
+              ),
+              const SizedBox(height: 9),
+              Row(children: [
+                Expanded(child: OutlinedButton(
+                  onPressed: () async { final d = await _pickDate(_from); if (d != null) { setState(() => _from = d); _applyFilters(); } },
+                  child: Text(_from == null ? 'من تاريخ' : _dateText(_from!.toIso8601String())),
+                )),
+                const SizedBox(width: 8),
+                Expanded(child: OutlinedButton(
+                  onPressed: () async { final d = await _pickDate(_to); if (d != null) { setState(() => _to = d); _applyFilters(); } },
+                  child: Text(_to == null ? 'إلى تاريخ' : _dateText(_to!.toIso8601String())),
+                )),
+                IconButton(onPressed: () { setState(() { _from = null; _to = null; _filter.clear(); }); _applyFilters(); }, icon: const Icon(Icons.clear_all_rounded)),
+              ]),
+            ]),
+          ),
+          const SizedBox(height: 8),
+          Expanded(child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : _visible.isEmpty
+              ? const Center(child: Text('لا توجد سجلات مطابقة'))
+              : SingleChildScrollView(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Container(
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13), border: Border.all(color: const Color(0xFFDCE5DF))),
+                      child: DataTable(
+                        headingRowHeight: 42,
+                        dataRowMinHeight: 38,
+                        dataRowMaxHeight: 42,
+                        columns: const [
+                          DataColumn(label: Text('التسلسل')), DataColumn(label: Text('المورد')),
+                          DataColumn(label: Text('الهاتف')), DataColumn(label: Text('المركبة')),
+                          DataColumn(label: Text('السائق')), DataColumn(label: Text('المرجع')),
+                          DataColumn(label: Text('البيان')), DataColumn(label: Text('الأصناف')),
+                          DataColumn(label: Text('المخزن')), DataColumn(label: Text('العملة')),
+                          DataColumn(label: Text('التاريخ')),
+                        ],
+                        rows: _visible.map((row) => DataRow(
+                          onSelectChanged: (_) => Navigator.of(context).pop(row),
+                          cells: [
+                            DataCell(Text(row['code'].toString())),
+                            DataCell(Text((row['supplier_name'] ?? '—').toString())),
+                            DataCell(Text((row['supplier_phone'] ?? '—').toString())),
+                            DataCell(Text((row['vehicle_number'] ?? '—').toString())),
+                            DataCell(Text((row['driver_name'] ?? '—').toString())),
+                            DataCell(Text((row['reference'] ?? '—').toString())),
+                            DataCell(Text((row['statement'] ?? '—').toString())),
+                            DataCell(Text((row['item_names'] ?? '—').toString())),
+                            DataCell(Text((row['warehouse_name'] ?? '—').toString())),
+                            DataCell(Text((row['currency_name'] ?? '—').toString())),
+                            DataCell(Text(_dateText(row['date']))),
+                          ],
+                        )).toList(),
+                      ),
+                    ),
+                  ),
+                )),
+        ]),
+      ),
+    ),
+  );
+}

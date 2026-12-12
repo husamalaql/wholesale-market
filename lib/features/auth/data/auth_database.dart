@@ -16,7 +16,7 @@ class AuthDatabase {
     );
     _database = await openDatabase(
       databasePath,
-      version: 3,
+      version: 4,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -24,6 +24,7 @@ class AuthDatabase {
         await _createCoreTables(db);
         await _createSettingsTable(db);
         await _createAccountsTables(db);
+        await _createVehicleTables(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -31,6 +32,9 @@ class AuthDatabase {
         }
         if (oldVersion < 3) {
           await _createAccountsTables(db);
+        }
+        if (oldVersion < 4) {
+          await _createVehicleTables(db);
         }
       },
     );
@@ -113,6 +117,42 @@ class AuthDatabase {
         )
       ''');
     }
+  }
+
+  /// ينشئ جداول المركبات وأصنافها مع المفاتيح الخارجية والفهارس.
+  Future<void> _createVehicleTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS vehicles (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL UNIQUE,
+        supplier_id TEXT NOT NULL,
+        vehicle_number TEXT NOT NULL,
+        driver_name TEXT NOT NULL,
+        reference TEXT,
+        statement TEXT,
+        date TEXT NOT NULL,
+        currency_id TEXT NOT NULL,
+        warehouse_id TEXT NOT NULL,
+        FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT,
+        FOREIGN KEY (currency_id) REFERENCES currencies(id) ON DELETE RESTRICT,
+        FOREIGN KEY (warehouse_id) REFERENCES warehouses(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS vehicle_items (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL UNIQUE,
+        vehicle_id TEXT NOT NULL,
+        item_id TEXT NOT NULL,
+        quantity REAL NOT NULL CHECK (quantity > 0),
+        selling_price REAL NOT NULL CHECK (selling_price >= 0),
+        FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE CASCADE,
+        FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicles_supplier ON vehicles(supplier_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicles_date ON vehicles(date)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_items_vehicle ON vehicle_items(vehicle_id)');
   }
 
 }

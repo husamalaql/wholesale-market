@@ -18,6 +18,7 @@ import '../../auth/views/auth_widgets.dart';
 import '../viewmodels/update_view_model.dart';
 import 'settings_page.dart';
 import '../../accounts/views/accounts_page.dart';
+import '../../vehicles/views/vehicle_entry_page.dart';
 
 /// يحدد شاشة التأسيس أو الدخول بحسب محتويات قاعدة البيانات والجهاز الحالي.
 class HomePage extends StatefulWidget {
@@ -584,7 +585,9 @@ class _HomePageState extends State<HomePage> {
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 520),
-                child: SizedBox(
+                child: Column(
+                  children: [
+                    SizedBox(
                   width: double.infinity,
                   height: 66,
                   child: ElevatedButton(
@@ -608,6 +611,30 @@ class _HomePageState extends State<HomePage> {
                       style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                     ),
                   ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  height: 66,
+                  child: ElevatedButton(
+                    style: AppButtonStyles.primary(const Color(0xFF286A91)).copyWith(
+                      elevation: const WidgetStatePropertyAll(2),
+                      shape: WidgetStatePropertyAll(
+                        RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                      ),
+                    ),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const VehicleEntryPage(),
+                      ),
+                    ),
+                    child: const Text(
+                      'إضافة كميات الأصناف',
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
