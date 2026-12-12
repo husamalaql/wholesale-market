@@ -287,7 +287,6 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
 
   List<(String, String)> get _columns {
     final result = <(String, String)>[
-      ('المعرف', 'id'),
       ('الكود', 'code'),
       ('الاسم', 'name'),
     ];
@@ -358,7 +357,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                           child: SingleChildScrollView(
                             scrollDirection: Axis.horizontal,
                             child: DataTable(
-                              showCheckboxColumn: true,
+                              showCheckboxColumn: false,
                               headingRowHeight: 54,
                               dataRowMinHeight: 58,
                               dataRowMaxHeight: 72,
@@ -397,30 +396,28 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                                   .toList(),
                               rows: records.map((record) => DataRow(
                                 cells: _columns.map((column) {
-                                  final isId = column.$2 == 'id';
-                                  return DataCell(
-                                    SizedBox(
-                                      width: isId ? 220 : null,
-                                      child: Text(
-                                        _cell(column.$2, record),
-                                        textDirection: isId
-                                            ? TextDirection.ltr
-                                            : TextDirection.rtl,
-                                        textAlign: isId
-                                            ? TextAlign.left
-                                            : TextAlign.start,
-                                        maxLines: isId ? 2 : 1,
-                                        softWrap: isId,
-                                        overflow: isId
-                                            ? TextOverflow.visible
-                                            : TextOverflow.ellipsis,
-                                        style: isId
-                                            ? const TextStyle(
-                                                fontFamily: 'monospace',
-                                                fontSize: 12,
-                                              )
-                                            : null,
+                                  if (column.$2 == 'status') {
+                                    final active = record['status'] == 'active';
+                                    return DataCell(
+                                      Center(
+                                        child: Checkbox(
+                                          value: active,
+                                          onChanged: null,
+                                          checkColor: Colors.white,
+                                          fillColor: WidgetStatePropertyAll(
+                                            active ? AppColors.success : AppColors.error,
+                                          ),
+                                        ),
                                       ),
+                                    );
+                                  }
+                                  return DataCell(
+                                    Text(
+                                      _cell(column.$2, record),
+                                      textDirection: TextDirection.rtl,
+                                      textAlign: TextAlign.start,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   );
                                 }).toList(),

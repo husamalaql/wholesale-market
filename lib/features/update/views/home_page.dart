@@ -587,7 +587,7 @@ class _HomePageState extends State<HomePage> {
                 child: SizedBox(
                   width: double.infinity,
                   height: 66,
-                  child: ElevatedButton.icon(
+                  child: ElevatedButton(
                     style: AppButtonStyles.primary(AppColors.primary).copyWith(
                       elevation: const WidgetStatePropertyAll(2),
                       shape: WidgetStatePropertyAll(
@@ -603,8 +603,7 @@ class _HomePageState extends State<HomePage> {
                         ),
                       );
                     },
-                    icon: const AppSvgIcon(name: 'account-catalog', size: 27, color: Colors.white),
-                    label: const Text(
+                    child: const Text(
                       'تهيئة الحسابات والأصناف',
                       style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                     ),
