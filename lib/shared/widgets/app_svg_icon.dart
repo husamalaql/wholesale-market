@@ -31,6 +31,8 @@ class AppSvgIcon extends StatelessWidget {
     'pencil': '<path d="m16 4 4 4M4 20l4-.8L19 8a2.12 2.12 0 0 0-3-3L5 16l-1 4Z"/>',
     'save': '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
     'table': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10M15 10v10"/>',
+    'file-pdf': '<path d="M6 2h8l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v6h5"/><path d="M7 13h10v6H7z" fill="#D32F2F" stroke="#D32F2F"/><path d="M9 17v-2h1a1 1 0 0 1 0 2H9m4 0v-2h1a1 1 0 0 1 0 2h-1m4-2h-2v2m0-1h2" stroke="#FFFFFF" stroke-width=".9"/>',
+    'file-excel': '<path d="M6 2h8l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v6h5"/><path d="M7 13h10v6H7z" fill="#16834A" stroke="#16834A"/><path d="m9 14 2 4m0-4-2 4m4-4v4m0-4h2m-2 2h2m-2 2h2" stroke="#FFFFFF" stroke-width=".9"/>',
     'trash': '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/>',
     'plus': '<path d="M12 5v14M5 12h14"/>',
     'store': '<path d="M3 10h18l-1.5-6h-15L3 10Z"/><path d="M5 10v10h14V10M9 20v-6h6v6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/>',

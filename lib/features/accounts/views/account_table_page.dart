@@ -14,6 +14,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_toast_styles.dart';
 import '../../../shared/widgets/app_back_button.dart';
+import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/app_message_dialog.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../data/accounts_repository.dart';
@@ -104,18 +105,42 @@ class _AccountTablePageState extends State<AccountTablePage> {
     return value.toString();
   }
 
+  /// يحدد الاسم الجمعي المستخدم في عنوان التقرير وملفات التصدير.
+  String get _reportTitle {
+    const titles = <String, String>{
+      'customers': 'سجل العملاء', 'suppliers': 'سجل الموردين',
+      'items': 'سجل الأصناف', 'cash_boxes': 'سجل الصناديق',
+      'employees': 'سجل الموظفين', 'revenues': 'سجل الإيرادات',
+      'expenses': 'سجل المصروفات', 'warehouses': 'سجل المخازن',
+      'currencies': 'سجل العملات',
+    };
+    return titles[widget.type.table] ?? 'سجل ${widget.type.label}';
+  }
+
+  /// ينشئ اسماً موحداً لملفي PDF وExcel حسب تاريخ المشاركة.
+  String _exportFileName(DateTime date) {
+    final stamp = '${date.year.toString().padLeft(4, '0')}'
+        '${date.month.toString().padLeft(2, '0')}'
+        '${date.day.toString().padLeft(2, '0')}';
+    return '$_reportTitle-$stamp';
+  }
+
   /// يرسم صفحات A4 بصور عالية الدقة حتى تظهر الكتابة العربية بشكل صحيح.
-  Future<Uint8List> _createPdf() async {
+  Future<Uint8List> _createPdf(DateTime printDate) async {
     const pageWidth = 595.28;
     const pageHeight = 841.89;
     const margin = 24.0;
-    const tableTop = 82.0;
+    const tableTop = 100.0;
+    const footerTop = 790.0;
     const rowHeight = 29.0;
     const scale = 2.0;
     const availableWidth = pageWidth - margin * 2;
     final columnWidth = availableWidth / _columns.length;
-    final rowsPerPage = ((pageHeight - tableTop - margin) / rowHeight).floor() - 1;
+    final rowsPerPage = ((footerTop - tableTop) / rowHeight).floor() - 1;
     final pageCount = _records.isEmpty ? 1 : (_records.length / rowsPerPage).ceil();
+    final printDateText = '${printDate.year.toString().padLeft(4, '0')}/'
+        '${printDate.month.toString().padLeft(2, '0')}/'
+        '${printDate.day.toString().padLeft(2, '0')}';
     final document = pw.Document();
 
     for (var pageIndex = 0; pageIndex < pageCount; pageIndex++) {
@@ -153,18 +178,18 @@ class _AccountTablePageState extends State<AccountTablePage> {
       }
 
       drawText(
-        'جميع سجلات ${widget.type.label}',
+        _reportTitle,
         margin,
-        24,
+        22,
         availableWidth,
-        fontSize: 18,
+        fontSize: 19,
         color: const ui.Color(0xFF176B59),
         bold: true,
       );
       drawText(
-        'صفحة ${pageIndex + 1} من $pageCount',
+        'تاريخ الطباعة: $printDateText',
         margin,
-        49,
+        53,
         availableWidth,
         fontSize: 9,
         color: const ui.Color(0xFF68757A),
@@ -231,6 +256,23 @@ class _AccountTablePageState extends State<AccountTablePage> {
             fontSize: 12, color: const ui.Color(0xFF68757A));
       }
 
+      final footerPaint = ui.Paint()
+        ..color = const ui.Color(0xFFD8E4DD)
+        ..strokeWidth = 0.8;
+      canvas.drawLine(
+        const ui.Offset(margin, footerTop),
+        const ui.Offset(pageWidth - margin, footerTop),
+        footerPaint,
+      );
+      drawText(
+        'صفحة ${pageIndex + 1} من $pageCount',
+        margin,
+        footerTop + 8,
+        availableWidth,
+        fontSize: 9,
+        color: const ui.Color(0xFF68736D),
+      );
+
       final picture = recorder.endRecording();
       final image = await picture.toImage(
         (pageWidth * scale).round(),
@@ -256,13 +298,14 @@ class _AccountTablePageState extends State<AccountTablePage> {
 
   /// ينشئ ملف A4 كاملاً ثم يفتحه في واجهة المشاركة بالنظام.
   Future<void> _sharePdf() async {
-    if (_loading || _loadError != null || _sharing) return;
+    if (_loading || _loadError != null || _sharing || _exportingExcel) return;
     setState(() => _sharing = true);
     try {
-      final bytes = await _createPdf();
+      final now = DateTime.now();
+      final bytes = await _createPdf(now);
       await Printing.sharePdf(
         bytes: bytes,
-        filename: 'جدول-${widget.type.label}.pdf',
+        filename: '${_exportFileName(now)}.pdf',
       );
     } catch (error) {
       if (!mounted) return;
@@ -297,17 +340,14 @@ class _AccountTablePageState extends State<AccountTablePage> {
 
       final bytes = workbook.encode();
       if (bytes == null) throw StateError('تعذر إنشاء ملف Excel');
+      final now = DateTime.now();
+      final fileName = _exportFileName(now);
       final directory = await getTemporaryDirectory();
-      final file = File(
-        path.join(
-          directory.path,
-          'جدول-${widget.type.label}-${DateTime.now().millisecondsSinceEpoch}.xlsx',
-        ),
-      );
+      final file = File(path.join(directory.path, '$fileName.xlsx'));
       await file.writeAsBytes(bytes, flush: true);
       await Share.shareXFiles(
         [XFile(file.path)],
-        text: 'جدول ${widget.type.label}',
+        text: fileName,
       );
     } catch (error) {
       if (!mounted) return;
@@ -321,84 +361,71 @@ class _AccountTablePageState extends State<AccountTablePage> {
     }
   }
 
-  Widget _table() => LayoutBuilder(
-        builder: (context, constraints) => Container(
-          color: Colors.white,
-          width: double.infinity,
-          height: double.infinity,
-          child: SingleChildScrollView(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                child: DataTable(
-                  showCheckboxColumn: false,
-                  headingRowHeight: 54,
-                  dataRowMinHeight: 58,
-                  dataRowMaxHeight: 72,
-                  horizontalMargin: 0,
-                  columnSpacing: 20,
-                  dividerThickness: 0.7,
-                  headingRowColor: const WidgetStatePropertyAll(AppColors.primary),
-                  headingTextStyle: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                  ),
-                  dataTextStyle: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  border: const TableBorder(
-                    horizontalInside: BorderSide(color: Color(0xFFE9EEEA), width: 0.7),
-                    verticalInside: BorderSide(color: Color(0xFFE9EEEA), width: 0.7),
-                  ),
-                  columns: _columns.map((column) => DataColumn(label: Text(column.$1))).toList(),
-                  rows: _records.asMap().entries.map((entry) {
-                    final index = entry.key;
-                    final record = entry.value;
-                    return DataRow(
-                      color: WidgetStatePropertyAll(
-                        index.isOdd ? const Color(0xFFF1F6F4) : Colors.white,
-                      ),
-                      cells: _columns.map((column) {
-                        if (column.$2 == 'status') {
-                          final active = record['status'] == 'active';
-                          return DataCell(
-                            Center(
-                              child: Checkbox(
-                                value: active,
-                                onChanged: null,
-                                checkColor: Colors.white,
-                                side: BorderSide(
-                                  color: active ? AppColors.success : AppColors.error,
-                                  width: 1.8,
-                                ),
-                                fillColor: WidgetStatePropertyAll(
-                                  active ? AppColors.success : Colors.transparent,
-                                ),
-                              ),
-                            ),
-                          );
-                        }
-                        return DataCell(
-                          Text(
-                            _cell(column.$2, record),
-                            textDirection: TextDirection.rtl,
-                            textAlign: TextAlign.start,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        );
-                      }).toList(),
-                      onSelectChanged: (selected) {
-                        if (selected == true) Navigator.of(context).pop(record);
-                      },
-                    );
-                  }).toList(),
-                ),
+  /// يعرض الجدول بعرض أعمدته الفعلي داخل إطار دون حشو داخلي.
+  Widget _table() => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: SingleChildScrollView(
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: const Color(0xFFDCE5DF)),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: DataTable(
+              showCheckboxColumn: false,
+              headingRowHeight: 54,
+              dataRowMinHeight: 58,
+              dataRowMaxHeight: 72,
+              horizontalMargin: 8,
+              columnSpacing: 20,
+              dividerThickness: 0.7,
+              headingRowColor: const WidgetStatePropertyAll(AppColors.primary),
+              headingTextStyle: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
               ),
+              dataTextStyle: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+              border: const TableBorder(
+                horizontalInside: BorderSide(color: Color(0xFFE9EEEA), width: 0.7),
+                verticalInside: BorderSide(color: Color(0xFFE9EEEA), width: 0.7),
+              ),
+              columns: _columns.map((column) => DataColumn(label: Text(column.$1))).toList(),
+              rows: _records.asMap().entries.map((entry) {
+                final index = entry.key;
+                final record = entry.value;
+                return DataRow(
+                  color: WidgetStatePropertyAll(index.isOdd ? const Color(0xFFF1F6F4) : Colors.white),
+                  cells: _columns.map((column) {
+                    if (column.$2 == 'status') {
+                      final active = record['status'] == 'active';
+                      return DataCell(Center(
+                        child: Checkbox(
+                          value: active,
+                          onChanged: null,
+                          checkColor: Colors.white,
+                          side: BorderSide(color: active ? AppColors.success : AppColors.error, width: 1.8),
+                          fillColor: WidgetStatePropertyAll(active ? AppColors.success : Colors.transparent),
+                        ),
+                      ));
+                    }
+                    return DataCell(Text(
+                      _cell(column.$2, record),
+                      textDirection: TextDirection.rtl,
+                      textAlign: TextAlign.start,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ));
+                  }).toList(),
+                  onSelectChanged: (selected) {
+                    if (selected == true) Navigator.of(context).pop(record);
+                  },
+                );
+              }).toList(),
             ),
           ),
         ),
@@ -408,138 +435,70 @@ class _AccountTablePageState extends State<AccountTablePage> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          centerTitle: true,
+          centerTitle: false,
           backgroundColor: AppColors.pageBackground,
           surfaceTintColor: AppColors.pageBackground,
           elevation: 0,
-          title: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: .45),
-                width: 1.1,
-              ),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text(
-              'جميع سجلات ${widget.type.label}',
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
+          title: null,
           actions: [
-            Container(
-              margin: const EdgeInsetsDirectional.only(end: 6),
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: AppColors.primary.withValues(alpha: .45),
-                  width: 1.1,
-                ),
-                borderRadius: BorderRadius.circular(10),
+            TextButton.icon(
+              onPressed: _loading || _loadError != null || _sharing || _exportingExcel ? null : _exportExcel,
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFF16834A),
+                padding: const EdgeInsets.symmetric(horizontal: 7),
+                minimumSize: const Size(0, 40),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.compact,
               ),
-              child: const AppBackButton(),
+              icon: _exportingExcel
+                  ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const AppSvgIcon(name: 'file-excel', size: 21, color: Color(0xFF16834A)),
+              label: const Text('Excel', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
             ),
-            Container(
-              margin: const EdgeInsetsDirectional.only(start: 4, end: 6),
-              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: AppColors.primary.withValues(alpha: .45),
-                  width: 1.1,
-                ),
-                borderRadius: BorderRadius.circular(10),
+            TextButton.icon(
+              onPressed: _loading || _loadError != null || _sharing || _exportingExcel ? null : _sharePdf,
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFFD32F2F),
+                padding: const EdgeInsets.symmetric(horizontal: 7),
+                minimumSize: const Size(0, 40),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.compact,
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextButton.icon(
-                    onPressed: _loading ||
-                            _loadError != null ||
-                            _sharing ||
-                            _exportingExcel
-                        ? null
-                        : _exportExcel,
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 7),
-                      minimumSize: const Size(0, 38),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    icon: _exportingExcel
-                        ? const SizedBox(
-                            width: 17,
-                            height: 17,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.grid_on_rounded, size: 18),
-                    label: const Text(
-                      'Excel',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  Container(
-                    width: 1,
-                    height: 25,
-                    color: AppColors.primary.withValues(alpha: .25),
-                  ),
-                  TextButton.icon(
-                    onPressed: _loading ||
-                            _loadError != null ||
-                            _sharing ||
-                            _exportingExcel
-                        ? null
-                        : _sharePdf,
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 7),
-                      minimumSize: const Size(0, 38),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    icon: _sharing
-                        ? const SizedBox(
-                            width: 17,
-                            height: 17,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.picture_as_pdf_rounded, size: 18),
-                    label: const Text(
-                      'PDF',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ],
-              ),
+              icon: _sharing
+                  ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const AppSvgIcon(name: 'file-pdf', size: 21, color: Color(0xFFD32F2F)),
+              label: const Text('PDF', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
             ),
+            const AppBackButton(),
           ],
         ),
         body: ColoredBox(
           color: AppColors.pageBackground,
           child: SafeArea(
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : _loadError != null
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.error_outline_rounded, color: AppColors.error, size: 36),
-                            const SizedBox(height: 10),
-                            Text(_loadError!, textAlign: TextAlign.center),
-                            const SizedBox(height: 14),
-                            ElevatedButton(onPressed: _loadRecords, child: const Text('إعادة المحاولة')),
-                          ],
-                        ),
-                      ),
-                    )
-                  : _records.isEmpty
-                      ? const Center(child: Text('لا توجد سجلات'))
-                      : _table(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _loadError != null
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.error_outline_rounded, color: AppColors.error, size: 36),
+                                const SizedBox(height: 10),
+                                Text(_loadError!, textAlign: TextAlign.center),
+                                const SizedBox(height: 14),
+                                ElevatedButton(onPressed: _loadRecords, child: const Text('إعادة المحاولة')),
+                              ],
+                            ),
+                          ),
+                        )
+                      : _records.isEmpty
+                          ? const Center(child: Text('لا توجد سجلات'))
+                          : _table(),
+            ),
           ),
         ),
       );
