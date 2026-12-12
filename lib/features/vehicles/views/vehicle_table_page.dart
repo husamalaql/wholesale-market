@@ -132,7 +132,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
     const rowHeight = 25.0;
     const scale = 2.0;
     const availableWidth = pageWidth - margin * 2;
-    final columnWidth = availableWidth / 11;
+    const columnWidth = availableWidth / 11;
     const rowsPerPage = 18;
     final pageCount = (_visible.length / rowsPerPage).ceil();
     final now = DateTime.now();
@@ -178,7 +178,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
         )),
         textDirection: TextDirection.rtl,
       )..layout(maxWidth: availableWidth * .35);
-      datePainter.paint(canvas, ui.Offset(margin, 25));
+      datePainter.paint(canvas, const ui.Offset(margin, 25));
 
       canvas.drawRect(const ui.Rect.fromLTWH(margin, tableTop, availableWidth, rowHeight),
           ui.Paint()..color = const ui.Color(0xFF145C43));
@@ -221,7 +221,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
         )),
         textDirection: TextDirection.rtl,
       )..layout(maxWidth: availableWidth);
-      footer.paint(canvas, ui.Offset(margin, footerTop - 10));
+      footer.paint(canvas, const ui.Offset(margin, footerTop - 10));
 
       final picture = recorder.endRecording();
       final image = await picture.toImage((pageWidth * scale).round(), (pageHeight * scale).round());
