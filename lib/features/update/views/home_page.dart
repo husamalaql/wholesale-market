@@ -629,7 +629,7 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                     child: const Text(
-                      'إضافة كميات الأصناف',
+                      'تسجيل مركبة',
                       style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                     ),
                   ),

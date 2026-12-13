@@ -37,6 +37,8 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
 
   Map<String, List<Map<String, Object?>>> _lookups = {};
   List<Map<String, Object?>> _vehicleItems = [];
+  // يحتفظ بالسجلات مرتبة حسب رقم التسجيل لتسهيل التنقل بينها.
+  List<Map<String, Object?>> _records = [];
   String? _supplierId;
   String? _currencyId;
   String? _warehouseId;
@@ -73,6 +75,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         _repository.lookups(),
         _repository.nextCode(),
         _repository.lastSelections(),
+        _repository.all(),
       ]);
       if (!mounted) return;
       final lookups = results[0] as Map<String, List<Map<String, Object?>>>;
@@ -82,6 +85,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         _code = results[1] as int;
         _currencyId = _validSelection(lookups['currencies']!, saved['vehicle_last_currency_id'] as String?);
         _warehouseId = _validSelection(lookups['warehouses']!, saved['vehicle_last_warehouse_id'] as String?);
+        _records = results[3] as List<Map<String, Object?>>;
         _loading = false;
       });
     } catch (_) {
@@ -112,13 +116,14 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       _loading = true;
     });
     try {
-      final values = await Future.wait([_repository.nextCode(), _repository.lastSelections()]);
+      final values = await Future.wait([_repository.nextCode(), _repository.lastSelections(), _repository.all()]);
       if (!mounted) return;
       final saved = values[1] as Map<String, Object?>;
       setState(() {
         _code = values[0] as int;
         _currencyId = _validSelection(_lookups['currencies']!, saved['vehicle_last_currency_id'] as String?);
         _warehouseId = _validSelection(_lookups['warehouses']!, saved['vehicle_last_warehouse_id'] as String?);
+        _records = values[2] as List<Map<String, Object?>>;
         _loading = false;
       });
     } catch (_) {
@@ -200,7 +205,8 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   Future<void> _loadRecord(String id) async {
     setState(() => _loading = true);
     try {
-      final record = await _repository.byId(id);
+      final results = await Future.wait([_repository.byId(id), _repository.all()]);
+      final record = results[0] as Map<String, Object?>?;
       if (!mounted || record == null) return;
       setState(() {
         _recordId = record['id'] as String;
@@ -215,6 +221,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         _warehouseId = record['warehouse_id'] as String;
         _date = DateTime.tryParse(record['date'] as String? ?? '') ?? DateTime.now();
         _vehicleItems = List<Map<String, Object?>>.from(record['items'] as List);
+        _records = results[1] as List<Map<String, Object?>>;
         _loading = false;
       });
     } catch (_) {
@@ -223,6 +230,24 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         AppToast.show(context, message: 'تعذر تحميل تسجيل المركبة', type: ToastType.error);
       }
     }
+  }
+
+  int get _currentRecordIndex => _records.indexWhere((row) => row['id'] == _recordId);
+
+  bool get _canMovePrevious {
+    final index = _currentRecordIndex;
+    return _editing && index >= 0 && index < _records.length - 1;
+  }
+
+  bool get _canMoveNext => _editing && _currentRecordIndex > 0;
+
+  // ينتقل بين التسجيلات المحفوظة بحسب تسلسل رقم التسجيل.
+  Future<void> _navigateRecord({required bool forward}) async {
+    if (_busy || !_editing) return;
+    final index = _currentRecordIndex;
+    final targetIndex = index + (forward ? -1 : 1);
+    if (index < 0 || targetIndex < 0 || targetIndex >= _records.length) return;
+    await _loadRecord(_records[targetIndex]['id'] as String);
   }
 
   Future<void> _delete() async {
@@ -262,8 +287,50 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     return '';
   }
 
+  InputDecoration _compactDecoration(String label) =>
+      AppInputStyles.decoration(label: label).copyWith(
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+      );
+
+  Widget _recordCodeField() => InputDecorator(
+        decoration: _compactDecoration('رقم التسجيل'),
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: 'التسجيل السابق',
+              onPressed: _canMovePrevious && !_busy
+                  ? () => _navigateRecord(forward: false)
+                  : null,
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              icon: Transform.flip(
+                flipX: true,
+                child: const AppSvgIcon(name: 'chevron-left', size: 18),
+              ),
+            ),
+            Expanded(
+              child: Center(
+                child: Text(_code?.toString() ?? '—', style: AppInputStyles.inputText),
+              ),
+            ),
+            IconButton(
+              tooltip: 'التسجيل التالي',
+              onPressed: _canMoveNext && !_busy
+                  ? () => _navigateRecord(forward: true)
+                  : null,
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              icon: const AppSvgIcon(name: 'chevron-left', size: 18),
+            ),
+          ],
+        ),
+      );
+
   Widget _supplierAutocomplete() => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.only(bottom: 6),
     child: Autocomplete<String>(
       key: ValueKey(_supplierId),
       initialValue: TextEditingValue(text: _supplierDisplay(_supplierId)),
@@ -284,7 +351,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         return TextFormField(
           controller: controller,
           focusNode: focusNode,
-          decoration: AppInputStyles.decoration(label: 'المورد'),
+          decoration: _compactDecoration('المورد'),
           style: AppInputStyles.inputText,
           onChanged: (_) {
             if (_supplierId != null) _supplierId = null;
@@ -295,7 +362,8 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       optionsViewBuilder: (context, onSelected, options) => Align(
         alignment: Alignment.topRight,
         child: Material(
-          elevation: 5,
+          color: Colors.white,
+          elevation: 8,
           borderRadius: BorderRadius.circular(9),
           clipBehavior: Clip.antiAlias,
           child: ConstrainedBox(
@@ -305,7 +373,12 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
               shrinkWrap: true,
               children: options.map((id) => ListTile(
                 dense: true,
-                title: Text(_supplierDisplay(id), style: const TextStyle(fontWeight: FontWeight.w600)),
+                visualDensity: VisualDensity.compact,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                hoverColor: AppColors.primary.withValues(alpha: .08),
+                title: Text(_supplierDisplay(id), style: const TextStyle(
+                  color: Color(0xFF202824), fontSize: 13, fontWeight: FontWeight.w600,
+                )),
                 onTap: () => onSelected(id),
               )).toList(),
             ),
@@ -322,22 +395,31 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     required ValueChanged<String?> onChanged,
     bool currency = false,
   }) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.only(bottom: 6),
         child: DropdownButtonFormField<String>(
           initialValue: rows.any((row) => row['id'] == value) ? value : null,
-          decoration: AppInputStyles.decoration(label: label),
+          isExpanded: true,
+          icon: const SizedBox.shrink(),
+          iconSize: 0,
+          dropdownColor: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          elevation: 8,
+          menuMaxHeight: 260,
+          decoration: _compactDecoration(label),
+          style: const TextStyle(color: Color(0xFF202824), fontSize: 12, fontWeight: FontWeight.w600),
           items: rows.map((row) => DropdownMenuItem<String>(
             value: row['id'] as String,
             child: Text(
               currency ? '${row['name']} - ${row['symbol'] ?? ''}' : row['name'] as String,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
+              textDirection: TextDirection.rtl,
             ),
           )).toList(),
           selectedItemBuilder: currency
               ? (context) => rows.map((row) => Align(
                     alignment: Alignment.centerRight,
-                    child: Text((row['symbol'] ?? '').toString()),
+                    child: Text((row['symbol'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
                   )).toList()
               : null,
           onChanged: onChanged,
@@ -346,7 +428,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       );
 
   Widget _dateField() => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.only(bottom: 6),
     child: InkWell(
       borderRadius: BorderRadius.circular(8),
       onTap: () async {
@@ -359,49 +441,33 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         if (selected != null) setState(() => _date = selected);
       },
       child: InputDecorator(
-        decoration: AppInputStyles.decoration(label: 'التاريخ'),
+        decoration: _compactDecoration('التاريخ'),
         child: Align(
           alignment: Alignment.centerRight,
-          child: Text('${_date.year.toString().padLeft(4, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.day.toString().padLeft(2, '0')}',
-            style: AppInputStyles.inputText),
+          child: Text(
+            '${_date.year.toString().padLeft(4, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.day.toString().padLeft(2, '0')}',
+            style: AppInputStyles.inputText,
+          ),
         ),
       ),
     ),
   );
 
-  Widget _panel(String title, Widget child) => Container(
-        width: double.infinity,
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(color: const Color(0xFF9AA79F), width: 1.2),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.primary)),
-            const SizedBox(height: 14),
-            child,
-          ],
-        ),
-      );
-
   Widget _action(String label, String icon, Color color, VoidCallback? action) =>
       SizedBox(
-        height: 46,
+        height: 42,
         child: ElevatedButton.icon(
           onPressed: action,
-          icon: AppSvgIcon(name: icon, color: Colors.white, size: 19),
+          icon: AppSvgIcon(name: icon, color: Colors.white, size: 17),
           label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
           style: ElevatedButton.styleFrom(
             backgroundColor: color,
             foregroundColor: Colors.white,
-            disabledBackgroundColor: color.withValues(alpha: .35),
-            padding: const EdgeInsets.symmetric(horizontal: 7),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+            disabledBackgroundColor: color.withValues(alpha: .3),
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            visualDensity: VisualDensity.compact,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
           ),
         ),
       );
@@ -477,129 +543,217 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       automaticallyImplyLeading: false,
       centerTitle: true,
       title: const Text('تسجيل المركبات'),
-      leadingWidth: 76,
-      leading: Center(child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: AppColors.primary.withValues(alpha: .08),
-          border: Border.all(color: AppColors.primary.withValues(alpha: .4)),
-          borderRadius: BorderRadius.circular(9),
-        ),
-        child: Text(_code?.toString() ?? '—', style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800)),
-      )),
       actions: [
-        IconButton(onPressed: _loading || _sharingPdf ? null : _sharePdf,
-          tooltip: 'PDF', icon: _sharingPdf
+        IconButton(
+          onPressed: _loading || _sharingPdf ? null : _sharePdf,
+          tooltip: 'PDF',
+          icon: _sharingPdf
               ? const SizedBox(width: 19, height: 19, child: CircularProgressIndicator(strokeWidth: 2))
-              : const AppSvgIcon(name: 'file-pdf', color: Color(0xFFD32F2F), size: 23, useColorFilter: false)),
+              : const AppSvgIcon(name: 'file-pdf', color: Color(0xFFD32F2F), size: 23, useColorFilter: false),
+        ),
         const AppBackButton(),
       ],
     ),
     body: _loading
       ? const Center(child: CircularProgressIndicator())
       : SingleChildScrollView(
-          padding: const EdgeInsets.all(12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              SizedBox(width: (MediaQuery.sizeOf(context).width - 32) / 2 - 4,
-                child: _action(_editing ? 'تعديل' : 'حفظ', _editing ? 'pencil' : 'save', AppColors.primary, _busy ? null : _save)),
-              SizedBox(width: (MediaQuery.sizeOf(context).width - 32) / 2 - 4,
-                child: _action('السجل', 'table', const Color(0xFF287C83), _busy ? null : _openHistory)),
-              if (_editing) ...[
-                SizedBox(width: (MediaQuery.sizeOf(context).width - 32) / 2 - 4,
-                  child: _action('حذف', 'trash', AppColors.error, _busy ? null : _delete)),
-                SizedBox(width: (MediaQuery.sizeOf(context).width - 32) / 2 - 4,
-                  child: _action('تسجيل جديد', 'plus', const Color(0xFF9A6A20), _busy ? null : _newRecord)),
-              ],
-            ]),
-            const SizedBox(height: 14),
-            Form(key: _formKey, child: _panel('بيانات المركبة', Column(children: [
-              _supplierAutocomplete(),
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: _field(_vehicleNumber, 'رقم المركبة', required: true)),
-                const SizedBox(width: 7),
-                Expanded(child: _field(_driverName, 'اسم السائق', required: true)),
-                const SizedBox(width: 7),
-                Expanded(child: _field(_reference, 'المرجع')),
-              ]),
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: _dateField()),
-                const SizedBox(width: 7),
-                Expanded(child: _dropdown(label: 'العملة', value: _currencyId, rows: _lookups['currencies'] ?? [], currency: true, onChanged: (v) => setState(() => _currencyId = v))),
-                const SizedBox(width: 7),
-                Expanded(child: _dropdown(label: 'المخزن', value: _warehouseId, rows: _lookups['warehouses'] ?? [], onChanged: (v) => setState(() => _warehouseId = v))),
-              ]),
-              _field(_statement, 'البيان'),
-            ]))),
-            _panel('إضافة الأصناف', Column(children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(flex: 4, child: _dropdown(label: 'الصنف', value: _itemId, rows: _lookups['items'] ?? [], onChanged: (v) => setState(() => _itemId = v))),
-                const SizedBox(width: 7),
-                Expanded(flex: 2, child: _field(_quantity, 'الكمية', keyboardType: TextInputType.number)),
-                const SizedBox(width: 7),
-                Expanded(flex: 3, child: _field(_sellingPrice, 'سعر البيع', keyboardType: const TextInputType.numberWithOptions(decimal: true))),
-                const SizedBox(width: 7),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: SizedBox(
-                    width: 48,
-                    height: 56,
-                    child: ElevatedButton(
-                      onPressed: _addItem,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF176B59),
-                        foregroundColor: Colors.white,
-                        padding: EdgeInsets.zero,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          padding: const EdgeInsets.fromLTRB(9, 8, 9, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: _action(_editing ? 'تعديل' : 'حفظ', _editing ? 'pencil' : 'save', AppColors.primary, _busy ? null : _save)),
+                  const SizedBox(width: 5),
+                  Expanded(child: _action('السجل', 'table', const Color(0xFF287C83), _busy ? null : _openHistory)),
+                  const SizedBox(width: 5),
+                  Expanded(child: _action('حذف', 'trash', AppColors.error, _busy || !_editing ? null : _delete)),
+                  const SizedBox(width: 5),
+                  Expanded(child: _action('جديد', 'plus', const Color(0xFF9A6A20), _busy ? null : _newRecord)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 5, child: _recordCodeField()),
+                        const SizedBox(width: 7),
+                        Expanded(flex: 5, child: _dateField()),
+                      ],
+                    ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 4, child: _supplierAutocomplete()),
+                        const SizedBox(width: 7),
+                        Expanded(flex: 1, child: _dropdown(
+                          label: 'العملة', value: _currencyId,
+                          rows: _lookups['currencies'] ?? [], currency: true,
+                          onChanged: (v) => setState(() => _currencyId = v),
+                        )),
+                      ],
+                    ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: _field(_vehicleNumber, 'رقم المركبة', required: true)),
+                        const SizedBox(width: 7),
+                        Expanded(child: _field(_driverName, 'اسم السائق', required: true)),
+                        const SizedBox(width: 7),
+                        Expanded(child: _field(_reference, 'المرجع')),
+                      ],
+                    ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 3, child: _field(_statement, 'البيان')),
+                        const SizedBox(width: 7),
+                        Expanded(flex: 1, child: _dropdown(
+                          label: 'المخزن', value: _warehouseId,
+                          rows: _lookups['warehouses'] ?? [],
+                          onChanged: (v) => setState(() => _warehouseId = v),
+                        )),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 2),
+              const Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: 5),
+                  child: Text('إضافة الأصناف', style: TextStyle(
+                    color: AppColors.primary, fontSize: 14, fontWeight: FontWeight.w800,
+                  )),
+                ),
+              ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 4, child: _dropdown(
+                    label: 'الصنف', value: _itemId, rows: _lookups['items'] ?? [],
+                    onChanged: (v) => setState(() => _itemId = v),
+                  )),
+                  const SizedBox(width: 6),
+                  Expanded(flex: 2, child: _field(_quantity, 'الكمية', keyboardType: TextInputType.number)),
+                  const SizedBox(width: 6),
+                  Expanded(flex: 3, child: _field(_sellingPrice, 'سعر البيع', keyboardType: const TextInputType.numberWithOptions(decimal: true))),
+                  const SizedBox(width: 6),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: SizedBox(
+                      width: 43,
+                      height: 48,
+                      child: ElevatedButton(
+                        onPressed: _busy ? null : _addItem,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF176B59),
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor: const Color(0xFF176B59).withValues(alpha: .35),
+                          padding: EdgeInsets.zero,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        child: const AppSvgIcon(name: 'plus', color: Colors.white, size: 21),
                       ),
-                      child: const AppSvgIcon(name: 'plus', color: Colors.white, size: 22),
                     ),
                   ),
+                ],
+              ),
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border.all(color: const Color(0xFF87968E), width: 1.2),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-              ]),
-              const SizedBox(height: 12),
-              if (_vehicleItems.isEmpty)
-                const Padding(padding: EdgeInsets.all(12), child: Text('لم تتم إضافة أصناف', textAlign: TextAlign.center))
-              else
-                Container(
-                  decoration: BoxDecoration(border: Border.all(color: const Color(0xFF87968E), width: 1.2), borderRadius: BorderRadius.circular(8)),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(children: [
-                    Container(height: 38, decoration: const BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.vertical(top: Radius.circular(11))),
-                      child: const Row(children: [
-                        Expanded(child: Center(child: Text('الصنف', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)))),
-                        SizedBox(width: 66, child: Center(child: Text('الكمية', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)))),
-                        SizedBox(width: 90, child: Center(child: Text('سعر البيع', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)))),
-                        SizedBox(width: 38),
-                      ])),
-                    for (var i = 0; i < _vehicleItems.length; i++)
-                      Container(height: 42, color: i.isEven ? Colors.white : const Color(0xFFF1F6F4),
-                        child: Row(children: [
-                          Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(_vehicleItems[i]['item_name'].toString(), maxLines: 1, overflow: TextOverflow.ellipsis))),
-                          SizedBox(width: 66, child: Center(child: Text(_vehicleItems[i]['quantity'].toString()))),
-                          SizedBox(width: 90, child: Center(child: Text(_vehicleItems[i]['selling_price'].toString()))),
-                          SizedBox(width: 38, child: IconButton(
-                            padding: EdgeInsets.zero,
-                            onPressed: () => setState(() => _vehicleItems.removeAt(i)),
-                            icon: const Icon(Icons.close_rounded, color: AppColors.error, size: 19),
-                          )),
-                        ]),
+                clipBehavior: Clip.antiAlias,
+                child: Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        height: 38,
+                        child: ColoredBox(
+                          color: AppColors.primary,
+                          child: Row(
+                            children: [
+                              Expanded(child: Center(child: Text('الصنف', style: _itemTableHeaderStyle))),
+                              const SizedBox(width: 66, child: Center(child: Text('الكمية', style: _itemTableHeaderStyle))),
+                              const SizedBox(width: 90, child: Center(child: Text('سعر البيع', style: _itemTableHeaderStyle))),
+                              const SizedBox(width: 38, child: Center(child: Text('حذف', style: _itemTableHeaderStyle))),
+                            ],
+                          ),
+                        ),
                       ),
-                  ]),
+                      if (_vehicleItems.isEmpty)
+                        const SizedBox(
+                          height: 42,
+                          child: Center(child: Text('لم تتم إضافة أصناف', style: _itemTableTextStyle)),
+                        )
+                      else
+                        for (var i = 0; i < _vehicleItems.length; i++)
+                          Container(
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: i.isEven ? Colors.white : const Color(0xFFF1F6F4),
+                              border: Border(bottom: BorderSide(
+                                color: const Color(0xFFDCE5DF),
+                                width: i == _vehicleItems.length - 1 ? 0 : .6,
+                              )),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                                  child: Text(_vehicleItems[i]['item_name'].toString(),
+                                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center, style: _itemTableTextStyle),
+                                )),
+                                SizedBox(width: 66, child: Center(child: Text(_vehicleItems[i]['quantity'].toString(), style: _itemTableTextStyle))),
+                                SizedBox(width: 90, child: Center(child: Text(_vehicleItems[i]['selling_price'].toString(), style: _itemTableTextStyle))),
+                                SizedBox(
+                                  width: 38,
+                                  child: IconButton(
+                                    tooltip: 'حذف الصنف',
+                                    padding: EdgeInsets.zero,
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: _busy ? null : () => setState(() => _vehicleItems.removeAt(i)),
+                                    icon: const AppSvgIcon(name: 'trash', color: AppColors.error, size: 17),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                    ],
+                  ),
                 ),
-            ])),
-          ]),
+              ),
+            ],
+          ),
         ),
+  );
+
+  static const TextStyle _itemTableHeaderStyle = TextStyle(
+    color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700,
+  );
+
+  static const TextStyle _itemTableTextStyle = TextStyle(
+    color: Color(0xFF202824), fontSize: 12, fontWeight: FontWeight.w500,
   );
 
   Widget _field(TextEditingController controller, String label,
           {TextInputType? keyboardType, bool required = false}) =>
       Padding(
-        padding: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.only(bottom: 6),
         child: TextFormField(
           controller: controller,
           keyboardType: keyboardType,
-          decoration: AppInputStyles.decoration(label: label),
+          decoration: _compactDecoration(label),
           style: AppInputStyles.inputText,
           validator: required
               ? (value) => value == null || value.trim().isEmpty ? 'هذا الحقل مطلوب' : null
