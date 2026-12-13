@@ -61,76 +61,65 @@ class AccountsPage extends StatelessWidget {
         ),
         body: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  border: Border.all(
-                    color: AppColors.primary,
-                    width: 1,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  children: [
-                    for (var index = 0; index < AccountType.all.length; index++) ...[
-                      Builder(
-                        builder: (context) {
-                          final type = AccountType.all[index];
-                          return Material(
-                            color: AppColors.primary,
-                            child: InkWell(
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => AccountEntryPage(type: type),
-                                ),
-                              ),
-                              child: SizedBox(
-                                height: 62,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                                  child: Row(
-                                    children: [
-                                      AppSvgIcon(
-                                        name: _icons[type.table] ?? 'package',
-                                        size: 25,
-                                        color: Colors.white,
-                                      ),
-                                      const SizedBox(width: 14),
-                                      Expanded(
-                                        child: Text(
-                                          _names[type.table] ?? type.label,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 17,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ),
-                                      const AppSvgIcon(
-                                        name: 'chevron-left',
-                                        size: 24,
-                                        color: Colors.white,
-                                      ),
-                                    ],
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Column(
+              children: [
+                for (var index = 0; index < AccountType.all.length; index++) ...[
+                  Builder(
+                    builder: (context) {
+                      final type = AccountType.all[index];
+                      return Material(
+                        color: const Color(0xFFF0F2F0),
+                        child: InkWell(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => AccountEntryPage(type: type),
+                            ),
+                          ),
+                          child: SizedBox(
+                            height: 62,
+                            width: double.infinity,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 18),
+                              child: Row(
+                                children: [
+                                  AppSvgIcon(
+                                    name: _icons[type.table] ?? 'package',
+                                    size: 25,
+                                    color: AppColors.primary,
                                   ),
-                                ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Text(
+                                      _names[type.table] ?? type.label,
+                                      style: const TextStyle(
+                                        color: AppColors.textPrimary,
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  const AppSvgIcon(
+                                    name: 'chevron-left',
+                                    size: 24,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ],
                               ),
                             ),
-                          );
-                        },
-                      ),
-                      if (index < AccountType.all.length - 1)
-                        Container(
-                          height: 1,
-                          color: Colors.white.withValues(alpha: .55),
+                          ),
                         ),
-                    ],
-                  ],
-                ),
-              ),
+                      );
+                    },
+                  ),
+                  if (index < AccountType.all.length - 1)
+                    const Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: Color(0xFFDDE2DE),
+                    ),
+                ],
+              ],
             ),
           ),
         ),
