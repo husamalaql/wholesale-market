@@ -30,8 +30,8 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
   final _filter = TextEditingController();
   List<Map<String, Object?>> _all = [];
   List<Map<String, Object?>> _visible = [];
-  DateTime? _from;
-  DateTime? _to;
+  DateTime _from = DateTime(DateTime.now().year, DateTime.now().month);
+  DateTime _to = DateTime.now();
   bool _loading = true;
   bool _exporting = false;
 
@@ -295,14 +295,27 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
               Row(children: [
                 Expanded(child: OutlinedButton(
                   onPressed: () async { final d = await _pickDate(_from); if (d != null) { setState(() => _from = d); _applyFilters(); } },
-                  child: Text(_from == null ? 'من تاريخ' : _dateText(_from!.toIso8601String())),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF202824),
+                    backgroundColor: const Color(0xFFF1F4F2),
+                    side: const BorderSide(color: Color(0xFF87968E), width: 1.3),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  child: Text(_dateText(_from.toIso8601String())),
                 )),
                 const SizedBox(width: 8),
                 Expanded(child: OutlinedButton(
                   onPressed: () async { final d = await _pickDate(_to); if (d != null) { setState(() => _to = d); _applyFilters(); } },
-                  child: Text(_to == null ? 'إلى تاريخ' : _dateText(_to!.toIso8601String())),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF202824),
+                    backgroundColor: const Color(0xFFF1F4F2),
+                    side: const BorderSide(color: Color(0xFF87968E), width: 1.3),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  child: Text(_dateText(_to.toIso8601String())),
                 )),
-                IconButton(onPressed: () { setState(() { _from = null; _to = null; _filter.clear(); }); _applyFilters(); }, icon: const Icon(Icons.clear_all_rounded)),
               ]),
             ]),
           ),

@@ -12,31 +12,31 @@ class AppInputStyles {
     String? hint,
     bool error = false,
   }) {
-    final borderColor = error ? AppColors.error : AppColors.primary;
+    final borderColor = error ? AppColors.error : const Color(0xFF718178);
     final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(color: borderColor, width: error ? 1.8 : 1.2),
+      borderRadius: BorderRadius.circular(8),
+      borderSide: BorderSide(color: borderColor, width: error ? 1.9 : 1.45),
     );
     return InputDecoration(
       labelText: label,
       hintText: hint,
       floatingLabelBehavior: FloatingLabelBehavior.auto,
       filled: true,
-      fillColor: borderColor.withValues(alpha: 0.035),
+      fillColor: const Color(0xFFF1F4F2),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
       labelStyle: TextStyle(
-        color: borderColor,
+        color: const Color(0xFF8A9690),
         fontSize: AppTextSizes.input,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w400,
       ),
       hintStyle: const TextStyle(
         color: Color(0xFFB8C2BC),
         fontSize: AppTextSizes.input,
-        letterSpacing: 1.2,
+        letterSpacing: 0,
       ),
       enabledBorder: border,
       focusedBorder: border.copyWith(
-        borderSide: BorderSide(color: borderColor, width: 1.8),
+        borderSide: BorderSide(color: AppColors.primary, width: 2.1),
       ),
       errorBorder: border.copyWith(
         borderSide: const BorderSide(color: AppColors.error, width: 1.8),
@@ -48,8 +48,8 @@ class AppInputStyles {
   }
 
   static const TextStyle inputText = TextStyle(
-    color: AppColors.textPrimary,
+    color: const Color(0xFF111111),
     fontSize: AppTextSizes.input,
-    fontWeight: FontWeight.w500,
+    fontWeight: FontWeight.w700,
   );
 }

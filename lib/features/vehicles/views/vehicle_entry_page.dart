@@ -27,6 +27,8 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   final _repository = VehiclesRepository();
   final _formKey = GlobalKey<FormState>();
   final _vehicleNumber = TextEditingController();
+  // يحتفظ بنص المورد المعروض أثناء البحث والاختيار.
+  final _supplierSearch = TextEditingController();
   final _driverName = TextEditingController();
   final _reference = TextEditingController();
   final _statement = TextEditingController();
@@ -57,7 +59,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   @override
   void dispose() {
     for (final controller in [
-      _vehicleNumber, _driverName, _reference, _statement,
+      _vehicleNumber, _supplierSearch, _driverName, _reference, _statement,
       _quantity, _sellingPrice,
     ]) {
       controller.dispose();
@@ -204,6 +206,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         _recordId = record['id'] as String;
         _code = record['code'] as int;
         _supplierId = record['supplier_id'] as String;
+        _supplierSearch.text = _supplierDisplay(_supplierId);
         _vehicleNumber.text = record['vehicle_number'] as String? ?? '';
         _driverName.text = record['driver_name'] as String? ?? '';
         _reference.text = record['reference'] as String? ?? '';
@@ -247,11 +250,77 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     }
   }
 
+  // يعرض اسم المورد وهاتفه ويبحث في الحقلين معاً قبل اعتماد معرّف المورد.
+  String _supplierDisplay(String? id) {
+    final rows = _lookups['suppliers'] ?? const <Map<String, Object?>>[];
+    for (final row in rows) {
+      if (row['id'] == id) {
+        final phone = (row['phone'] ?? '').toString().trim();
+        return phone.isEmpty ? row['name'].toString() : '${row['name']} - $phone';
+      }
+    }
+    return '';
+  }
+
+  Widget _supplierAutocomplete() => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Autocomplete<String>(
+      key: ValueKey(_supplierId),
+      initialValue: TextEditingValue(text: _supplierDisplay(_supplierId)),
+      displayStringForOption: _supplierDisplay,
+      optionsBuilder: (value) {
+        final query = value.text.trim().toLowerCase();
+        if (query.isEmpty) return const Iterable<String>.empty();
+        return (_lookups['suppliers'] ?? const <Map<String, Object?>>[])
+            .where((row) {
+              final name = (row['name'] ?? '').toString().toLowerCase();
+              final phone = (row['phone'] ?? '').toString().toLowerCase();
+              return name.contains(query) || phone.contains(query);
+            })
+            .map((row) => row['id'] as String);
+      },
+      onSelected: (id) => setState(() => _supplierId = id),
+      fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
+        return TextFormField(
+          controller: controller,
+          focusNode: focusNode,
+          decoration: AppInputStyles.decoration(label: 'المورد'),
+          style: AppInputStyles.inputText,
+          onChanged: (_) {
+            if (_supplierId != null) _supplierId = null;
+          },
+          validator: (_) => _supplierId == null ? 'اختر المورد' : null,
+        );
+      },
+      optionsViewBuilder: (context, onSelected, options) => Align(
+        alignment: Alignment.topRight,
+        child: Material(
+          elevation: 5,
+          borderRadius: BorderRadius.circular(9),
+          clipBehavior: Clip.antiAlias,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 220),
+            child: ListView(
+              padding: EdgeInsets.zero,
+              shrinkWrap: true,
+              children: options.map((id) => ListTile(
+                dense: true,
+                title: Text(_supplierDisplay(id), style: const TextStyle(fontWeight: FontWeight.w600)),
+                onTap: () => onSelected(id),
+              )).toList(),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
   Widget _dropdown({
     required String label,
     required String? value,
     required List<Map<String, Object?>> rows,
     required ValueChanged<String?> onChanged,
+    bool currency = false,
   }) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: DropdownButtonFormField<String>(
@@ -259,12 +328,46 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           decoration: AppInputStyles.decoration(label: label),
           items: rows.map((row) => DropdownMenuItem<String>(
             value: row['id'] as String,
-            child: Text(row['name'] as String, maxLines: 1, overflow: TextOverflow.ellipsis),
+            child: Text(
+              currency ? '${row['name']} - ${row['symbol'] ?? ''}' : row['name'] as String,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           )).toList(),
+          selectedItemBuilder: currency
+              ? (context) => rows.map((row) => Align(
+                    alignment: Alignment.centerRight,
+                    child: Text((row['symbol'] ?? '').toString()),
+                  )).toList()
+              : null,
           onChanged: onChanged,
           validator: (selected) => selected == null ? 'اختر $label' : null,
         ),
       );
+
+  Widget _dateField() => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () async {
+        final selected = await showDatePicker(
+          context: context,
+          initialDate: _date,
+          firstDate: DateTime(2000),
+          lastDate: DateTime(2100),
+        );
+        if (selected != null) setState(() => _date = selected);
+      },
+      child: InputDecorator(
+        decoration: AppInputStyles.decoration(label: 'التاريخ'),
+        child: Align(
+          alignment: Alignment.centerRight,
+          child: Text('${_date.year.toString().padLeft(4, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.day.toString().padLeft(2, '0')}',
+            style: AppInputStyles.inputText),
+        ),
+      ),
+    ),
+  );
 
   Widget _panel(String title, Widget child) => Container(
         width: double.infinity,
@@ -273,7 +376,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(15),
-          border: Border.all(color: const Color(0xFFDCE5DF)),
+          border: Border.all(color: const Color(0xFF9AA79F), width: 1.2),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -411,51 +514,45 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
             ]),
             const SizedBox(height: 14),
             Form(key: _formKey, child: _panel('بيانات المركبة', Column(children: [
-              _dropdown(label: 'المورد', value: _supplierId, rows: _lookups['suppliers'] ?? [], onChanged: (v) => setState(() => _supplierId = v)),
-              Row(children: [
-                Expanded(child: _field(_vehicleNumber, 'رقم المركبة', required: true)),
-                const SizedBox(width: 8),
-                Expanded(child: _field(_driverName, 'اسم السائق', required: true)),
-              ]),
+              _supplierAutocomplete(),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: InputDecorator(
-                    decoration: AppInputStyles.decoration(label: 'التاريخ'),
-                    child: Align(alignment: Alignment.centerRight, child: Text('${_date.year.toString().padLeft(4, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.day.toString().padLeft(2, '0')}')),
-                  ),
-                )),
-                const SizedBox(width: 8),
+                Expanded(child: _field(_vehicleNumber, 'رقم المركبة', required: true)),
+                const SizedBox(width: 7),
+                Expanded(child: _field(_driverName, 'اسم السائق', required: true)),
+                const SizedBox(width: 7),
                 Expanded(child: _field(_reference, 'المرجع')),
               ]),
-              _field(_statement, 'البيان'),
-              Row(children: [
-                Expanded(child: _dropdown(label: 'العملة', value: _currencyId, rows: _lookups['currencies'] ?? [], onChanged: (v) => setState(() => _currencyId = v))),
-                const SizedBox(width: 8),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: _dateField()),
+                const SizedBox(width: 7),
+                Expanded(child: _dropdown(label: 'العملة', value: _currencyId, rows: _lookups['currencies'] ?? [], currency: true, onChanged: (v) => setState(() => _currencyId = v))),
+                const SizedBox(width: 7),
                 Expanded(child: _dropdown(label: 'المخزن', value: _warehouseId, rows: _lookups['warehouses'] ?? [], onChanged: (v) => setState(() => _warehouseId = v))),
               ]),
+              _field(_statement, 'البيان'),
             ]))),
             _panel('إضافة الأصناف', Column(children: [
-              _dropdown(label: 'الصنف', value: _itemId, rows: _lookups['items'] ?? [], onChanged: (v) => setState(() => _itemId = v)),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(flex: 4, child: _dropdown(label: 'الصنف', value: _itemId, rows: _lookups['items'] ?? [], onChanged: (v) => setState(() => _itemId = v))),
+                const SizedBox(width: 7),
                 Expanded(flex: 2, child: _field(_quantity, 'الكمية', keyboardType: TextInputType.number)),
-                const SizedBox(width: 8),
-                Expanded(flex: 4, child: _field(_sellingPrice, 'سعر البيع', keyboardType: const TextInputType.numberWithOptions(decimal: true))),
-                const SizedBox(width: 8),
+                const SizedBox(width: 7),
+                Expanded(flex: 3, child: _field(_sellingPrice, 'سعر البيع', keyboardType: const TextInputType.numberWithOptions(decimal: true))),
+                const SizedBox(width: 7),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: SizedBox(
-                    width: 76,
+                    width: 48,
                     height: 56,
                     child: ElevatedButton(
                       onPressed: _addItem,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF287C83),
+                        backgroundColor: const Color(0xFF176B59),
                         foregroundColor: Colors.white,
                         padding: EdgeInsets.zero,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
-                      child: const Icon(Icons.add_rounded, size: 25),
+                      child: const AppSvgIcon(name: 'plus', color: Colors.white, size: 22),
                     ),
                   ),
                 ),
@@ -465,7 +562,8 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                 const Padding(padding: EdgeInsets.all(12), child: Text('لم تتم إضافة أصناف', textAlign: TextAlign.center))
               else
                 Container(
-                  decoration: BoxDecoration(border: Border.all(color: const Color(0xFFDCE5DF)), borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(border: Border.all(color: const Color(0xFF87968E), width: 1.2), borderRadius: BorderRadius.circular(8)),
+                  clipBehavior: Clip.antiAlias,
                   child: Column(children: [
                     Container(height: 38, decoration: const BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.vertical(top: Radius.circular(11))),
                       child: const Row(children: [
@@ -502,6 +600,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           controller: controller,
           keyboardType: keyboardType,
           decoration: AppInputStyles.decoration(label: label),
+          style: AppInputStyles.inputText,
           validator: required
               ? (value) => value == null || value.trim().isEmpty ? 'هذا الحقل مطلوب' : null
               : null,
