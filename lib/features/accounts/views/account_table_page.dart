@@ -11,6 +11,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/theme/app_button_styles.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_toast_styles.dart';
 import '../../../shared/widgets/app_back_button.dart';
@@ -411,13 +412,13 @@ class _AccountTablePageState extends State<AccountTablePage> {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
         child: Container(
           width: tableWidth,
           decoration: BoxDecoration(
             color: Colors.white,
             border: Border.all(color: const Color(0xFFDCE5DF)),
-            borderRadius: BorderRadius.circular(13),
+            borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -569,7 +570,11 @@ class _AccountTablePageState extends State<AccountTablePage> {
                                 const SizedBox(height: 10),
                                 Text(_loadError!, textAlign: TextAlign.center),
                                 const SizedBox(height: 14),
-                                ElevatedButton(onPressed: _loadRecords, child: const Text('إعادة المحاولة')),
+                                ElevatedButton(
+                                  onPressed: _loadRecords,
+                                  style: AppButtonStyles.primary(AppColors.primary),
+                                  child: const Text('إعادة المحاولة'),
+                                ),
                               ],
                             ),
                           ),

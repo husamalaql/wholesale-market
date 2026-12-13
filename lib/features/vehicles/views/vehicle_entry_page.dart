@@ -5,6 +5,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import '../../../core/theme/app_button_styles.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
@@ -295,39 +296,37 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
 
   Widget _recordCodeField() => InputDecorator(
         decoration: _compactDecoration('رقم التسجيل'),
-        child: Row(
-          children: [
-            IconButton(
-              tooltip: 'التسجيل السابق',
-              onPressed: _canMovePrevious && !_busy
-                  ? () => _navigateRecord(forward: false)
-                  : null,
-              visualDensity: VisualDensity.compact,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-              icon: Transform.flip(
-                flipX: true,
-                child: const AppSvgIcon(name: 'chevron-left', size: 18),
-              ),
-            ),
-            Expanded(
-              child: Center(
-                child: Text(_code?.toString() ?? '—', style: AppInputStyles.inputText),
-              ),
-            ),
-            IconButton(
-              tooltip: 'التسجيل التالي',
-              onPressed: _canMoveNext && !_busy
-                  ? () => _navigateRecord(forward: true)
-                  : null,
-              visualDensity: VisualDensity.compact,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-              icon: const AppSvgIcon(name: 'chevron-left', size: 18),
-            ),
-          ],
+        child: Center(
+          child: Text(_code?.toString() ?? '—', style: AppInputStyles.inputText),
         ),
       );
+
+  /// يعرض زري التنقل خارج مربع رقم التسجيل وبأيقونة زاوية معكوسة.
+  Widget _recordNavigationButton({required bool forward}) {
+    final enabled = forward ? _canMoveNext : _canMovePrevious;
+    return SizedBox(
+      width: 42,
+      height: AppButtonStyles.controlHeight,
+      child: Tooltip(
+        message: forward ? 'التسجيل التالي' : 'التسجيل السابق',
+        child: OutlinedButton(
+          onPressed: enabled && !_busy
+              ? () => _navigateRecord(forward: forward)
+              : null,
+          style: AppButtonStyles.outlined(
+            foregroundColor: AppColors.primary,
+            backgroundColor: const Color(0xFFF1F4F2),
+          ).copyWith(
+            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+          ),
+          child: Transform.flip(
+            flipX: !forward,
+            child: const AppSvgIcon(name: 'angle', size: 19, color: AppColors.primary),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _supplierAutocomplete() => Padding(
     padding: const EdgeInsets.only(bottom: 6),
@@ -364,7 +363,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         child: Material(
           color: Colors.white,
           elevation: 8,
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
           clipBehavior: Clip.antiAlias,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: 220),
@@ -402,7 +401,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           icon: const SizedBox.shrink(),
           iconSize: 0,
           dropdownColor: Colors.white,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
           elevation: 8,
           menuMaxHeight: 260,
           decoration: _compactDecoration(label),
@@ -430,7 +429,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   Widget _dateField() => Padding(
     padding: const EdgeInsets.only(bottom: 6),
     child: InkWell(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
       onTap: () async {
         final selected = await showDatePicker(
           context: context,
@@ -455,20 +454,17 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
 
   Widget _action(String label, String icon, Color color, VoidCallback? action) =>
       SizedBox(
-        height: 42,
+        height: AppButtonStyles.controlHeight,
         child: ElevatedButton.icon(
           onPressed: action,
-          icon: AppSvgIcon(name: icon, color: Colors.white, size: 17),
-          label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: color,
-            foregroundColor: Colors.white,
-            disabledBackgroundColor: color.withValues(alpha: .3),
-            padding: const EdgeInsets.symmetric(horizontal: 3),
-            visualDensity: VisualDensity.compact,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+          icon: AppSvgIcon(name: icon, color: Colors.white, size: 18),
+          label: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
           ),
+          style: AppButtonStyles.primary(color),
         ),
       );
 
@@ -581,9 +577,13 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(flex: 5, child: _recordCodeField()),
-                        const SizedBox(width: 7),
-                        Expanded(flex: 5, child: _dateField()),
+                        Expanded(flex: 4, child: _recordCodeField()),
+                        const SizedBox(width: 5),
+                        _recordNavigationButton(forward: false),
+                        const SizedBox(width: 5),
+                        _recordNavigationButton(forward: true),
+                        const SizedBox(width: 5),
+                        Expanded(flex: 4, child: _dateField()),
                       ],
                     ),
                     Row(
@@ -649,15 +649,11 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                     padding: const EdgeInsets.only(bottom: 6),
                     child: SizedBox(
                       width: 43,
-                      height: 48,
+                      height: AppButtonStyles.controlHeight,
                       child: ElevatedButton(
                         onPressed: _busy ? null : _addItem,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF176B59),
-                          foregroundColor: Colors.white,
-                          disabledBackgroundColor: const Color(0xFF176B59).withValues(alpha: .35),
-                          padding: EdgeInsets.zero,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        style: AppButtonStyles.primary(const Color(0xFF176B59)).copyWith(
+                          padding: const WidgetStatePropertyAll(EdgeInsets.zero),
                         ),
                         child: const AppSvgIcon(name: 'plus', color: Colors.white, size: 21),
                       ),
@@ -669,23 +665,23 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   border: Border.all(color: const Color(0xFF87968E), width: 1.2),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: Directionality(
                   textDirection: TextDirection.rtl,
                   child: Column(
                     children: [
-                      SizedBox(
+                      const SizedBox(
                         height: 38,
                         child: ColoredBox(
                           color: AppColors.primary,
                           child: Row(
-                            children: const [
+                            children: [
                               Expanded(child: Center(child: Text('الصنف', style: _itemTableHeaderStyle))),
-                              const SizedBox(width: 66, child: Center(child: Text('الكمية', style: _itemTableHeaderStyle))),
-                              const SizedBox(width: 90, child: Center(child: Text('سعر البيع', style: _itemTableHeaderStyle))),
-                              const SizedBox(width: 38, child: Center(child: Text('حذف', style: _itemTableHeaderStyle))),
+                              SizedBox(width: 66, child: Center(child: Text('الكمية', style: _itemTableHeaderStyle))),
+                              SizedBox(width: 90, child: Center(child: Text('سعر البيع', style: _itemTableHeaderStyle))),
+                              SizedBox(width: 38, child: Center(child: Text('حذف', style: _itemTableHeaderStyle))),
                             ],
                           ),
                         ),

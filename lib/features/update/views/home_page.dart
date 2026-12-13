@@ -502,6 +502,10 @@ class _HomePageState extends State<HomePage> {
                         onPressed: _loginPending || _auth.biometricBusy
                             ? null
                             : _loginWithBiometrics,
+                        style: AppButtonStyles.outlined(
+                          foregroundColor: AppColors.primary,
+                          backgroundColor: Colors.white,
+                        ),
                         icon: const AppSvgIcon(name: 'fingerprint', color: AppColors.primary),
                         label: const Text('الدخول بالبصمة'),
                       ),
@@ -591,7 +595,7 @@ class _HomePageState extends State<HomePage> {
                   width: double.infinity,
                   height: 66,
                   child: ElevatedButton(
-                    style: AppButtonStyles.primary(AppColors.primary).copyWith(
+                    style: AppButtonStyles.homePrimary(AppColors.primary).copyWith(
                       elevation: const WidgetStatePropertyAll(2),
                       shape: WidgetStatePropertyAll(
                         RoundedRectangleBorder(
@@ -617,7 +621,7 @@ class _HomePageState extends State<HomePage> {
                   width: double.infinity,
                   height: 66,
                   child: ElevatedButton(
-                    style: AppButtonStyles.primary(const Color(0xFF286A91)).copyWith(
+                    style: AppButtonStyles.homePrimary(const Color(0xFF286A91)).copyWith(
                       elevation: const WidgetStatePropertyAll(2),
                       shape: WidgetStatePropertyAll(
                         RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),

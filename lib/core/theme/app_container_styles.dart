@@ -6,9 +6,11 @@ import 'app_colors.dart';
 class AppContainerStyles {
   AppContainerStyles._();
 
+  static const double controlRadius = 12;
+
   static BoxDecoration get authCard => BoxDecoration(
         color: AppColors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(controlRadius),
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.32)),
         boxShadow: const [
           BoxShadow(

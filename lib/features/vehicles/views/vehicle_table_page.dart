@@ -10,6 +10,7 @@ import 'package:printing/printing.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../../core/theme/app_button_styles.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
 import '../../../shared/widgets/app_back_button.dart';
@@ -287,7 +288,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
         child: Column(children: [
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFDCE5DF))),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppInputStyles.borderRadius), border: Border.all(color: const Color(0xFFDCE5DF))),
             child: Column(children: [
               TextField(
                 controller: _filter,
@@ -297,25 +298,13 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
               Row(children: [
                 Expanded(child: OutlinedButton(
                   onPressed: () async { final d = await _pickDate(_from); if (d != null) { setState(() => _from = d); _applyFilters(); } },
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF202824),
-                    backgroundColor: const Color(0xFFF1F4F2),
-                    side: const BorderSide(color: Color(0xFF87968E), width: 1.3),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  ),
+                  style: AppButtonStyles.outlined(),
                   child: Text(_dateText(_from.toIso8601String())),
                 )),
                 const SizedBox(width: 8),
                 Expanded(child: OutlinedButton(
                   onPressed: () async { final d = await _pickDate(_to); if (d != null) { setState(() => _to = d); _applyFilters(); } },
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF202824),
-                    backgroundColor: const Color(0xFFF1F4F2),
-                    side: const BorderSide(color: Color(0xFF87968E), width: 1.3),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  ),
+                  style: AppButtonStyles.outlined(),
                   child: Text(_dateText(_to.toIso8601String())),
                 )),
               ]),
@@ -330,7 +319,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Container(
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13), border: Border.all(color: const Color(0xFFDCE5DF))),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppInputStyles.borderRadius), border: Border.all(color: const Color(0xFFDCE5DF))),
                       child: DataTable(
                         showCheckboxColumn: false,
                         headingRowHeight: 42,

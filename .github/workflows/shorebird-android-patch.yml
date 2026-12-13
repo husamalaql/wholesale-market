@@ -11,6 +11,9 @@ on:
       - lib/features/auth/data/auth_database.dart
       - lib/features/update/views/home_page.dart
       - lib/shared/widgets/app_svg_icon.dart
+      - lib/core/theme/app_button_styles.dart
+      - lib/core/theme/app_input_styles.dart
+      - lib/core/theme/app_container_styles.dart
       - lib/core/constants/app_version.dart
   workflow_dispatch:
 

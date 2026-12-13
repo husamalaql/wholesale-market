@@ -30,6 +30,7 @@ class AppSvgIcon extends StatelessWidget {
     'warehouse': '<path d="m3 9 9-6 9 6v12H3V9Z"/><path d="M9 21v-7h6v7M7 10h.01M12 10h.01M17 10h.01"/>',
     'arrow-right': '<path d="M5 12h14M12 5l7 7-7 7"/>',
     'chevron-left': '<path d="m15 18-6-6 6-6"/>',
+    'angle': '<path d="M9 5l6 7-6 7"/>',
     'pencil': '<path d="m16 4 4 4M4 20l4-.8L19 8a2.12 2.12 0 0 0-3-3L5 16l-1 4Z"/>',
     'save': '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
     'table': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10M15 10v10"/>',

@@ -7,6 +7,9 @@ import 'app_text_sizes.dart';
 class AppInputStyles {
   AppInputStyles._();
 
+  static const double fieldHeight = 56;
+  static const double borderRadius = 12;
+
   static InputDecoration decoration({
     required String label,
     String? hint,
@@ -14,7 +17,7 @@ class AppInputStyles {
   }) {
     final borderColor = error ? AppColors.error : const Color(0xFF718178);
     final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(borderRadius),
       borderSide: BorderSide(color: borderColor, width: error ? 1.9 : 1.45),
     );
     return InputDecoration(
@@ -23,7 +26,8 @@ class AppInputStyles {
       floatingLabelBehavior: FloatingLabelBehavior.auto,
       filled: true,
       fillColor: const Color(0xFFF1F4F2),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+      constraints: const BoxConstraints(minHeight: fieldHeight),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       labelStyle: const TextStyle(
         color: Color(0xFF8A9690),
         fontSize: AppTextSizes.input,

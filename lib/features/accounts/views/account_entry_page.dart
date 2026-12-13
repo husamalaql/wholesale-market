@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_button_styles.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
@@ -144,7 +145,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
     required VoidCallback? onPressed,
   }) =>
       SizedBox(
-        height: 50,
+        height: AppButtonStyles.controlHeight,
         child: ElevatedButton.icon(
           onPressed: onPressed,
           icon: AppSvgIcon(name: icon, size: 20, color: Colors.white),
@@ -154,16 +155,9 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
           ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: color,
-            foregroundColor: Colors.white,
-            disabledBackgroundColor: color.withValues(alpha: .35),
-            disabledForegroundColor: Colors.white70,
-            elevation: 1,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+          style: AppButtonStyles.primary(color).copyWith(
+            elevation: const WidgetStatePropertyAll(1),
+            padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8)),
           ),
         ),
       );
@@ -406,7 +400,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                   color: AppColors.primary.withValues(alpha: .45),
                   width: 1.2,
                 ),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
               ),
               child: Text(
                 _code?.toString() ?? '—',
