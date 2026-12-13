@@ -2,5 +2,5 @@
 /// يُستخدم هذا الإصدار لنشر تحديثات Shorebird على قناة stable.
 class AppVersion {
   AppVersion._();
-  static const String current = '1.0.5.11';
+  static const String current = '1.0.5.12';
 }
