@@ -681,7 +681,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                         child: ColoredBox(
                           color: AppColors.primary,
                           child: Row(
-                            children: [
+                            children: const [
                               Expanded(child: Center(child: Text('الصنف', style: _itemTableHeaderStyle))),
                               const SizedBox(width: 66, child: Center(child: Text('الكمية', style: _itemTableHeaderStyle))),
                               const SizedBox(width: 90, child: Center(child: Text('سعر البيع', style: _itemTableHeaderStyle))),
