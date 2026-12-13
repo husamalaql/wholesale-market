@@ -37,17 +37,7 @@ class AccountsPage extends StatelessWidget {
     'warehouses': 'المخازن',
   };
 
-  static const _colors = <String, Color>{
-    'customers': Color(0xFF176B59),
-    'suppliers': Color(0xFF286A91),
-    'currencies': Color(0xFF7456A6),
-    'items': Color(0xFFB16A22),
-    'cash_boxes': Color(0xFF3D6872),
-    'employees': Color(0xFF526D9B),
-    'revenues': Color(0xFF268052),
-    'expenses': Color(0xFFB34E45),
-    'warehouses': Color(0xFF64733B),
-  };
+
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -70,48 +60,78 @@ class AccountsPage extends StatelessWidget {
           ],
         ),
         body: SafeArea(
-          child: ListView.separated(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-            itemCount: AccountType.all.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final type = AccountType.all[index];
-              return SizedBox(
-                height: 64,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _colors[type.table] ?? AppColors.primary,
-                    foregroundColor: Colors.white,
-                    elevation: 1,
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  border: Border.all(
+                    color: AppColors.primary,
+                    width: 1,
                   ),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => AccountEntryPage(type: type),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      AppSvgIcon(name: _icons[type.table] ?? 'package', size: 27, color: Colors.white),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Text(
-                          _names[type.table] ?? type.label,
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      const AppSvgIcon(name: 'chevron-left', size: 25, color: Colors.white),
-                    ],
-                  ),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-              );
-            },
+                child: Column(
+                  children: [
+                    for (var index = 0; index < AccountType.all.length; index++) ...[
+                      Builder(
+                        builder: (context) {
+                          final type = AccountType.all[index];
+                          return Material(
+                            color: AppColors.primary,
+                            child: InkWell(
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => AccountEntryPage(type: type),
+                                ),
+                              ),
+                              child: SizedBox(
+                                height: 62,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                                  child: Row(
+                                    children: [
+                                      AppSvgIcon(
+                                        name: _icons[type.table] ?? 'package',
+                                        size: 25,
+                                        color: Colors.white,
+                                      ),
+                                      const SizedBox(width: 14),
+                                      Expanded(
+                                        child: Text(
+                                          _names[type.table] ?? type.label,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 17,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                      const AppSvgIcon(
+                                        name: 'chevron-left',
+                                        size: 24,
+                                        color: Colors.white,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      if (index < AccountType.all.length - 1)
+                        Container(
+                          height: 1,
+                          color: Colors.white.withValues(alpha: .55),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       );
