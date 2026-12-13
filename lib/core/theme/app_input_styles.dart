@@ -24,8 +24,8 @@ class AppInputStyles {
       filled: true,
       fillColor: const Color(0xFFF1F4F2),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-      labelStyle: TextStyle(
-        color: const Color(0xFF8A9690),
+      labelStyle: const TextStyle(
+        color: Color(0xFF8A9690),
         fontSize: AppTextSizes.input,
         fontWeight: FontWeight.w400,
       ),
@@ -36,7 +36,7 @@ class AppInputStyles {
       ),
       enabledBorder: border,
       focusedBorder: border.copyWith(
-        borderSide: BorderSide(color: AppColors.primary, width: 2.1),
+        borderSide: const BorderSide(color: AppColors.primary, width: 2.1),
       ),
       errorBorder: border.copyWith(
         borderSide: const BorderSide(color: AppColors.error, width: 1.8),
@@ -48,7 +48,7 @@ class AppInputStyles {
   }
 
   static const TextStyle inputText = TextStyle(
-    color: const Color(0xFF111111),
+    color: Color(0xFF111111),
     fontSize: AppTextSizes.input,
     fontWeight: FontWeight.w700,
   );

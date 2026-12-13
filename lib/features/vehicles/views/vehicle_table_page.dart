@@ -72,8 +72,10 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
           row['driver_name'], row['reference'], row['statement'], row['item_names'],
         ].map((value) => (value ?? '').toString().toLowerCase()).join(' ');
         final date = DateTime.tryParse(row['date'] as String? ?? '');
-        final afterFrom = _from == null || (date != null && !date.isBefore(DateTime(_from!.year, _from!.month, _from!.day)));
-        final beforeTo = _to == null || (date != null && !date.isAfter(DateTime(_to!.year, _to!.month, _to!.day, 23, 59, 59)));
+        final afterFrom = date != null &&
+            !date.isBefore(DateTime(_from.year, _from.month, _from.day));
+        final beforeTo = date != null &&
+            !date.isAfter(DateTime(_to.year, _to.month, _to.day, 23, 59, 59));
         return (query.isEmpty || haystack.contains(query)) && afterFrom && beforeTo;
       }).toList();
     });
