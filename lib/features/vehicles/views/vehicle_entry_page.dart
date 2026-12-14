@@ -291,7 +291,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   InputDecoration _compactDecoration(String label) =>
       AppInputStyles.decoration(label: label).copyWith(
         isDense: true,
-        constraints: const BoxConstraints(minHeight: 44, maxHeight: 44),
+        constraints: const BoxConstraints(minHeight: 48, maxHeight: 48),
         contentPadding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 8),
         labelStyle: const TextStyle(color: Color(0xFF8A9690), fontSize: 16, fontWeight: FontWeight.w400),
         hintStyle: const TextStyle(color: Color(0xFFB8C2BC), fontSize: 16),
