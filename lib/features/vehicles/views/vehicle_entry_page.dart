@@ -507,13 +507,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
           ),
-          style: AppButtonStyles.primary(color).copyWith(
-            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-            minimumSize: const WidgetStatePropertyAll(Size.zero),
-            fixedSize: const WidgetStatePropertyAll<Size?>(null),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            visualDensity: VisualDensity.compact,
-          ),
+          style: AppButtonStyles.primary(color),
         ),
       );
 
