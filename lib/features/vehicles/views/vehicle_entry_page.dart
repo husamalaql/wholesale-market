@@ -26,7 +26,6 @@ class VehicleEntryPage extends StatefulWidget {
 
 class _VehicleEntryPageState extends State<VehicleEntryPage> {
   final _repository = VehiclesRepository();
-  final _formKey = GlobalKey<FormState>();
   final _vehicleNumber = TextEditingController();
   // يحتفظ بنص المورد المعروض أثناء البحث والاختيار.
   final _supplierSearch = TextEditingController();
@@ -159,7 +158,28 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   }
 
   Future<void> _save() async {
-    if (_busy || !_formKey.currentState!.validate()) return;
+    if (_busy) return;
+    // يتحقق من الحقول المطلوبة ويعرض التنبيه دون تمديد ارتفاع الحقول.
+    if (_supplierId == null) {
+      AppToast.show(context, message: 'اختر المورد', type: ToastType.error);
+      return;
+    }
+    if (_vehicleNumber.text.trim().isEmpty) {
+      AppToast.show(context, message: 'أدخل رقم المركبة', type: ToastType.error);
+      return;
+    }
+    if (_driverName.text.trim().isEmpty) {
+      AppToast.show(context, message: 'أدخل اسم السائق', type: ToastType.error);
+      return;
+    }
+    if (_currencyId == null) {
+      AppToast.show(context, message: 'اختر العملة', type: ToastType.error);
+      return;
+    }
+    if (_warehouseId == null) {
+      AppToast.show(context, message: 'اختر المخزن', type: ToastType.error);
+      return;
+    }
     if (_vehicleItems.isEmpty) {
       AppToast.show(context, message: 'أضف صنفاً واحداً على الأقل', type: ToastType.error);
       return;
@@ -290,11 +310,9 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
 
   InputDecoration _compactDecoration(String label) =>
       AppInputStyles.decoration(label: label).copyWith(
-        isDense: true,
-        constraints: const BoxConstraints(minHeight: 48, maxHeight: 48),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 8),
-        labelStyle: const TextStyle(color: Color(0xFF8A9690), fontSize: 16, fontWeight: FontWeight.w400),
-        hintStyle: const TextStyle(color: Color(0xFFB8C2BC), fontSize: 16),
+        constraints: const BoxConstraints(minHeight: 56, maxHeight: 56),
+        labelStyle: const TextStyle(color: Color(0xFF8A9690), fontSize: 18, fontWeight: FontWeight.w400),
+        hintStyle: const TextStyle(color: Color(0xFFB8C2BC), fontSize: 18),
       );
 
   Widget _recordCodeField() => SizedBox(
@@ -306,7 +324,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
             floatingLabelBehavior: FloatingLabelBehavior.never,
           ),
           child: Center(
-            child: Text(_code?.toString() ?? '—', style: AppInputStyles.inputText.copyWith(fontSize: 17)),
+            child: Text(_code?.toString() ?? '—', style: AppInputStyles.inputText.copyWith(fontSize: 18)),
           ),
         ),
       );
@@ -315,8 +333,8 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   Widget _recordNavigationButton({required bool forward}) {
     final enabled = forward ? _canMoveNext : _canMovePrevious;
     return SizedBox(
-      width: 44,
-      height: 44,
+      width: 56,
+      height: 56,
       child: Tooltip(
         message: forward ? 'التسجيل التالي' : 'التسجيل السابق',
         child: OutlinedButton(
@@ -329,7 +347,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           ).copyWith(
             padding: const WidgetStatePropertyAll(EdgeInsets.zero),
             minimumSize: const WidgetStatePropertyAll(Size.zero),
-            fixedSize: const WidgetStatePropertyAll(Size(44, 44)),
+            fixedSize: const WidgetStatePropertyAll(Size(56, 56)),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             visualDensity: VisualDensity.compact,
           ),
@@ -366,11 +384,10 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           controller: controller,
           focusNode: focusNode,
           decoration: _compactDecoration('المورد'),
-          style: AppInputStyles.inputText.copyWith(fontSize: (AppInputStyles.inputText.fontSize ?? 14) + 3),
+          style: AppInputStyles.inputText.copyWith(fontSize: 18),
           onChanged: (_) {
             if (_supplierId != null) _supplierId = null;
           },
-          validator: (_) => _supplierId == null ? 'اختر المورد' : null,
         );
       },
       optionsViewBuilder: (context, onSelected, options) => Align(
@@ -391,7 +408,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 hoverColor: AppColors.primary.withValues(alpha: .08),
                 title: Text(_supplierDisplay(id), style: const TextStyle(
-                  color: Color(0xFF202824), fontSize: 15, fontWeight: FontWeight.w600,
+                  color: Color(0xFF202824), fontSize: 18, fontWeight: FontWeight.w600,
                 )),
                 onTap: () => onSelected(id),
               )).toList(),
@@ -422,7 +439,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           elevation: 8,
           menuMaxHeight: 260,
           decoration: _compactDecoration(label),
-          style: const TextStyle(color: Color(0xFF202824), fontSize: 16, fontWeight: FontWeight.w700),
+          style: const TextStyle(color: Color(0xFF202824), fontSize: 18, fontWeight: FontWeight.w700),
           items: rows.map((row) => DropdownMenuItem<String>(
             value: row['id'] as String,
             child: Text(
@@ -439,7 +456,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                   )).toList()
               : null,
           onChanged: onChanged,
-          validator: (selected) => selected == null ? 'اختر $label' : null,
         ),
         ),
       );
@@ -470,9 +486,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
               child: Text(
                 dateText,
                 textDirection: TextDirection.ltr,
-                style: AppInputStyles.inputText.copyWith(
-                  fontSize: (AppInputStyles.inputText.fontSize ?? 14) + 3,
-                ),
+                style: AppInputStyles.inputText.copyWith(fontSize: 18),
               ),
             ),
           ),
@@ -483,7 +497,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
 
   Widget _action(String label, String icon, Color color, VoidCallback? action) =>
       SizedBox(
-        height: 44,
+        height: 56,
         child: ElevatedButton.icon(
           onPressed: action,
           icon: AppSvgIcon(name: icon, color: Colors.white, size: 18),
@@ -491,7 +505,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
           ),
           style: AppButtonStyles.primary(color).copyWith(
             padding: const WidgetStatePropertyAll(EdgeInsets.zero),
@@ -604,9 +618,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                 ],
               ),
               const SizedBox(height: 6),
-              Form(
-                key: _formKey,
-                child: Column(
+              Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(
@@ -633,9 +645,9 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(flex: 4, child: _supplierAutocomplete()),
+                        Expanded(flex: 41, child: _supplierAutocomplete()),
                         const SizedBox(width: 7),
-                        Expanded(flex: 1, child: _dropdown(
+                        Expanded(flex: 9, child: _dropdown(
                           label: 'العملة', value: _currencyId,
                           rows: _lookups['currencies'] ?? [], currency: true,
                           onChanged: (v) => setState(() => _currencyId = v),
@@ -645,9 +657,9 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(flex: 2, child: _field(_vehicleNumber, 'رقم المركبة', required: true)),
+                        Expanded(flex: 2, child: _field(_vehicleNumber, 'رقم المركبة')),
                         const SizedBox(width: 6),
-                        Expanded(flex: 3, child: _field(_driverName, 'اسم السائق', required: true)),
+                        Expanded(flex: 3, child: _field(_driverName, 'اسم السائق')),
                         const SizedBox(width: 6),
                         Expanded(flex: 2, child: _field(_reference, 'المرجع')),
                       ],
@@ -655,9 +667,9 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(flex: 5, child: _field(_statement, 'البيان')),
+                        Expanded(flex: 23, child: _field(_statement, 'البيان')),
                         const SizedBox(width: 6),
-                        Expanded(flex: 2, child: _dropdown(
+                        Expanded(flex: 12, child: _dropdown(
                           label: 'المخزن', value: _warehouseId,
                           rows: _lookups['warehouses'] ?? [],
                           onChanged: (v) => setState(() => _warehouseId = v),
@@ -666,7 +678,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                     ),
                   ],
                 ),
-              ),
               const SizedBox(height: 1),
               const Align(
                 alignment: Alignment.centerRight,
@@ -691,7 +702,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                   const SizedBox(width: 6),
                   SizedBox(
                       width: 43,
-                      height: 44,
+                      height: 56,
                       child: ElevatedButton(
                         onPressed: _busy ? null : _addItem,
                         style: AppButtonStyles.primary(const Color(0xFF176B59)).copyWith(
@@ -830,7 +841,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   );
 
   Widget _field(TextEditingController controller, String label,
-          {TextInputType? keyboardType, bool required = false}) =>
+          {TextInputType? keyboardType}) =>
       Padding(
         padding: const EdgeInsets.only(bottom: 6),
         child: SizedBox(
@@ -838,10 +849,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           controller: controller,
           keyboardType: keyboardType,
           decoration: _compactDecoration(label),
-          style: AppInputStyles.inputText.copyWith(fontSize: (AppInputStyles.inputText.fontSize ?? 14) + 3),
-          validator: required
-              ? (value) => value == null || value.trim().isEmpty ? 'هذا الحقل مطلوب' : null
-              : null,
+          style: AppInputStyles.inputText.copyWith(fontSize: 18),
           ),
         ),
       );
