@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_button_styles.dart';
+import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_box_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
@@ -205,7 +206,7 @@ class SettingsPage extends StatelessWidget {
                 ),
                 AnimatedBuilder(
                   animation: viewModel,
-                  builder: (context, _) => ElevatedButton(
+                  builder: (context, _) => AppControlSpacing.wrap(ElevatedButton(
                     style: AppButtonStyles.primary(viewModel.buttonColor),
                     onPressed: viewModel.isBusy
                         ? null
@@ -214,7 +215,7 @@ class SettingsPage extends StatelessWidget {
                       viewModel.buttonLabel,
                       textAlign: TextAlign.center,
                     ),
-                  ),
+                  )),
                 ),
                 const SizedBox(height: 8),
                 Text(
