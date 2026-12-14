@@ -291,10 +291,10 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   InputDecoration _compactDecoration(String label) =>
       AppInputStyles.decoration(label: label).copyWith(
         isDense: true,
-        constraints: const BoxConstraints(),
+        constraints: const BoxConstraints(minHeight: 44, maxHeight: 44),
         contentPadding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 8),
-        labelStyle: const TextStyle(color: Color(0xFF8A9690), fontSize: 15, fontWeight: FontWeight.w400),
-        hintStyle: const TextStyle(color: Color(0xFFB8C2BC), fontSize: 15),
+        labelStyle: const TextStyle(color: Color(0xFF8A9690), fontSize: 16, fontWeight: FontWeight.w400),
+        hintStyle: const TextStyle(color: Color(0xFFB8C2BC), fontSize: 16),
       );
 
   Widget _recordCodeField() => SizedBox(
@@ -306,7 +306,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
             floatingLabelBehavior: FloatingLabelBehavior.never,
           ),
           child: Center(
-            child: Text(_code?.toString() ?? '—', style: AppInputStyles.inputText.copyWith(fontSize: 15)),
+            child: Text(_code?.toString() ?? '—', style: AppInputStyles.inputText.copyWith(fontSize: 16)),
           ),
         ),
       );
@@ -315,7 +315,8 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   Widget _recordNavigationButton({required bool forward}) {
     final enabled = forward ? _canMoveNext : _canMovePrevious;
     return SizedBox(
-      width: 36,
+      width: 44,
+      height: 44,
       child: Tooltip(
         message: forward ? 'التسجيل التالي' : 'التسجيل السابق',
         child: OutlinedButton(
@@ -328,7 +329,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           ).copyWith(
             padding: const WidgetStatePropertyAll(EdgeInsets.zero),
             minimumSize: const WidgetStatePropertyAll(Size.zero),
-            fixedSize: const WidgetStatePropertyAll<Size?>(null),
+            fixedSize: const WidgetStatePropertyAll(Size(44, 44)),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             visualDensity: VisualDensity.compact,
           ),
@@ -365,7 +366,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           controller: controller,
           focusNode: focusNode,
           decoration: _compactDecoration('المورد'),
-          style: AppInputStyles.inputText.copyWith(fontSize: (AppInputStyles.inputText.fontSize ?? 14) + 1),
+          style: AppInputStyles.inputText.copyWith(fontSize: (AppInputStyles.inputText.fontSize ?? 14) + 2),
           onChanged: (_) {
             if (_supplierId != null) _supplierId = null;
           },
@@ -421,7 +422,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           elevation: 8,
           menuMaxHeight: 260,
           decoration: _compactDecoration(label),
-          style: const TextStyle(color: Color(0xFF202824), fontSize: 14, fontWeight: FontWeight.w700),
+          style: const TextStyle(color: Color(0xFF202824), fontSize: 15, fontWeight: FontWeight.w700),
           items: rows.map((row) => DropdownMenuItem<String>(
             value: row['id'] as String,
             child: Text(
@@ -470,7 +471,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                 dateText,
                 textDirection: TextDirection.ltr,
                 style: AppInputStyles.inputText.copyWith(
-                  fontSize: (AppInputStyles.inputText.fontSize ?? 14) + 1,
+                  fontSize: (AppInputStyles.inputText.fontSize ?? 14) + 2,
                 ),
               ),
             ),
@@ -482,6 +483,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
 
   Widget _action(String label, String icon, Color color, VoidCallback? action) =>
       SizedBox(
+        height: 44,
         child: ElevatedButton.icon(
           onPressed: action,
           icon: AppSvgIcon(name: icon, color: Colors.white, size: 18),
@@ -489,7 +491,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
           ),
           style: AppButtonStyles.primary(color).copyWith(
             padding: const WidgetStatePropertyAll(EdgeInsets.zero),
@@ -689,6 +691,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                   const SizedBox(width: 6),
                   SizedBox(
                       width: 43,
+                      height: 44,
                       child: ElevatedButton(
                         onPressed: _busy ? null : _addItem,
                         style: AppButtonStyles.primary(const Color(0xFF176B59)).copyWith(
@@ -835,7 +838,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           controller: controller,
           keyboardType: keyboardType,
           decoration: _compactDecoration(label),
-          style: AppInputStyles.inputText.copyWith(fontSize: (AppInputStyles.inputText.fontSize ?? 14) + 1),
+          style: AppInputStyles.inputText.copyWith(fontSize: (AppInputStyles.inputText.fontSize ?? 14) + 2),
           validator: required
               ? (value) => value == null || value.trim().isEmpty ? 'هذا الحقل مطلوب' : null
               : null,
