@@ -608,7 +608,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                   Expanded(child: _action('السجل', 'table', const Color(0xFF287C83), _busy ? null : _openHistory)),
                   const SizedBox(width: 0),
                   Expanded(child: _action('حذف', 'trash', AppColors.error, _busy || !_editing ? null : _delete)),
-                  const SizedBox(width: 5),
+                  const SizedBox(width: 0),
                   Expanded(child: _action('جديد', 'plus', const Color(0xFF9A6A20), _busy ? null : _newRecord)),
                 ],
               ),
@@ -628,9 +628,9 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               _recordNavigationButton(forward: true),
-                              const SizedBox(width: 5),
+                              const SizedBox(width: 0),
                               _recordCodeField(),
-                              const SizedBox(width: 5),
+                              const SizedBox(width: 0),
                               _recordNavigationButton(forward: false),
                             ],
                           ),
@@ -663,7 +663,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(flex: 23, child: _field(_statement, 'البيان')),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 0),
                         Expanded(flex: 12, child: _dropdown(
                           label: 'المخزن', value: _warehouseId,
                           rows: _lookups['warehouses'] ?? [],
@@ -690,11 +690,11 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                     label: 'الصنف', value: _itemId, rows: _lookups['items'] ?? [],
                     onChanged: (v) => setState(() => _itemId = v),
                   )),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 0),
                   Expanded(flex: 2, child: _field(_quantity, 'الكمية', keyboardType: TextInputType.number)),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 0),
                   Expanded(flex: 3, child: _field(_sellingPrice, 'سعر البيع', keyboardType: const TextInputType.numberWithOptions(decimal: true))),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 0),
                   AppControlSpacing.wrap(SizedBox(
                       width: 43,
                       height: 56,
@@ -838,7 +838,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   Widget _field(TextEditingController controller, String label,
           {TextInputType? keyboardType}) =>
       Padding(
-        padding: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.all(AppControlSpacing.margin),
         child: SizedBox(
           child: TextFormField(
           controller: controller,
