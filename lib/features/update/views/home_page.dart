@@ -509,7 +509,6 @@ class _HomePageState extends State<HomePage> {
                         icon: const AppSvgIcon(name: 'fingerprint', color: AppColors.primary),
                         label: const Text('الدخول بالبصمة'),
                       )),
-                    ),
                   ],
                   const SizedBox(height: 0),
                   _submitButton('دخول', _login),
