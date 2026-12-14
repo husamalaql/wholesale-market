@@ -12,6 +12,7 @@ import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/theme/app_button_styles.dart';
+import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
@@ -571,11 +572,11 @@ class _AccountTablePageState extends State<AccountTablePage> {
                                 const SizedBox(height: 10),
                                 Text(_loadError!, textAlign: TextAlign.center),
                                 const SizedBox(height: 14),
-                                ElevatedButton(
+                                AppControlSpacing.wrap(ElevatedButton(
                                   onPressed: _loadRecords,
                                   style: AppButtonStyles.primary(AppColors.primary),
                                   child: const Text('إعادة المحاولة'),
-                                ),
+                                )),
                               ],
                             ),
                           ),
