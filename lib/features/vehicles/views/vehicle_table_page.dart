@@ -307,7 +307,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
                   onPressed: () async { final d = await _pickDate(_to); if (d != null) { setState(() => _to = d); _applyFilters(); } },
                   style: AppButtonStyles.outlined(),
                   child: Text(_dateText(_to.toIso8601String())),
-                )))),
+                ))),
               ]),
             ]),
           ),
