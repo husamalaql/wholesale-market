@@ -291,7 +291,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   InputDecoration _compactDecoration(String label) =>
       AppInputStyles.decoration(label: label).copyWith(
         isDense: true,
-        constraints: const BoxConstraints.tightFor(height: AppInputStyles.fieldHeight),
+        constraints: const BoxConstraints()
         contentPadding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 8),
         labelStyle: const TextStyle(color: Color(0xFF8A9690), fontSize: 15, fontWeight: FontWeight.w400),
         hintStyle: const TextStyle(color: Color(0xFFB8C2BC), fontSize: 15),
@@ -299,7 +299,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
 
   Widget _recordCodeField() => SizedBox(
         width: 76,
-        height: AppInputStyles.fieldHeight,
         child: InputDecorator(
           isFocused: false,
           decoration: _compactDecoration('').copyWith(
@@ -317,7 +316,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     final enabled = forward ? _canMoveNext : _canMovePrevious;
     return SizedBox(
       width: 36,
-      height: AppInputStyles.fieldHeight,
       child: Tooltip(
         message: forward ? 'التسجيل التالي' : 'التسجيل السابق',
         child: OutlinedButton(
@@ -329,8 +327,8 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
             backgroundColor: const Color(0xFFF1F4F2),
           ).copyWith(
             padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-            minimumSize: const WidgetStatePropertyAll(Size(0, AppInputStyles.fieldHeight)),
-            fixedSize: const WidgetStatePropertyAll(Size.fromHeight(AppInputStyles.fieldHeight)),
+            minimumSize: const WidgetStatePropertyAll(Size.zero),
+            fixedSize: const WidgetStatePropertyAll<Size?>(null),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             visualDensity: VisualDensity.compact,
           ),
@@ -344,9 +342,8 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   }
 
   Widget _supplierAutocomplete() => Padding(
-    padding: const EdgeInsets.only(bottom: 4),
+    padding: const EdgeInsets.only(bottom: 6),
     child: SizedBox(
-    height: AppInputStyles.fieldHeight,
     child: Autocomplete<String>(
       key: ValueKey(_supplierId),
       initialValue: TextEditingValue(text: _supplierDisplay(_supplierId)),
@@ -412,9 +409,8 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     required ValueChanged<String?> onChanged,
     bool currency = false,
   }) => Padding(
-        padding: const EdgeInsets.only(bottom: 4),
+        padding: const EdgeInsets.only(bottom: 6),
         child: SizedBox(
-        height: AppInputStyles.fieldHeight,
         child: DropdownButtonFormField<String>(
           initialValue: rows.any((row) => row['id'] == value) ? value : null,
           isExpanded: true,
@@ -451,10 +447,9 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     final dateText =
         '${_date.year.toString().padLeft(4, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.day.toString().padLeft(2, '0')}';
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.only(bottom: 6),
       child: IntrinsicWidth(
         child: SizedBox(
-          height: AppInputStyles.fieldHeight,
           child: InkWell(
             borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
             onTap: () async {
@@ -487,7 +482,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
 
   Widget _action(String label, String icon, Color color, VoidCallback? action) =>
       SizedBox(
-        height: AppInputStyles.fieldHeight,
         child: ElevatedButton.icon(
           onPressed: action,
           icon: AppSvgIcon(name: icon, color: Colors.white, size: 18),
@@ -499,8 +493,8 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           ),
           style: AppButtonStyles.primary(color).copyWith(
             padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-            minimumSize: const WidgetStatePropertyAll(Size(0, AppInputStyles.fieldHeight)),
-            fixedSize: const WidgetStatePropertyAll(Size.fromHeight(AppInputStyles.fieldHeight)),
+            minimumSize: const WidgetStatePropertyAll(Size.zero),
+            fixedSize: const WidgetStatePropertyAll<Size?>(null),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             visualDensity: VisualDensity.compact,
           ),
@@ -607,7 +601,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                   Expanded(child: _action('جديد', 'plus', const Color(0xFF9A6A20), _busy ? null : _newRecord)),
                 ],
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 6),
               Form(
                 key: _formKey,
                 child: Column(
@@ -675,7 +669,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
               const Align(
                 alignment: Alignment.centerRight,
                 child: Padding(
-                  padding: EdgeInsets.only(bottom: 4),
+                  padding: EdgeInsets.only(bottom: 6),
                   child: Text('إضافة الأصناف', style: TextStyle(
                     color: AppColors.primary, fontSize: 15, fontWeight: FontWeight.w800,
                   )),
@@ -695,13 +689,12 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                   const SizedBox(width: 6),
                   SizedBox(
                       width: 43,
-                      height: AppInputStyles.fieldHeight,
                       child: ElevatedButton(
                         onPressed: _busy ? null : _addItem,
                         style: AppButtonStyles.primary(const Color(0xFF176B59)).copyWith(
                           padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-                          minimumSize: const WidgetStatePropertyAll(Size(0, AppInputStyles.fieldHeight)),
-                          fixedSize: const WidgetStatePropertyAll(Size.fromHeight(AppInputStyles.fieldHeight)),
+                          minimumSize: const WidgetStatePropertyAll(Size.zero),
+                          fixedSize: const WidgetStatePropertyAll<Size?>(null),
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           visualDensity: VisualDensity.compact,
                         ),
@@ -716,10 +709,11 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                   border: Border.all(color: const Color(0xFF64766C), width: 1.8),
                   borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
                 ),
-                clipBehavior: Clip.antiAlias,
-                child: Directionality(
-                  textDirection: TextDirection.rtl,
-                  child: Column(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(AppInputStyles.borderRadius - 1.8),
+                  child: Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: Column(
                     children: [
                       Container(
                         height: 40,
@@ -788,6 +782,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                             ),
                           ),
                     ],
+                    ),
                   ),
                 ),
               ),
@@ -834,9 +829,8 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   Widget _field(TextEditingController controller, String label,
           {TextInputType? keyboardType, bool required = false}) =>
       Padding(
-        padding: const EdgeInsets.only(bottom: 4),
+        padding: const EdgeInsets.only(bottom: 6),
         child: SizedBox(
-          height: AppInputStyles.fieldHeight,
           child: TextFormField(
           controller: controller,
           keyboardType: keyboardType,
