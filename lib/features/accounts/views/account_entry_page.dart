@@ -158,7 +158,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
           ),
           style: AppButtonStyles.primary(color).copyWith(
             elevation: const WidgetStatePropertyAll(1),
-            padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8)),
+            padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4)),
           ),
         ),
       ));
@@ -515,7 +515,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                                     : _save,
                               ),
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 0),
                             Expanded(
                               child: _actionButton(
                                 label: 'عرض الكل',
