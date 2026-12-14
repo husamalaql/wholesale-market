@@ -124,7 +124,7 @@ class AppMessageDialog {
             onPressed: () => Navigator.pop(context, true),
           ),
         ),
-        const SizedBox(width: 2),
+        const SizedBox(width: 0),
         Expanded(
           child: _DialogAction(
             label: cancelText,
@@ -170,7 +170,7 @@ class _DialogAction extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) => AppControlSpacing.wrap(Material(
         color: color,
         borderRadius: radius,
         child: InkWell(
@@ -194,5 +194,5 @@ class _DialogAction extends StatelessWidget {
             ),
           ),
         ),
-      );
+      ));
 }
