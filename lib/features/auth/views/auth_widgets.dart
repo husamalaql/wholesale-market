@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_input_styles.dart';
+import '../../../core/theme/app_control_spacing.dart';
 import '../models/auth_models.dart';
 
 /// مربع نص موحد يستخدم عنواناً عائماً داخل الإطار.
@@ -30,7 +31,7 @@ class AuthTextField extends StatelessWidget {
   final int maxLines;
 
   @override
-  Widget build(BuildContext context) => TextFormField(
+  Widget build(BuildContext context) => AppControlSpacing.wrap(TextFormField(
         controller: controller,
         keyboardType: keyboardType,
         textCapitalization: textCapitalization,
@@ -39,7 +40,7 @@ class AuthTextField extends StatelessWidget {
         maxLines: maxLines,
         style: AppInputStyles.inputText,
         decoration: AppInputStyles.decoration(label: label, hint: hint),
-      );
+      ));
 }
 
 /// مربع كلمة مرور يدعم النص والأرقام ويهتز عند فشل التحقق.
@@ -115,7 +116,7 @@ class AuthPasswordFieldState extends State<AuthPasswordField>
         ? List<String>.filled(count, '●').join('  ')
         : 'أدخل كلمة المرور';
 
-    return AnimatedBuilder(
+    return AppControlSpacing.wrap(AnimatedBuilder(
       animation: _shake,
       builder: (context, child) => Transform.translate(
         offset: Offset(_shake.value, 0),
@@ -157,6 +158,6 @@ class AuthPasswordFieldState extends State<AuthPasswordField>
               : null,
         ),
       ),
-    );
+    ));
   }
 }
