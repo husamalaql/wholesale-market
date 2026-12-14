@@ -538,7 +538,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                                   onPressed: _busy ? null : _delete,
                                 ),
                               ),
-                              const SizedBox(width: 10),
+                              const SizedBox(width: 0),
                               Expanded(
                                 child: _actionButton(
                                   label: 'سجل جديد',
