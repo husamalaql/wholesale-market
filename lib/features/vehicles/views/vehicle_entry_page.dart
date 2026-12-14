@@ -358,7 +358,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           controller: controller,
           focusNode: focusNode,
           decoration: _compactDecoration('المورد'),
-          style: AppInputStyles.inputText.copyWith(fontSize: AppInputStyles.inputText.fontSize + 1),
+          style: AppInputStyles.inputText.copyWith(fontSize: (AppInputStyles.inputText.fontSize ?? 14) + 1),
           onChanged: (_) {
             if (_supplierId != null) _supplierId = null;
           },
@@ -391,6 +391,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           ),
         ),
       ),
+    ),
     ),
   );
 
@@ -458,7 +459,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           alignment: Alignment.centerRight,
           child: Text(
             '${_date.year.toString().padLeft(4, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.day.toString().padLeft(2, '0')}',
-            style: AppInputStyles.inputText.copyWith(fontSize: AppInputStyles.inputText.fontSize + 1),
+            style: AppInputStyles.inputText.copyWith(fontSize: (AppInputStyles.inputText.fontSize ?? 14) + 1),
           ),
         ),
       ),
@@ -764,7 +765,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           controller: controller,
           keyboardType: keyboardType,
           decoration: _compactDecoration(label),
-          style: AppInputStyles.inputText.copyWith(fontSize: AppInputStyles.inputText.fontSize + 1),
+          style: AppInputStyles.inputText.copyWith(fontSize: (AppInputStyles.inputText.fontSize ?? 14) + 1),
           validator: required
               ? (value) => value == null || value.trim().isEmpty ? 'هذا الحقل مطلوب' : null
               : null,
