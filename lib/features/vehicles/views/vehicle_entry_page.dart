@@ -332,6 +332,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
             minimumSize: const WidgetStatePropertyAll(Size(0, AppInputStyles.fieldHeight)),
             fixedSize: const WidgetStatePropertyAll(Size.fromHeight(AppInputStyles.fieldHeight)),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.compact,
           ),
           child: Transform.flip(
             flipX: !forward,
@@ -411,7 +412,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     required ValueChanged<String?> onChanged,
     bool currency = false,
   }) => Padding(
-        padding: const EdgeInsets.only(bottom: 5),
+        padding: const EdgeInsets.only(bottom: 4),
         child: SizedBox(
         height: AppInputStyles.fieldHeight,
         child: DropdownButtonFormField<String>(
@@ -450,7 +451,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     final dateText =
         '${_date.year.toString().padLeft(4, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.day.toString().padLeft(2, '0')}';
     return Padding(
-      padding: const EdgeInsets.only(bottom: 5),
+      padding: const EdgeInsets.only(bottom: 4),
       child: IntrinsicWidth(
         child: SizedBox(
           height: AppInputStyles.fieldHeight,
@@ -501,6 +502,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
             minimumSize: const WidgetStatePropertyAll(Size(0, AppInputStyles.fieldHeight)),
             fixedSize: const WidgetStatePropertyAll(Size.fromHeight(AppInputStyles.fieldHeight)),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.compact,
           ),
         ),
       );
@@ -826,13 +828,13 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   );
 
   static const TextStyle _itemTableTextStyle = TextStyle(
-    color: Color(0xFF202824), fontSize: 13, fontWeight: FontWeight.w600,
+    color: Color(0xFF202824), fontSize: 14, fontWeight: FontWeight.w600,
   );
 
   Widget _field(TextEditingController controller, String label,
           {TextInputType? keyboardType, bool required = false}) =>
       Padding(
-        padding: const EdgeInsets.only(bottom: 5),
+        padding: const EdgeInsets.only(bottom: 4),
         child: SizedBox(
           height: AppInputStyles.fieldHeight,
           child: TextFormField(
