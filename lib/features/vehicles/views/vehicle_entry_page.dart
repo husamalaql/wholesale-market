@@ -6,6 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import '../../../core/theme/app_button_styles.dart';
+import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
@@ -315,7 +316,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         hintStyle: const TextStyle(color: Color(0xFFB8C2BC), fontSize: 18),
       );
 
-  Widget _recordCodeField() => SizedBox(
+  Widget _recordCodeField() => AppControlSpacing.wrap(SizedBox(
         width: 76,
         child: InputDecorator(
           isFocused: false,
@@ -327,12 +328,12 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
             child: Text(_code?.toString() ?? '—', style: AppInputStyles.inputText.copyWith(fontSize: 18)),
           ),
         ),
-      );
+      ));
 
   /// يعرض زري التنقل خارج مربع رقم التسجيل وبأيقونة زاوية معكوسة.
   Widget _recordNavigationButton({required bool forward}) {
     final enabled = forward ? _canMoveNext : _canMovePrevious;
-    return SizedBox(
+    return AppControlSpacing.wrap(SizedBox(
       width: 56,
       height: 56,
       child: Tooltip(
@@ -357,11 +358,11 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           ),
         ),
       ),
-    );
+    ));
   }
 
   Widget _supplierAutocomplete() => Padding(
-    padding: const EdgeInsets.only(bottom: 6),
+    padding: const EdgeInsets.all(AppControlSpacing.margin),
     child: SizedBox(
     child: Autocomplete<String>(
       key: ValueKey(_supplierId),
@@ -496,7 +497,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   }
 
   Widget _action(String label, String icon, Color color, VoidCallback? action) =>
-      SizedBox(
+      AppControlSpacing.wrap(SizedBox(
         height: 56,
         child: ElevatedButton.icon(
           onPressed: action,
@@ -509,7 +510,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           ),
           style: AppButtonStyles.primary(color),
         ),
-      );
+      ));
 
   Future<void> _sharePdf() async {
     if (_loading || _sharingPdf || _code == null) return;
@@ -603,7 +604,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
               Row(
                 children: [
                   Expanded(child: _action(_editing ? 'تعديل' : 'حفظ', _editing ? 'pencil' : 'save', AppColors.primary, _busy ? null : _save)),
-                  const SizedBox(width: 5),
+                  const SizedBox(width: 0),
                   Expanded(child: _action('السجل', 'table', const Color(0xFF287C83), _busy ? null : _openHistory)),
                   const SizedBox(width: 5),
                   Expanded(child: _action('حذف', 'trash', AppColors.error, _busy || !_editing ? null : _delete)),
@@ -640,7 +641,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(flex: 41, child: _supplierAutocomplete()),
-                        const SizedBox(width: 7),
+                        const SizedBox(width: 0),
                         Expanded(flex: 9, child: _dropdown(
                           label: 'العملة', value: _currencyId,
                           rows: _lookups['currencies'] ?? [], currency: true,
@@ -652,7 +653,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(flex: 2, child: _field(_vehicleNumber, 'رقم المركبة')),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 0),
                         Expanded(flex: 3, child: _field(_driverName, 'اسم السائق')),
                         const SizedBox(width: 6),
                         Expanded(flex: 2, child: _field(_reference, 'المرجع')),
@@ -694,7 +695,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                   const SizedBox(width: 6),
                   Expanded(flex: 3, child: _field(_sellingPrice, 'سعر البيع', keyboardType: const TextInputType.numberWithOptions(decimal: true))),
                   const SizedBox(width: 6),
-                  SizedBox(
+                  AppControlSpacing.wrap(SizedBox(
                       width: 43,
                       height: 56,
                       child: ElevatedButton(
@@ -708,7 +709,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                         ),
                         child: const AppSvgIcon(name: 'plus', color: Colors.white, size: 21),
                       ),
-                  ),
+                  )),
                 ],
               ),
               Container(
