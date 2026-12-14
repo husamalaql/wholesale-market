@@ -299,7 +299,10 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         width: 76,
         height: AppButtonStyles.controlHeight,
         child: InputDecorator(
-          decoration: _compactDecoration('رقم التسجيل'),
+          decoration: _compactDecoration('').copyWith(
+            labelText: null,
+            floatingLabelBehavior: FloatingLabelBehavior.never,
+          ),
           child: Center(
             child: Text(_code?.toString() ?? '—', style: AppInputStyles.inputText),
           ),
@@ -437,35 +440,43 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         ),
       );
 
-  Widget _dateField() => Padding(
-    padding: const EdgeInsets.only(bottom: 5),
-    child: SizedBox(
-    width: 142,
-    height: AppButtonStyles.controlHeight,
-    child: InkWell(
-      borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
-      onTap: () async {
-        final selected = await showDatePicker(
-          context: context,
-          initialDate: _date,
-          firstDate: DateTime(2000),
-          lastDate: DateTime(2100),
-        );
-        if (selected != null) setState(() => _date = selected);
-      },
-      child: InputDecorator(
-        decoration: _compactDecoration('التاريخ'),
-        child: Align(
-          alignment: Alignment.centerRight,
-          child: Text(
-            '${_date.year.toString().padLeft(4, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.day.toString().padLeft(2, '0')}',
-            style: AppInputStyles.inputText.copyWith(fontSize: (AppInputStyles.inputText.fontSize ?? 14) + 1),
+  Widget _dateField() {
+    final dateText =
+        '${_date.year.toString().padLeft(4, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.day.toString().padLeft(2, '0')}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 5),
+      child: IntrinsicWidth(
+        child: SizedBox(
+          height: AppButtonStyles.controlHeight,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
+            onTap: () async {
+              final selected = await showDatePicker(
+                context: context,
+                initialDate: _date,
+                firstDate: DateTime(2000),
+                lastDate: DateTime(2100),
+              );
+              if (selected != null) setState(() => _date = selected);
+            },
+            child: InputDecorator(
+              decoration: _compactDecoration('').copyWith(
+                labelText: null,
+                floatingLabelBehavior: FloatingLabelBehavior.never,
+              ),
+              child: Text(
+                dateText,
+                textDirection: TextDirection.ltr,
+                style: AppInputStyles.inputText.copyWith(
+                  fontSize: (AppInputStyles.inputText.fontSize ?? 14) + 1,
+                ),
+              ),
+            ),
           ),
         ),
       ),
-    ),
-    ),
-  );
+    );
+  }
 
   Widget _action(String label, String icon, Color color, VoidCallback? action) =>
       SizedBox(
@@ -590,15 +601,24 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      textDirection: TextDirection.ltr,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        _recordNavigationButton(forward: false),
-                        const SizedBox(width: 4),
-                        _recordCodeField(),
-                        const SizedBox(width: 4),
-                        _recordNavigationButton(forward: true),
-                        const SizedBox(width: 12),
                         _dateField(),
+                        const Spacer(),
+                        Directionality(
+                          textDirection: TextDirection.rtl,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _recordNavigationButton(forward: true),
+                              const SizedBox(width: 5),
+                              _recordCodeField(),
+                              const SizedBox(width: 5),
+                              _recordNavigationButton(forward: false),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                     Row(
@@ -660,9 +680,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                   const SizedBox(width: 6),
                   Expanded(flex: 3, child: _field(_sellingPrice, 'سعر البيع', keyboardType: const TextInputType.numberWithOptions(decimal: true))),
                   const SizedBox(width: 6),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: SizedBox(
+                  SizedBox(
                       width: 43,
                       height: AppButtonStyles.controlHeight,
                       child: ElevatedButton(
@@ -672,7 +690,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                         ),
                         child: const AppSvgIcon(name: 'plus', color: Colors.white, size: 21),
                       ),
-                    ),
                   ),
                 ],
               ),
@@ -687,18 +704,21 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                   textDirection: TextDirection.rtl,
                   child: Column(
                     children: [
-                      const SizedBox(
-                        height: 38,
-                        child: ColoredBox(
-                          color: AppColors.primary,
-                          child: Row(
-                            children: [
-                              Expanded(child: Center(child: Text('الصنف', style: _itemTableHeaderStyle))),
-                              SizedBox(width: 66, child: Center(child: Text('الكمية', style: _itemTableHeaderStyle))),
-                              SizedBox(width: 90, child: Center(child: Text('سعر البيع', style: _itemTableHeaderStyle))),
-                              SizedBox(width: 38, child: Center(child: Text('حذف', style: _itemTableHeaderStyle))),
-                            ],
+                      Container(
+                        height: 40,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFE6EEE9),
+                          border: Border(
+                            bottom: BorderSide(color: Color(0xFF82958A), width: 1.4),
                           ),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(child: _tableHeaderCell('الصنف')),
+                            _tableHeaderCell('الكمية', width: 66, withDivider: true),
+                            _tableHeaderCell('سعر البيع', width: 90, withDivider: true),
+                            _tableHeaderCell('حذف', width: 38, withDivider: true),
+                          ],
                         ),
                       ),
                       if (_vehicleItems.isEmpty)
@@ -719,22 +739,32 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                             ),
                             child: Row(
                               children: [
-                                Expanded(child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                                  child: Text(_vehicleItems[i]['item_name'].toString(),
+                                Expanded(child: _tableBodyCell(
+                                  Text(_vehicleItems[i]['item_name'].toString(),
                                     maxLines: 1, overflow: TextOverflow.ellipsis,
                                     textAlign: TextAlign.center, style: _itemTableTextStyle),
                                 )),
-                                SizedBox(width: 66, child: Center(child: Text(_vehicleItems[i]['quantity'].toString(), style: _itemTableTextStyle))),
-                                SizedBox(width: 90, child: Center(child: Text(_vehicleItems[i]['selling_price'].toString(), style: _itemTableTextStyle))),
+                                _tableBodyCell(
+                                  Text(_vehicleItems[i]['quantity'].toString(), style: _itemTableTextStyle),
+                                  width: 66,
+                                ),
+                                _tableBodyCell(
+                                  Text(_vehicleItems[i]['selling_price'].toString(), style: _itemTableTextStyle),
+                                  width: 90,
+                                ),
                                 SizedBox(
                                   width: 38,
-                                  child: IconButton(
+                                  child: DecoratedBox(
+                                    decoration: const BoxDecoration(
+                                      border: Border(right: BorderSide(color: Color(0xFFE1E7E3), width: .7)),
+                                    ),
+                                    child: IconButton(
                                     tooltip: 'حذف الصنف',
                                     padding: EdgeInsets.zero,
                                     visualDensity: VisualDensity.compact,
                                     onPressed: _busy ? null : () => setState(() => _vehicleItems.removeAt(i)),
                                     icon: const AppSvgIcon(name: 'trash', color: AppColors.error, size: 17),
+                                  ),
                                   ),
                                 ),
                               ],
@@ -749,8 +779,35 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         ),
   );
 
+  Widget _tableHeaderCell(String label, {double? width, bool withDivider = false}) {
+    final child = Center(
+      child: Text(label, style: _itemTableHeaderStyle, textAlign: TextAlign.center),
+    );
+    return SizedBox(
+      width: width,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: withDivider
+              ? const Border(right: BorderSide(color: Color(0xFFCBD7D0), width: .8))
+              : null,
+        ),
+        child: child,
+      ),
+    );
+  }
+
+  Widget _tableBodyCell(Widget child, {double? width}) => SizedBox(
+        width: width,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            border: Border(right: BorderSide(color: Color(0xFFE1E7E3), width: .7)),
+          ),
+          child: Center(child: child),
+        ),
+      );
+
   static const TextStyle _itemTableHeaderStyle = TextStyle(
-    color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800,
+    color: Color(0xFF202824), fontSize: 13, fontWeight: FontWeight.w800,
   );
 
   static const TextStyle _itemTableTextStyle = TextStyle(
@@ -760,8 +817,10 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   Widget _field(TextEditingController controller, String label,
           {TextInputType? keyboardType, bool required = false}) =>
       Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: TextFormField(
+        padding: const EdgeInsets.only(bottom: 7),
+        child: SizedBox(
+          height: AppButtonStyles.controlHeight,
+          child: TextFormField(
           controller: controller,
           keyboardType: keyboardType,
           decoration: _compactDecoration(label),
@@ -769,6 +828,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           validator: required
               ? (value) => value == null || value.trim().isEmpty ? 'هذا الحقل مطلوب' : null
               : null,
+          ),
         ),
       );
 }
