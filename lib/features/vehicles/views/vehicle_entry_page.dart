@@ -465,7 +465,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     final dateText =
         '${_date.year.toString().padLeft(4, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.day.toString().padLeft(2, '0')}';
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.all(AppControlSpacing.margin),
       child: IntrinsicWidth(
         child: SizedBox(
           child: InkWell(
@@ -612,7 +612,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                   Expanded(child: _action('جديد', 'plus', const Color(0xFF9A6A20), _busy ? null : _newRecord)),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 0),
               Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
