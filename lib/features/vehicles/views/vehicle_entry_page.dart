@@ -292,7 +292,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       AppInputStyles.decoration(label: label).copyWith(
         isDense: true,
         constraints: const BoxConstraints.tightFor(height: AppInputStyles.fieldHeight),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 8),
         labelStyle: const TextStyle(color: Color(0xFF8A9690), fontSize: 15, fontWeight: FontWeight.w400),
         hintStyle: const TextStyle(color: Color(0xFFB8C2BC), fontSize: 15),
       );
