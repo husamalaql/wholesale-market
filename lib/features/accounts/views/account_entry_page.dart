@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_button_styles.dart';
+import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
@@ -144,7 +145,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
     required Color color,
     required VoidCallback? onPressed,
   }) =>
-      SizedBox(
+      AppControlSpacing.wrap(SizedBox(
         height: AppButtonStyles.controlHeight,
         child: ElevatedButton.icon(
           onPressed: onPressed,
@@ -160,7 +161,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
             padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8)),
           ),
         ),
-      );
+      ));
 
 
   final _repo = AccountsRepository();
@@ -372,15 +373,12 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
   /// ينشئ حقلاً موحداً مع دعم التحقق من صحة المدخلات.
   Widget _field(TextEditingController controller, String label,
       {TextInputType? keyboard, String? Function(String?)? validator}) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 13),
-        child: TextFormField(
+      AppControlSpacing.wrap(TextFormField(
           controller: controller,
           keyboardType: keyboard,
           decoration: AppInputStyles.decoration(label: label),
           validator: validator,
-        ),
-      );
+        ));
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -451,7 +449,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                                   ? 'أدخل وحدة الصنف'
                                   : null),
                         if (widget.type.expenseType)
-                          DropdownButtonFormField<String>(
+                          AppControlSpacing.wrap(DropdownButtonFormField<String>(
                             initialValue: _expenseType,
                             decoration: AppInputStyles.decoration(label: 'نوع المصروف'),
                             items: const [
@@ -459,7 +457,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                               DropdownMenuItem(value: 'general', child: Text('مصروف عام')),
                             ],
                             onChanged: (v) => setState(() => _expenseType = v ?? 'truck'),
-                          ),
+                          )),
                         if (widget.type.currency) ...[
                           _field(_symbol, 'رمز العملة',
                               validator: (v) => v == null || v.trim().isEmpty
@@ -494,7 +492,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              const SizedBox(width: 10),
+                              const SizedBox(width: 0),
                               Switch(
                                 value: _active,
                                 activeThumbColor: AppColors.success,
@@ -529,7 +527,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                           ],
                         ),
                         if (_editing) ...[
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 0),
                           Row(
                             children: [
                               Expanded(
