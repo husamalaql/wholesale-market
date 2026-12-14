@@ -180,7 +180,7 @@ class _DialogAction extends StatelessWidget {
             height: AppDialogStyles.actionHeight,
             child: Center(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text(
                   label,
                   textAlign: TextAlign.center,
