@@ -11,6 +11,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../../core/theme/app_button_styles.dart';
+import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
 import '../../../shared/widgets/app_back_button.dart';
@@ -290,23 +291,23 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppInputStyles.borderRadius), border: Border.all(color: const Color(0xFFDCE5DF))),
             child: Column(children: [
-              TextField(
+              AppControlSpacing.wrap(TextField(
                 controller: _filter,
                 decoration: AppInputStyles.decoration(label: 'بحث باسم المورد أو هاتفه أو رقم المركبة أو السائق'),
-              ),
-              const SizedBox(height: 9),
+              )),
+              const SizedBox(height: 0),
               Row(children: [
-                Expanded(child: OutlinedButton(
+                Expanded(child: AppControlSpacing.wrap(OutlinedButton(
                   onPressed: () async { final d = await _pickDate(_from); if (d != null) { setState(() => _from = d); _applyFilters(); } },
                   style: AppButtonStyles.outlined(),
                   child: Text(_dateText(_from.toIso8601String())),
-                )),
-                const SizedBox(width: 8),
+                ))),
+                const SizedBox(width: 0),
                 Expanded(child: OutlinedButton(
                   onPressed: () async { final d = await _pickDate(_to); if (d != null) { setState(() => _to = d); _applyFilters(); } },
                   style: AppButtonStyles.outlined(),
                   child: Text(_dateText(_to.toIso8601String())),
-                )),
+                ))),
               ]),
             ]),
           ),
