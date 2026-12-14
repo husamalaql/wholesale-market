@@ -291,13 +291,18 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   InputDecoration _compactDecoration(String label) =>
       AppInputStyles.decoration(label: label).copyWith(
         isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+        constraints: const BoxConstraints(minHeight: AppButtonStyles.controlHeight),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 13),
       );
 
-  Widget _recordCodeField() => InputDecorator(
-        decoration: _compactDecoration('رقم التسجيل'),
-        child: Center(
-          child: Text(_code?.toString() ?? '—', style: AppInputStyles.inputText),
+  Widget _recordCodeField() => SizedBox(
+        width: 76,
+        height: AppButtonStyles.controlHeight,
+        child: InputDecorator(
+          decoration: _compactDecoration('رقم التسجيل'),
+          child: Center(
+            child: Text(_code?.toString() ?? '—', style: AppInputStyles.inputText),
+          ),
         ),
       );
 
@@ -305,7 +310,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   Widget _recordNavigationButton({required bool forward}) {
     final enabled = forward ? _canMoveNext : _canMovePrevious;
     return SizedBox(
-      width: 42,
+      width: 36,
       height: AppButtonStyles.controlHeight,
       child: Tooltip(
         message: forward ? 'التسجيل التالي' : 'التسجيل السابق',
@@ -329,7 +334,9 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   }
 
   Widget _supplierAutocomplete() => Padding(
-    padding: const EdgeInsets.only(bottom: 6),
+    padding: const EdgeInsets.only(bottom: 5),
+    child: SizedBox(
+    height: AppButtonStyles.controlHeight,
     child: Autocomplete<String>(
       key: ValueKey(_supplierId),
       initialValue: TextEditingValue(text: _supplierDisplay(_supplierId)),
@@ -351,7 +358,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           controller: controller,
           focusNode: focusNode,
           decoration: _compactDecoration('المورد'),
-          style: AppInputStyles.inputText,
+          style: AppInputStyles.inputText.copyWith(fontSize: AppInputStyles.inputText.fontSize + 1),
           onChanged: (_) {
             if (_supplierId != null) _supplierId = null;
           },
@@ -394,7 +401,9 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     required ValueChanged<String?> onChanged,
     bool currency = false,
   }) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.only(bottom: 5),
+        child: SizedBox(
+        height: AppButtonStyles.controlHeight,
         child: DropdownButtonFormField<String>(
           initialValue: rows.any((row) => row['id'] == value) ? value : null,
           isExpanded: true,
@@ -424,10 +433,14 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           onChanged: onChanged,
           validator: (selected) => selected == null ? 'اختر $label' : null,
         ),
+        ),
       );
 
   Widget _dateField() => Padding(
-    padding: const EdgeInsets.only(bottom: 6),
+    padding: const EdgeInsets.only(bottom: 5),
+    child: SizedBox(
+    width: 142,
+    height: AppButtonStyles.controlHeight,
     child: InkWell(
       borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
       onTap: () async {
@@ -449,6 +462,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           ),
         ),
       ),
+    ),
     ),
   );
 
@@ -553,7 +567,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     body: _loading
       ? const Center(child: CircularProgressIndicator())
       : SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(9, 8, 9, 12),
+          padding: const EdgeInsets.fromLTRB(9, 2, 9, 4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -568,7 +582,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                   Expanded(child: _action('جديد', 'plus', const Color(0xFF9A6A20), _busy ? null : _newRecord)),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 5),
               Form(
                 key: _formKey,
                 child: Column(
@@ -577,13 +591,13 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(flex: 4, child: _recordCodeField()),
-                        const SizedBox(width: 5),
                         _recordNavigationButton(forward: false),
-                        const SizedBox(width: 5),
+                        const SizedBox(width: 4),
+                        _recordCodeField(),
+                        const SizedBox(width: 4),
                         _recordNavigationButton(forward: true),
-                        const SizedBox(width: 5),
-                        Expanded(flex: 4, child: _dateField()),
+                        const SizedBox(width: 12),
+                        _dateField(),
                       ],
                     ),
                     Row(
@@ -601,19 +615,19 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: _field(_vehicleNumber, 'رقم المركبة', required: true)),
-                        const SizedBox(width: 7),
-                        Expanded(child: _field(_driverName, 'اسم السائق', required: true)),
-                        const SizedBox(width: 7),
-                        Expanded(child: _field(_reference, 'المرجع')),
+                        Expanded(flex: 2, child: _field(_vehicleNumber, 'رقم المركبة', required: true)),
+                        const SizedBox(width: 6),
+                        Expanded(flex: 3, child: _field(_driverName, 'اسم السائق', required: true)),
+                        const SizedBox(width: 6),
+                        Expanded(flex: 2, child: _field(_reference, 'المرجع')),
                       ],
                     ),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(flex: 3, child: _field(_statement, 'البيان')),
-                        const SizedBox(width: 7),
-                        Expanded(flex: 1, child: _dropdown(
+                        Expanded(flex: 5, child: _field(_statement, 'البيان')),
+                        const SizedBox(width: 6),
+                        Expanded(flex: 2, child: _dropdown(
                           label: 'المخزن', value: _warehouseId,
                           rows: _lookups['warehouses'] ?? [],
                           onChanged: (v) => setState(() => _warehouseId = v),
@@ -664,7 +678,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
               Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  border: Border.all(color: const Color(0xFF87968E), width: 1.2),
+                  border: Border.all(color: const Color(0xFF64766C), width: 1.8),
                   borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
                 ),
                 clipBehavior: Clip.antiAlias,
@@ -735,11 +749,11 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   );
 
   static const TextStyle _itemTableHeaderStyle = TextStyle(
-    color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700,
+    color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800,
   );
 
   static const TextStyle _itemTableTextStyle = TextStyle(
-    color: Color(0xFF202824), fontSize: 12, fontWeight: FontWeight.w500,
+    color: Color(0xFF202824), fontSize: 13, fontWeight: FontWeight.w600,
   );
 
   Widget _field(TextEditingController controller, String label,
