@@ -303,11 +303,11 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
                   child: Text(_dateText(_from.toIso8601String())),
                 ))),
                 const SizedBox(width: 0),
-                Expanded(child: OutlinedButton(
+                Expanded(child: AppControlSpacing.wrap(OutlinedButton(
                   onPressed: () async { final d = await _pickDate(_to); if (d != null) { setState(() => _to = d); _applyFilters(); } },
                   style: AppButtonStyles.outlined(),
                   child: Text(_dateText(_to.toIso8601String())),
-                ))),
+                )))),
               ]),
             ]),
           ),
