@@ -17,7 +17,7 @@ class AppButtonStyles {
         disabledForegroundColor: Colors.white70,
         minimumSize: const Size.fromHeight(controlHeight),
         elevation: 0,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 15),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(borderRadius),
         ),
@@ -37,7 +37,7 @@ class AppButtonStyles {
         foregroundColor: foregroundColor,
         backgroundColor: backgroundColor,
         minimumSize: const Size.fromHeight(controlHeight),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 14),
         side: BorderSide(color: borderColor, width: 1.3),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(borderRadius),
@@ -54,7 +54,7 @@ class AppButtonStyles {
         foregroundColor: AppColors.white,
         minimumSize: const Size.fromHeight(50),
         elevation: 0,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 13),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
         ),
