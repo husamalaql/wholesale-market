@@ -341,7 +341,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   }
 
   Widget _supplierAutocomplete() => Padding(
-    padding: const EdgeInsets.only(bottom: 5),
+    padding: const EdgeInsets.only(bottom: 3.75),
     child: SizedBox(
     height: AppInputStyles.fieldHeight,
     child: Autocomplete<String>(
@@ -409,7 +409,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     required ValueChanged<String?> onChanged,
     bool currency = false,
   }) => Padding(
-        padding: const EdgeInsets.only(bottom: 5),
+        padding: const EdgeInsets.only(bottom: 3.75),
         child: SizedBox(
         height: AppInputStyles.fieldHeight,
         child: DropdownButtonFormField<String>(
@@ -448,7 +448,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     final dateText =
         '${_date.year.toString().padLeft(4, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.day.toString().padLeft(2, '0')}';
     return Padding(
-      padding: const EdgeInsets.only(bottom: 5),
+      padding: const EdgeInsets.only(bottom: 3.75),
       child: IntrinsicWidth(
         child: SizedBox(
           height: AppInputStyles.fieldHeight,
@@ -588,7 +588,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     body: _loading
       ? const Center(child: CircularProgressIndicator())
       : SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(9, 2, 9, 4),
+          padding: const EdgeInsets.fromLTRB(9, 1.5, 9, 3),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -603,7 +603,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                   Expanded(child: _action('جديد', 'plus', const Color(0xFF9A6A20), _busy ? null : _newRecord)),
                 ],
               ),
-              const SizedBox(height: 5),
+              const SizedBox(height: 3.75),
               Form(
                 key: _formKey,
                 child: Column(
@@ -667,11 +667,11 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                   ],
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 1.5),
               const Align(
                 alignment: Alignment.centerRight,
                 child: Padding(
-                  padding: EdgeInsets.only(bottom: 5),
+                  padding: EdgeInsets.only(bottom: 3.75),
                   child: Text('إضافة الأصناف', style: TextStyle(
                     color: AppColors.primary, fontSize: 14, fontWeight: FontWeight.w800,
                   )),
@@ -829,7 +829,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   Widget _field(TextEditingController controller, String label,
           {TextInputType? keyboardType, bool required = false}) =>
       Padding(
-        padding: const EdgeInsets.only(bottom: 7),
+        padding: const EdgeInsets.only(bottom: 5.25),
         child: SizedBox(
           height: AppInputStyles.fieldHeight,
           child: TextFormField(
