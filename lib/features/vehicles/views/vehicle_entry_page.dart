@@ -306,7 +306,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
             floatingLabelBehavior: FloatingLabelBehavior.never,
           ),
           child: Center(
-            child: Text(_code?.toString() ?? '—', style: AppInputStyles.inputText.copyWith(fontSize: 16)),
+            child: Text(_code?.toString() ?? '—', style: AppInputStyles.inputText.copyWith(fontSize: 17)),
           ),
         ),
       );
@@ -366,7 +366,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           controller: controller,
           focusNode: focusNode,
           decoration: _compactDecoration('المورد'),
-          style: AppInputStyles.inputText.copyWith(fontSize: (AppInputStyles.inputText.fontSize ?? 14) + 2),
+          style: AppInputStyles.inputText.copyWith(fontSize: (AppInputStyles.inputText.fontSize ?? 14) + 3),
           onChanged: (_) {
             if (_supplierId != null) _supplierId = null;
           },
@@ -391,7 +391,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 hoverColor: AppColors.primary.withValues(alpha: .08),
                 title: Text(_supplierDisplay(id), style: const TextStyle(
-                  color: Color(0xFF202824), fontSize: 14, fontWeight: FontWeight.w600,
+                  color: Color(0xFF202824), fontSize: 15, fontWeight: FontWeight.w600,
                 )),
                 onTap: () => onSelected(id),
               )).toList(),
@@ -422,7 +422,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           elevation: 8,
           menuMaxHeight: 260,
           decoration: _compactDecoration(label),
-          style: const TextStyle(color: Color(0xFF202824), fontSize: 15, fontWeight: FontWeight.w700),
+          style: const TextStyle(color: Color(0xFF202824), fontSize: 16, fontWeight: FontWeight.w700),
           items: rows.map((row) => DropdownMenuItem<String>(
             value: row['id'] as String,
             child: Text(
@@ -471,7 +471,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                 dateText,
                 textDirection: TextDirection.ltr,
                 style: AppInputStyles.inputText.copyWith(
-                  fontSize: (AppInputStyles.inputText.fontSize ?? 14) + 2,
+                  fontSize: (AppInputStyles.inputText.fontSize ?? 14) + 3,
                 ),
               ),
             ),
@@ -838,7 +838,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           controller: controller,
           keyboardType: keyboardType,
           decoration: _compactDecoration(label),
-          style: AppInputStyles.inputText.copyWith(fontSize: (AppInputStyles.inputText.fontSize ?? 14) + 2),
+          style: AppInputStyles.inputText.copyWith(fontSize: (AppInputStyles.inputText.fontSize ?? 14) + 3),
           validator: required
               ? (value) => value == null || value.trim().isEmpty ? 'هذا الحقل مطلوب' : null
               : null,
