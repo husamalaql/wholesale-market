@@ -428,7 +428,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     required ValueChanged<String?> onChanged,
     bool currency = false,
   }) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.all(AppControlSpacing.margin),
         child: SizedBox(
         child: DropdownButtonFormField<String>(
           initialValue: rows.any((row) => row['id'] == value) ? value : null,
@@ -606,7 +606,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                   Expanded(child: _action(_editing ? 'تعديل' : 'حفظ', _editing ? 'pencil' : 'save', AppColors.primary, _busy ? null : _save)),
                   const SizedBox(width: 0),
                   Expanded(child: _action('السجل', 'table', const Color(0xFF287C83), _busy ? null : _openHistory)),
-                  const SizedBox(width: 5),
+                  const SizedBox(width: 0),
                   Expanded(child: _action('حذف', 'trash', AppColors.error, _busy || !_editing ? null : _delete)),
                   const SizedBox(width: 5),
                   Expanded(child: _action('جديد', 'plus', const Color(0xFF9A6A20), _busy ? null : _newRecord)),
@@ -655,7 +655,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                         Expanded(flex: 2, child: _field(_vehicleNumber, 'رقم المركبة')),
                         const SizedBox(width: 0),
                         Expanded(flex: 3, child: _field(_driverName, 'اسم السائق')),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 0),
                         Expanded(flex: 2, child: _field(_reference, 'المرجع')),
                       ],
                     ),
