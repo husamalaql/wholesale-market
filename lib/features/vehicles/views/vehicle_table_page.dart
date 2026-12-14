@@ -320,7 +320,9 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
                     scrollDirection: Axis.horizontal,
                     child: Container(
                       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppInputStyles.borderRadius), border: Border.all(color: const Color(0xFFDCE5DF))),
-                      child: DataTable(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(AppInputStyles.borderRadius - 1),
+                        child: DataTable(
                         showCheckboxColumn: false,
                         headingRowHeight: 42,
                         dataRowMinHeight: 38,
@@ -349,6 +351,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
                             DataCell(Text(_dateText(row['date']))),
                           ],
                         )).toList(),
+                        ),
                       ),
                     ),
                   ),
