@@ -414,7 +414,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           elevation: 8,
           menuMaxHeight: 260,
           decoration: _compactDecoration(label),
-          style: const TextStyle(color: Color(0xFF202824), fontSize: 12, fontWeight: FontWeight.w600),
+          style: const TextStyle(color: Color(0xFF202824), fontSize: 13, fontWeight: FontWeight.w700),
           items: rows.map((row) => DropdownMenuItem<String>(
             value: row['id'] as String,
             child: Text(
@@ -458,7 +458,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           alignment: Alignment.centerRight,
           child: Text(
             '${_date.year.toString().padLeft(4, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.day.toString().padLeft(2, '0')}',
-            style: AppInputStyles.inputText,
+            style: AppInputStyles.inputText.copyWith(fontSize: AppInputStyles.inputText.fontSize + 1),
           ),
         ),
       ),
@@ -764,7 +764,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           controller: controller,
           keyboardType: keyboardType,
           decoration: _compactDecoration(label),
-          style: AppInputStyles.inputText,
+          style: AppInputStyles.inputText.copyWith(fontSize: AppInputStyles.inputText.fontSize + 1),
           validator: required
               ? (value) => value == null || value.trim().isEmpty ? 'هذا الحقل مطلوب' : null
               : null,
