@@ -27,7 +27,7 @@ class AppInputStyles {
       filled: true,
       fillColor: const Color(0xFFF1F4F2),
       constraints: const BoxConstraints(minHeight: fieldHeight),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
       labelStyle: const TextStyle(
         color: Color(0xFF8A9690),
         fontSize: AppTextSizes.input,
