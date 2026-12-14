@@ -344,24 +344,24 @@ class _HomePageState extends State<HomePage> {
                           ? 'أدخل الاسم اللاتيني'
                           : null,
                     ),
-                    const SizedBox(height: 13),
+                    const SizedBox(height: 0),
                     AuthTextField(
                       controller: _institutionPhone,
                       label: 'الهاتف',
                       keyboardType: TextInputType.phone,
                     ),
-                    const SizedBox(height: 13),
+                    const SizedBox(height: 0),
                     AuthTextField(
                       controller: _institutionAddress,
                       label: 'العنوان',
                     ),
-                    const SizedBox(height: 13),
+                    const SizedBox(height: 0),
                     AuthTextField(
                       controller: _owner,
                       label: 'المالك',
                       textCapitalization: TextCapitalization.words,
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 0),
                     _submitButton('تسجيل المؤسسة', _registerInstitution),
                   ],
                 ),
@@ -395,7 +395,7 @@ class _HomePageState extends State<HomePage> {
                           ? 'أدخل اسم المستخدم'
                           : null,
                     ),
-                    const SizedBox(height: 13),
+                    const SizedBox(height: 0),
                     AppControlSpacing.wrap(DropdownButtonFormField<PasswordType>(
                       initialValue: _passwordType,
                       decoration: AppInputStyles.decoration(label: 'نوع كلمة المرور'),
@@ -421,14 +421,14 @@ class _HomePageState extends State<HomePage> {
                         });
                       },
                     )),
-                    const SizedBox(height: 13),
+                    const SizedBox(height: 0),
                     AuthPasswordField(
                       controller: _password,
                       focusNode: _registrationPasswordFocus,
                       type: _passwordType,
                       label: 'كلمة المرور',
                     ),
-                    const SizedBox(height: 13),
+                    const SizedBox(height: 0),
                     AuthTextField(
                       controller: _job,
                       label: 'الوظيفة',
@@ -437,7 +437,7 @@ class _HomePageState extends State<HomePage> {
                           ? 'أدخل الوظيفة'
                           : null,
                     ),
-                    const SizedBox(height: 13),
+                    const SizedBox(height: 0),
                     AuthTextField(
                       controller: _fullName,
                       label: 'الاسم الكامل',
@@ -446,18 +446,18 @@ class _HomePageState extends State<HomePage> {
                           ? 'أدخل الاسم الكامل'
                           : null,
                     ),
-                    const SizedBox(height: 13),
+                    const SizedBox(height: 0),
                     AuthTextField(
                       controller: _userPhone,
                       label: 'الهاتف',
                       keyboardType: TextInputType.phone,
                     ),
-                    const SizedBox(height: 13),
+                    const SizedBox(height: 0),
                     AuthTextField(
                       controller: _userAddress,
                       label: 'العنوان',
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 0),
                     _submitButton('تسجيل المستخدم', _registerFirstUser),
                   ],
                 ),
@@ -495,7 +495,7 @@ class _HomePageState extends State<HomePage> {
                     onSubmitted: (_) => _login(),
                   ),
                   if (_auth.biometricEnabled) ...[
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 0),
                     SizedBox(
                       width: double.infinity,
                       child: AppControlSpacing.wrap(OutlinedButton.icon(
@@ -511,7 +511,7 @@ class _HomePageState extends State<HomePage> {
                       )),
                     ),
                   ],
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 0),
                   _submitButton('دخول', _login),
                 ],
               ),
@@ -591,7 +591,7 @@ class _HomePageState extends State<HomePage> {
                 constraints: const BoxConstraints(maxWidth: 520),
                 child: Column(
                   children: [
-                    SizedBox(
+                    AppControlSpacing.wrap(SizedBox(
                   width: double.infinity,
                   height: 66,
                   child: ElevatedButton(
@@ -615,9 +615,9 @@ class _HomePageState extends State<HomePage> {
                       style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                     ),
                   ),
-                ),
+                )),
                 const SizedBox(height: 0),
-                SizedBox(
+                AppControlSpacing.wrap(SizedBox(
                   width: double.infinity,
                   height: 66,
                   child: ElevatedButton(
