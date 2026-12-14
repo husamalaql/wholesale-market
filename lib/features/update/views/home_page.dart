@@ -258,7 +258,7 @@ class _HomePageState extends State<HomePage> {
         ),
       );
 
-  Widget _submitButton(String label, VoidCallback onPressed) => SizedBox(
+  Widget _submitButton(String label, VoidCallback onPressed) => AppControlSpacing.wrap(SizedBox(
         width: double.infinity,
         child: ElevatedButton(
           style: AppButtonStyles.primary(AppColors.primary),
@@ -274,7 +274,7 @@ class _HomePageState extends State<HomePage> {
                 )
               : Text(label),
         ),
-      );
+      ));
 
   Widget _imagePicker({
     required Uint8List? bytes,
@@ -336,7 +336,7 @@ class _HomePageState extends State<HomePage> {
                           ? 'أدخل اسم المؤسسة'
                           : null,
                     ),
-                    const SizedBox(height: 13),
+                    const SizedBox(height: 0),
                     AuthTextField(
                       controller: _latinName,
                       label: 'الاسم اللاتيني',
@@ -396,7 +396,7 @@ class _HomePageState extends State<HomePage> {
                           : null,
                     ),
                     const SizedBox(height: 13),
-                    DropdownButtonFormField<PasswordType>(
+                    AppControlSpacing.wrap(DropdownButtonFormField<PasswordType>(
                       initialValue: _passwordType,
                       decoration: AppInputStyles.decoration(label: 'نوع كلمة المرور'),
                       items: const [
@@ -420,7 +420,7 @@ class _HomePageState extends State<HomePage> {
                           _password.clear();
                         });
                       },
-                    ),
+                    )),
                     const SizedBox(height: 13),
                     AuthPasswordField(
                       controller: _password,
@@ -498,7 +498,7 @@ class _HomePageState extends State<HomePage> {
                     const SizedBox(height: 14),
                     SizedBox(
                       width: double.infinity,
-                      child: OutlinedButton.icon(
+                      child: AppControlSpacing.wrap(OutlinedButton.icon(
                         onPressed: _loginPending || _auth.biometricBusy
                             ? null
                             : _loginWithBiometrics,
@@ -508,7 +508,7 @@ class _HomePageState extends State<HomePage> {
                         ),
                         icon: const AppSvgIcon(name: 'fingerprint', color: AppColors.primary),
                         label: const Text('الدخول بالبصمة'),
-                      ),
+                      )),
                     ),
                   ],
                   const SizedBox(height: 18),
@@ -616,7 +616,7 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 0),
                 SizedBox(
                   width: double.infinity,
                   height: 66,
@@ -636,7 +636,7 @@ class _HomePageState extends State<HomePage> {
                       'تسجيل مركبة',
                       style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                     ),
-                  ),
+                  )),
                     ),
                   ],
                 ),
@@ -673,10 +673,10 @@ class _HomePageState extends State<HomePage> {
                   textDirection: TextDirection.rtl,
                 ),
                 const SizedBox(height: 16),
-                ElevatedButton(
+                AppControlSpacing.wrap(ElevatedButton(
                   onPressed: _auth.retryInitialization,
                   child: const Text('إعادة المحاولة'),
-                ),
+                )),
               ],
             ),
           ),
