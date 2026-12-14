@@ -314,7 +314,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
             floatingLabelBehavior: FloatingLabelBehavior.never,
           ),
           child: Center(
-            child: Text(_code?.toString() ?? '—', style: AppInputStyles.inputText),
+            child: Text(_code?.toString() ?? '—', style: AppInputStyles.inputText.copyWith(fontSize: _controlFontSize)),
           ),
         ),
       );
@@ -399,7 +399,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 hoverColor: AppColors.primary.withValues(alpha: .08),
                 title: Text(_supplierDisplay(id), style: const TextStyle(
-                  color: Color(0xFF202824), fontSize: 13, fontWeight: FontWeight.w600,
+                  color: Color(0xFF202824), fontSize: _controlFontSize, fontWeight: FontWeight.w600,
                 )),
                 onTap: () => onSelected(id),
               )).toList(),
@@ -418,7 +418,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     required ValueChanged<String?> onChanged,
     bool currency = false,
   }) => Padding(
-        padding: const EdgeInsets.only(bottom: 3.75),
+        padding: const EdgeInsets.only(bottom: _verticalGap),
         child: SizedBox(
         height: AppInputStyles.fieldHeight,
         child: DropdownButtonFormField<String>(
@@ -457,7 +457,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     final dateText =
         '${_date.year.toString().padLeft(4, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.day.toString().padLeft(2, '0')}';
     return Padding(
-      padding: const EdgeInsets.only(bottom: 3.75),
+      padding: const EdgeInsets.only(bottom: _verticalGap),
       child: IntrinsicWidth(
         child: SizedBox(
           height: AppInputStyles.fieldHeight,
@@ -608,7 +608,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                   Expanded(child: _action('السجل', 'table', const Color(0xFF287C83), _busy ? null : _openHistory)),
                   const SizedBox(width: _horizontalGap),
                   Expanded(child: _action('حذف', 'trash', AppColors.error, _busy || !_editing ? null : _delete)),
-                  const SizedBox(width: 5),
+                  const SizedBox(width: _horizontalGap),
                   Expanded(child: _action('جديد', 'plus', const Color(0xFF9A6A20), _busy ? null : _newRecord)),
                 ],
               ),
@@ -630,9 +630,9 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               _recordNavigationButton(forward: true),
-                              const SizedBox(width: 5),
+                              const SizedBox(width: _horizontalGap),
                               _recordCodeField(),
-                              const SizedBox(width: 5),
+                              const SizedBox(width: _horizontalGap),
                               _recordNavigationButton(forward: false),
                             ],
                           ),
@@ -657,7 +657,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                         Expanded(flex: 2, child: _field(_vehicleNumber, 'رقم المركبة', required: true)),
                         const SizedBox(width: _horizontalGap),
                         Expanded(flex: 3, child: _field(_driverName, 'اسم السائق', required: true)),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: _horizontalGap),
                         Expanded(flex: 2, child: _field(_reference, 'المرجع')),
                       ],
                     ),
@@ -665,7 +665,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(flex: 5, child: _field(_statement, 'البيان')),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: _horizontalGap),
                         Expanded(flex: 2, child: _dropdown(
                           label: 'المخزن', value: _warehouseId,
                           rows: _lookups['warehouses'] ?? [],
@@ -680,7 +680,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
               const Align(
                 alignment: Alignment.centerRight,
                 child: Padding(
-                  padding: EdgeInsets.only(bottom: 3.75),
+                  padding: EdgeInsets.only(bottom: _verticalGap),
                   child: Text('إضافة الأصناف', style: TextStyle(
                     color: AppColors.primary, fontSize: 14, fontWeight: FontWeight.w800,
                   )),
@@ -693,11 +693,11 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                     label: 'الصنف', value: _itemId, rows: _lookups['items'] ?? [],
                     onChanged: (v) => setState(() => _itemId = v),
                   )),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: _horizontalGap),
                   Expanded(flex: 2, child: _field(_quantity, 'الكمية', keyboardType: TextInputType.number)),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: _horizontalGap),
                   Expanded(flex: 3, child: _field(_sellingPrice, 'سعر البيع', keyboardType: const TextInputType.numberWithOptions(decimal: true))),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: _horizontalGap),
                   SizedBox(
                       width: 43,
                       height: AppInputStyles.fieldHeight,
