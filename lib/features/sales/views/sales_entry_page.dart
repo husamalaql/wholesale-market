@@ -801,10 +801,13 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
         excludeSaleId: _recordId,
       );
       if (!mounted) return;
-      final currency = (_lookups['currencies'] ?? const <Map<String, Object?>>[])
+      final currencyRows = (_lookups['currencies'] ??
+              const <Map<String, Object?>>[])
           .where((row) => row['id'] == currencyId)
-          .firstOrNull;
-      final symbol = (currency?['symbol'] ?? '').toString();
+          .toList();
+      final symbol = currencyRows.isEmpty
+          ? ''
+          : (currencyRows.first['symbol'] ?? '').toString();
       final selected = await _showSearchTableDialog(
         title: _saleType == 'deferred' ? 'اختيار العميل' : 'اختيار الصندوق',
         rows: rows,
