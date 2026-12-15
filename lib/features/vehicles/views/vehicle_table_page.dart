@@ -300,40 +300,59 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
       child: Padding(
         padding: const EdgeInsets.all(8),
         child: Column(children: [
-          Column(children: [
-            AppControlSpacing.wrap(TextField(
-              controller: _filter,
-              decoration: AppInputStyles.decoration(label: 'بحث باسم المورد أو هاتفه أو رقم المركبة أو السائق'),
-            )),
-            Row(children: [
-              Expanded(child: AppControlSpacing.wrap(OutlinedButton(
-                onPressed: () async { final d = await _pickDate(_from); if (d != null) { setState(() => _from = d); _applyFilters(); } },
-                style: AppButtonStyles.outlined(),
-                child: Text(_dateText(_from.toIso8601String())),
-              ))),
-              const SizedBox(width: 0),
-              Expanded(child: AppControlSpacing.wrap(OutlinedButton(
-                onPressed: () async { final d = await _pickDate(_to); if (d != null) { setState(() => _to = d); _applyFilters(); } },
-                style: AppButtonStyles.outlined(),
-                child: Text(_dateText(_to.toIso8601String())),
-              ))),
-              const SizedBox(width: 4),
-              AppControlSpacing.wrap(OutlinedButton(
-                onPressed: _loading ? null : _toggleSource,
-                style: AppButtonStyles.outlined(),
-                child: Text(_showDrafts ? 'السجل' : 'المسودات'),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppControlSpacing.wrap(TextField(
+                controller: _filter,
+                decoration: AppInputStyles.decoration(label: 'بحث باسم المورد أو هاتفه أو رقم المركبة أو السائق'),
               )),
-            ]),
-          ]),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(child: AppControlSpacing.wrap(OutlinedButton(
+                    onPressed: () async {
+                      final d = await _pickDate(_from);
+                      if (d != null && mounted) {
+                        setState(() => _from = d);
+                        _applyFilters();
+                      }
+                    },
+                    style: AppButtonStyles.outlined(),
+                    child: Text('من: ${_dateText(_from.toIso8601String())}'),
+                  ))),
+                  Expanded(child: AppControlSpacing.wrap(OutlinedButton(
+                    onPressed: () async {
+                      final d = await _pickDate(_to);
+                      if (d != null && mounted) {
+                        setState(() => _to = d);
+                        _applyFilters();
+                      }
+                    },
+                    style: AppButtonStyles.outlined(),
+                    child: Text('إلى: ${_dateText(_to.toIso8601String())}'),
+                  ))),
+                  AppControlSpacing.wrap(OutlinedButton(
+                    onPressed: _loading ? null : _toggleSource,
+                    style: AppButtonStyles.outlined(),
+                    child: Text(_showDrafts ? 'السجل' : 'المسودات'),
+                  )),
+                ],
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
           Expanded(child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _visible.isEmpty
               ? const Center(child: Text('لا توجد سجلات مطابقة'))
-              : SingleChildScrollView(
+              : Align(
+                  alignment: Alignment.topRight,
                   child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Container(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Container(
                       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppVehicleTableStyles.borderRadius), border: AppVehicleTableStyles.outerBorder),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(AppVehicleTableStyles.clipRadius),
@@ -382,6 +401,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
                         );
                         }).toList(),
                         ),
+                      ),
                       ),
                     ),
                   ),
