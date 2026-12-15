@@ -20,9 +20,16 @@ class SalesRepository {
       db.query('currencies', where: "status = 'active'", orderBy: 'code ASC'),
       db.rawQuery('''
         SELECT v.id, v.code, v.vehicle_number, v.driver_name, v.date,
-               v.currency_id, c.name AS currency_name, c.symbol AS currency_symbol
+               v.statement, v.currency_id,
+               c.name AS currency_name, c.symbol AS currency_symbol,
+               sp.name AS supplier_name,
+               (SELECT GROUP_CONCAT(i.name, '، ')
+                  FROM vehicle_items vi
+                  JOIN items i ON i.id = vi.item_id
+                 WHERE vi.vehicle_id = v.id) AS item_names
         FROM vehicles v
         JOIN currencies c ON c.id = v.currency_id
+        JOIN suppliers sp ON sp.id = v.supplier_id
         ORDER BY v.code DESC
       '''),
     ]);
@@ -33,6 +40,64 @@ class SalesRepository {
       'currencies': results[3],
       'vehicles': results[4],
     };
+  }
+
+  /// يحسب الرصيد السابق للحساب بالعملة المحددة قبل تاريخ ورقم الفاتورة.
+  Future<List<Map<String, Object?>>> accountsWithBalances({
+    required String saleType,
+    required String currencyId,
+    required DateTime date,
+    required int code,
+    String? excludeSaleId,
+  }) async {
+    final isDeferred = saleType == 'deferred';
+    if (!isDeferred && saleType != 'cash') {
+      throw StateError('نوع البيع غير صحيح');
+    }
+    final accountTable = isDeferred ? 'customers' : 'cash_boxes';
+    final balanceTable = isDeferred
+        ? 'customer_opening_balances'
+        : 'cash_box_opening_balances';
+    final ownerColumn = isDeferred ? 'customer_id' : 'cash_box_id';
+    final db = await _database.database;
+    final dateText = date.toIso8601String();
+    final rows = await db.rawQuery('''
+      SELECT a.id, a.code, a.name, ${isDeferred ? 'a.phone' : 'NULL AS phone'},
+             COALESCE(ob.amount, 0) AS opening_amount,
+             COALESCE(ob.balance_side, 'debit') AS opening_side,
+             COALESCE((
+               SELECT SUM(s.total_amount)
+               FROM sales s
+               WHERE s.account_id = a.id
+                 AND s.sale_type = ?
+                 AND s.currency_id = ?
+                 AND (s.date < ? OR (s.date = ? AND s.code < ?))
+                 AND (? IS NULL OR s.id <> ?)
+             ), 0) AS sales_amount
+      FROM $accountTable a
+      LEFT JOIN $balanceTable ob
+        ON ob.$ownerColumn = a.id AND ob.currency_id = ?
+      WHERE a.status = 'active'
+      ORDER BY a.code
+    ''', [
+      saleType, currencyId, dateText, dateText, code,
+      excludeSaleId, excludeSaleId, currencyId,
+    ]);
+    return rows.map((row) {
+      final opening = (row['opening_amount'] as num).toDouble();
+      final sales = (row['sales_amount'] as num).toDouble();
+      final openingSigned = row['opening_side'] == 'credit' ? -opening : opening;
+      final balance = openingSigned + sales;
+      return {
+        ...row,
+        'previous_balance': balance.abs(),
+        'previous_balance_side': balance > 0
+            ? 'debit'
+            : balance < 0
+                ? 'credit'
+                : 'zero',
+      };
+    }).toList();
   }
 
   Future<int> nextCode() async {
@@ -93,6 +158,17 @@ class SalesRepository {
           ((await txn.rawQuery(
             'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM sales',
           )).first['n'] as int);
+
+      if (accountId == null) throw StateError('اختر الحساب');
+      final accountTable = saleType == 'deferred' ? 'customers' : 'cash_boxes';
+      final accountRows = await txn.query(
+        accountTable,
+        columns: ['id'],
+        where: 'id = ? AND status = ?',
+        whereArgs: [accountId, 'active'],
+        limit: 1,
+      );
+      if (accountRows.isEmpty) throw StateError('الحساب المحدد غير موجود أو متوقف');
 
       final vehicleRows = await txn.query(
         'vehicles',
