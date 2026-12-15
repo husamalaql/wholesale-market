@@ -497,18 +497,21 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
         hintStyle: const TextStyle(color: Color(0xFFB8C2BC), fontSize: 18),
       );
 
+  /// يعرض رقم الفاتورة بعرض أدنى 70 بكسلاً، ويتمدد وفق عرض الرقم.
   Widget _recordCodeField() => AppControlSpacing.wrap(
-        SizedBox(
-          width: 38,
-          child: InputDecorator(
-            decoration: _compactDecoration('').copyWith(
-              labelText: null,
-              floatingLabelBehavior: FloatingLabelBehavior.never,
-            ),
-            child: Center(
-              child: Text(
-                _code?.toString() ?? '—',
-                style: AppInputStyles.inputText.copyWith(fontSize: 18),
+        IntrinsicWidth(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 70),
+            child: InputDecorator(
+              decoration: _compactDecoration('').copyWith(
+                labelText: null,
+                floatingLabelBehavior: FloatingLabelBehavior.never,
+              ),
+              child: Center(
+                child: Text(
+                  _code?.toString() ?? '—',
+                  style: AppInputStyles.inputText.copyWith(fontSize: 18),
+                ),
               ),
             ),
           ),
@@ -860,10 +863,10 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
         showSearchIcon: false,
       );
 
-  /// يبدل نوع البيع بزر واحد ويستخدم رمز البصمة الظاهر في الإعدادات.
+  /// يبدل نوع البيع ويعكس لونه حسب الحالة: الأحمر للآجل والأخضر للنقد.
   Widget _saleTypeButton() {
     final deferred = _saleType == 'deferred';
-    const color = AppColors.success;
+    final color = deferred ? AppColors.error : AppColors.success;
     return AppControlSpacing.wrap(
       Padding(
         padding: const EdgeInsets.all(AppControlSpacing.margin),
@@ -898,7 +901,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
-                      deferred ? 'أجل' : 'نقد فقط',
+                      deferred ? 'أجل' : 'نقد',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1543,7 +1546,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                          flex: 21,
+                          flex: 4,
                           child: _dropdown(
                             label: 'اسم المبيعات',
                             value: _employeeId,
@@ -1553,7 +1556,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                           ),
                         ),
                         Expanded(
-                          flex: 10,
+                          flex: 2,
                           child: _selectionField(
                             label: 'رقم تسجيل المركبة',
                             value: _vehicleId == null ? '' : _vehicleCodeText(),
@@ -1561,7 +1564,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                           ),
                         ),
                         Expanded(
-                          flex: 14,
+                          flex: 1,
                           child: _dropdown(
                             label: 'العملة',
                             value: _currencyId,
@@ -1630,7 +1633,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                           ),
                         ),
                         Expanded(
-                          flex: 2,
+                          flex: 1,
                           child: _field(
                             _quantity,
                             'الكمية',
