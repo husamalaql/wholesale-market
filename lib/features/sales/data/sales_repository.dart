@@ -167,11 +167,11 @@ class SalesRepository {
       final accountRows = await txn.query(
         accountTable,
         columns: ['id'],
-        where: 'id = ? AND status = ?',
-        whereArgs: [accountId, 'active'],
+        where: 'id = ?',
+        whereArgs: [accountId],
         limit: 1,
       );
-      if (accountRows.isEmpty) throw StateError('الحساب المحدد غير موجود أو متوقف');
+      if (accountRows.isEmpty) throw StateError('الحساب المحدد غير موجود');
 
       final vehicleRows = await txn.query(
         'vehicles',
