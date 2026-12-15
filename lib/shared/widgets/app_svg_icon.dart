@@ -46,6 +46,10 @@ class AppSvgIcon extends StatelessWidget {
     'account-catalog': '<circle cx="7" cy="6.5" r="2.5"/><path d="M2.5 18v-1a4.5 4.5 0 0 1 9 0v1z"/><rect x="14" y="4" width="8" height="7" rx="1"/><path d="M14 7.5h8M18 4v7"/><rect x="14" y="14" width="8" height="6" rx="1"/><path d="M18 14v6"/>',
     'logout': '<path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>',
     'sliders': '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M2 14h4M10 8h4M18 16h4"/>',
+    'search': '<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>',
+    'close': '<path d="m6 6 12 12M18 6 6 18"/>',
+    'calendar': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+    'edit': '<path d="m4 20 4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z"/><path d="m14.5 6.5 3 3"/>',
   };
 
   @override
