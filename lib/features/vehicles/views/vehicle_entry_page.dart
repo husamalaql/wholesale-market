@@ -912,7 +912,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                           children: [
                             Expanded(child: _tableHeaderCell('الصنف')),
                             _tableHeaderCell('الكمية', width: 58, withDivider: true),
-                            _tableHeaderCell('البيع', width: 76, withDivider: true),
+                            _tableHeaderCell('سعر البيع', width: 76, withDivider: true),
                             _tableHeaderCell('المبلغ', width: 82, withDivider: true),
                             _tableHeaderCell('حذف', width: 38, withDivider: true),
                           ],
