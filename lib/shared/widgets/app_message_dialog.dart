@@ -22,16 +22,19 @@ class AppMessageDialog {
     final result = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      barrierColor: const Color(0x7A081222),
+      barrierColor: AppDialogStyles.barrier,
       builder: (dialogContext) {
         final media = MediaQuery.of(dialogContext);
         return BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+          filter: ImageFilter.blur(
+            sigmaX: AppDialogStyles.blurSigma,
+            sigmaY: AppDialogStyles.blurSigma,
+          ),
           child: Dialog(
-            backgroundColor: Colors.transparent,
-            surfaceTintColor: Colors.transparent,
-            shadowColor: Colors.transparent,
-            elevation: 0,
+            backgroundColor: AppDialogStyles.transparent,
+            surfaceTintColor: AppDialogStyles.transparent,
+            shadowColor: AppDialogStyles.transparent,
+            elevation: AppDialogStyles.dialogElevation,
             insetPadding: const EdgeInsets.symmetric(
               horizontal: AppDialogStyles.horizontalInset,
             ),
@@ -101,7 +104,7 @@ class AppMessageDialog {
       return _DialogAction(
         label: confirmText,
         color: color,
-        foregroundColor: AppColors.white,
+        foregroundColor: AppDialogStyles.confirmForeground,
         radius: AppDialogStyles.singleActionRadius,
         onPressed: () => Navigator.pop(context, true),
       );
@@ -114,7 +117,7 @@ class AppMessageDialog {
           child: _DialogAction(
             label: confirmText,
             color: color,
-            foregroundColor: AppColors.white,
+            foregroundColor: AppDialogStyles.confirmForeground,
             radius: AppDialogStyles.confirmActionRadius,
             onPressed: () => Navigator.pop(context, true),
           ),

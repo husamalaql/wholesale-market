@@ -12,6 +12,8 @@ class AppDialogStyles {
   static const double maxWidth = 390;
   static const double horizontalInset = 18;
   static const double maxMessageHeightFactor = 0.65;
+  static const double blurSigma = 5;
+  static const double dialogElevation = 0;
   static const double titleMessageGap = 11;
   static const double sectionGap = 5;
   static const double actionColumnGap = 5;
@@ -19,6 +21,9 @@ class AppDialogStyles {
   static const EdgeInsets actionTextPadding =
       EdgeInsets.symmetric(horizontal: 4);
 
+  static const Color transparent = Colors.transparent;
+  static const Color barrier = Color(0x7A081222);
+  static const Color confirmForeground = AppColors.white;
   static const Color cancelBackground = Color(0xFFedf1f6);
   static const Color cancelForeground = Color(0xFF536176);
   static const Color warningAction = Color(0xFFb77912);
