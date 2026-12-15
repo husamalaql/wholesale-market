@@ -6,6 +6,7 @@ import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/theme/app_button_styles.dart';
+import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_container_styles.dart';
 import '../../../core/theme/app_input_styles.dart';
@@ -636,7 +637,7 @@ class _HomePageState extends State<HomePage> {
                       'تسجيل مركبة',
                       style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                     ),
-                  )), 
+                  ))), 
                   ],
                 ),
               ),
