@@ -16,7 +16,7 @@ class AuthDatabase {
     );
     _database = await openDatabase(
       databasePath,
-      version: 6,
+      version: 7,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -27,6 +27,7 @@ class AuthDatabase {
         await _createVehicleTables(db);
         await _createVehicleDraftTables(db);
         await _createSalesTables(db);
+        await _createOpeningBalanceTables(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -43,6 +44,9 @@ class AuthDatabase {
         }
         if (oldVersion < 6) {
           await _createSalesTables(db);
+        }
+        if (oldVersion < 7) {
+          await _createOpeningBalanceTables(db);
         }
       },
     );
@@ -239,5 +243,40 @@ class AuthDatabase {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_vehicle ON sales(vehicle_id)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_items_source ON sales_items(vehicle_item_id)');
   }
+
+  /// ينشئ أرصدة افتتاحية مستقلة لكل حساب وعملة مع حماية العلاقات.
+  Future<void> _createOpeningBalanceTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS customer_opening_balances (
+        id TEXT PRIMARY KEY,
+        customer_id TEXT NOT NULL,
+        currency_id TEXT NOT NULL,
+        amount REAL NOT NULL CHECK (amount >= 0),
+        balance_side TEXT NOT NULL CHECK (balance_side IN ('debit', 'credit')),
+        UNIQUE(customer_id, currency_id),
+        FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE,
+        FOREIGN KEY (currency_id) REFERENCES currencies(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS cash_box_opening_balances (
+        id TEXT PRIMARY KEY,
+        cash_box_id TEXT NOT NULL,
+        currency_id TEXT NOT NULL,
+        amount REAL NOT NULL CHECK (amount >= 0),
+        balance_side TEXT NOT NULL CHECK (balance_side IN ('debit', 'credit')),
+        UNIQUE(cash_box_id, currency_id),
+        FOREIGN KEY (cash_box_id) REFERENCES cash_boxes(id) ON DELETE CASCADE,
+        FOREIGN KEY (currency_id) REFERENCES currencies(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_customer_opening_currency ON customer_opening_balances(currency_id)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_cash_box_opening_currency ON cash_box_opening_balances(currency_id)',
+    );
+  }
+
 
 }
