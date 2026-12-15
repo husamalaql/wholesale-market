@@ -5,6 +5,7 @@ class AppColors {
   AppColors._();
   static const Color pageBackground = Color(0xFFF7F8F7);
   static const Color primary = Color(0xFF145C43);
+  static const Color primaryPressed = Color(0xFF0D4934);
   static const Color textPrimary = Color(0xFF202824);
   static const Color textSecondary = Color(0xFF68736D);
   static const Color success = Color(0xFF16834A);

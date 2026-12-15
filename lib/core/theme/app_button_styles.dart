@@ -9,8 +9,9 @@ class AppButtonStyles {
   static const double controlHeight = 56;
   static const double borderRadius = 12;
 
-  /// النمط القياسي للأزرار الإجرائية في صفحات التطبيق.
-  static ButtonStyle primary(Color color) => ElevatedButton.styleFrom(
+  /// النمط القياسي للأزرار الإجرائية مع لون اختياري لحالة الضغط.
+  static ButtonStyle primary(Color color, {Color? pressedColor}) =>
+      ElevatedButton.styleFrom(
         backgroundColor: color,
         foregroundColor: AppColors.white,
         disabledBackgroundColor: color.withValues(alpha: .35),
@@ -25,6 +26,16 @@ class AppButtonStyles {
           fontSize: AppTextSizes.button,
           fontWeight: FontWeight.w600,
         ),
+      ).copyWith(
+        backgroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.pressed)) {
+            return pressedColor ?? color;
+          }
+          if (states.contains(WidgetState.disabled)) {
+            return color.withValues(alpha: .35);
+          }
+          return color;
+        }),
       );
 
   /// نمط الأزرار المحددة بإطار، مع الحفاظ على ارتفاع موحد.

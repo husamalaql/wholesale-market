@@ -11,6 +11,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../../core/theme/app_button_styles.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
@@ -108,6 +109,34 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
     if (date == null) return '—';
     return '${date.year.toString().padLeft(4, '0')}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}';
   }
+
+  /// يعرض محدد التاريخ بإطار وعنوان عائم موحدين مع حقول الإدخال.
+  Widget _dateFilterField({
+    required String label,
+    required DateTime value,
+    required VoidCallback onTap,
+  }) =>
+      Expanded(
+        child: AppControlSpacing.wrap(
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
+              child: InputDecorator(
+                isEmpty: false,
+                decoration: AppInputStyles.decoration(label: label),
+                child: Text(
+                  _dateText(value.toIso8601String()),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppInputStyles.dateValueText,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 
   Future<void> _exportExcel() async {
     if (_exporting || _visible.isEmpty) return;
@@ -311,57 +340,48 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Expanded(child: AppControlSpacing.wrap(OutlinedButton(
-                    onPressed: () async {
-                      final d = await _pickDate(_from);
-                      if (d != null && mounted) {
-                        setState(() => _from = d);
+                  _dateFilterField(
+                    label: 'من تاريخ',
+                    value: _from,
+                    onTap: () async {
+                      final date = await _pickDate(_from);
+                      if (date != null && mounted) {
+                        setState(() => _from = date);
                         _applyFilters();
                       }
                     },
-                    style: AppButtonStyles.outlined().copyWith(
-                      minimumSize: const WidgetStatePropertyAll(
-                        Size(0, AppButtonStyles.controlHeight),
-                      ),
-                    ),
-                    child: Text(
-                      'من: ${_dateText(_from.toIso8601String())}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ))),
-                  Expanded(child: AppControlSpacing.wrap(OutlinedButton(
-                    onPressed: () async {
-                      final d = await _pickDate(_to);
-                      if (d != null && mounted) {
-                        setState(() => _to = d);
+                  ),
+                  _dateFilterField(
+                    label: 'إلى تاريخ',
+                    value: _to,
+                    onTap: () async {
+                      final date = await _pickDate(_to);
+                      if (date != null && mounted) {
+                        setState(() => _to = date);
                         _applyFilters();
                       }
                     },
-                    style: AppButtonStyles.outlined().copyWith(
-                      minimumSize: const WidgetStatePropertyAll(
-                        Size(0, AppButtonStyles.controlHeight),
+                  ),
+                  Expanded(
+                    child: AppControlSpacing.wrap(
+                      ElevatedButton(
+                        onPressed: _loading ? null : _toggleSource,
+                        style: AppButtonStyles.primary(
+                          AppColors.primary,
+                          pressedColor: AppColors.primaryPressed,
+                        ).copyWith(
+                          minimumSize: const WidgetStatePropertyAll(
+                            Size(0, AppButtonStyles.controlHeight),
+                          ),
+                        ),
+                        child: Text(
+                          _showDrafts ? 'السجلات' : 'المسودات',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
-                    child: Text(
-                      'إلى: ${_dateText(_to.toIso8601String())}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ))),
-                  Expanded(child: AppControlSpacing.wrap(OutlinedButton(
-                    onPressed: _loading ? null : _toggleSource,
-                    style: AppButtonStyles.outlined().copyWith(
-                      minimumSize: const WidgetStatePropertyAll(
-                        Size(0, AppButtonStyles.controlHeight),
-                      ),
-                    ),
-                    child: Text(
-                      _showDrafts ? 'السجلات' : 'المسودات',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ))),
+                  ),
                 ],
               ),
             ],

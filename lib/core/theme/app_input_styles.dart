@@ -10,6 +10,13 @@ class AppInputStyles {
   static const double fieldHeight = 56;
   static const double borderRadius = 12;
 
+  /// يحدد تنسيق القيمة المعروضة داخل حقول اختيار التاريخ.
+  static const TextStyle dateValueText = TextStyle(
+    color: AppColors.textPrimary,
+    fontSize: 18,
+    fontWeight: FontWeight.w700,
+  );
+
   static InputDecoration decoration({
     required String label,
     String? hint,
