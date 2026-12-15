@@ -631,7 +631,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
 
   /// يعرض نافذة بحث موحدة قابلة للتمرير وتعيد الصف الذي اختاره المستخدم.
   Future<Map<String, Object?>?> _showSearchTableDialog({
-    required String title,
     required List<Map<String, Object?>> rows,
     required List<(String, String)> columns,
     required List<String> searchKeys,
@@ -657,104 +656,122 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                 backgroundColor: Colors.transparent,
                 elevation: 0,
                 insetPadding: const EdgeInsets.symmetric(
-                  horizontal: AppDialogStyles.horizontalInset,
-                  vertical: 18,
+                  horizontal: 8,
+                  vertical: 12,
                 ),
-                child: Center(
+                child: SizedBox(
+                  width: double.infinity,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
-                      maxWidth: 900,
-                      maxHeight: media.size.height * .86,
+                      maxHeight: media.size.height * .72,
                     ),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        border: Border.all(color: const Color(0xFFDCE4EE)),
-                        borderRadius: BorderRadius.circular(AppDialogStyles.panelRadius),
-                      ),
-                      padding: const EdgeInsets.all(10),
-                      child: Directionality(
-                        textDirection: TextDirection.rtl,
-                        child: Column(
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    title,
-                                    style: AppDialogStyles.title,
+                    child: Directionality(
+                      textDirection: TextDirection.rtl,
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: search,
+                                  onChanged: (_) => setDialogState(() {}),
+                                  decoration: AppInputStyles.decoration(
+                                    label: 'بحث',
+                                  ).copyWith(
+                                    prefixIcon: const Padding(
+                                      padding: EdgeInsets.all(14),
+                                      child: AppSvgIcon(name: 'search', size: 20),
+                                    ),
                                   ),
-                                ),
-                                IconButton(
-                                  tooltip: 'إغلاق',
-                                  onPressed: () => Navigator.of(dialogContext).pop(),
-                                  icon: const AppSvgIcon(name: 'close', size: 20),
-                                  color: AppColors.textSecondary,
-                                ),
-                              ],
-                            ),
-                            AppControlSpacing.wrap(TextField(
-                              controller: search,
-                              onChanged: (_) => setDialogState(() {}),
-                              decoration: AppInputStyles.decoration(
-                                label: 'بحث',
-                              ).copyWith(
-                                prefixIcon: const Padding(
-                                  padding: EdgeInsets.all(14),
-                                  child: AppSvgIcon(name: 'search', size: 20),
+                                  style: AppInputStyles.inputText,
                                 ),
                               ),
-                              style: AppInputStyles.inputText,
-                            )),
-                            const SizedBox(height: 8),
-                            Expanded(
+                              const SizedBox(width: 8),
+                              TextButton(
+                                onPressed: () => Navigator.of(dialogContext).pop(),
+                                child: const Text('إغلاق'),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Expanded(
+                            child: Container(
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                border: Border.all(color: const Color(0xFFDCE4EE)),
+                                borderRadius: BorderRadius.circular(
+                                  AppDialogStyles.panelRadius,
+                                ),
+                              ),
                               child: filtered.isEmpty
                                   ? const Center(child: Text('لا توجد نتائج'))
-                                  : SingleChildScrollView(
-                                      child: SingleChildScrollView(
-                                        scrollDirection: Axis.horizontal,
-                                        child: DataTable(
-                                          showCheckboxColumn: false,
-                                          headingRowHeight: AppVehicleTableStyles.headerHeight,
-                                          dataRowMinHeight: AppVehicleTableStyles.rowHeight,
-                                          dataRowMaxHeight: AppVehicleTableStyles.rowHeight,
-                                          horizontalMargin: AppVehicleTableStyles.horizontalMargin,
-                                          columnSpacing: AppVehicleTableStyles.columnSpacing,
-                                          headingTextStyle: AppVehicleTableStyles.headerText,
-                                          dataTextStyle: AppVehicleTableStyles.cellText,
-                                          headingRowColor: const WidgetStatePropertyAll(
-                                            AppVehicleTableStyles.headerBackground,
-                                          ),
-                                          dividerThickness: .6,
-                                          border: AppVehicleTableStyles.dataTableBorder,
-                                          columns: columns.map((column) =>
-                                            DataColumn(label: Text(column.$1)),
-                                          ).toList(),
-                                          rows: filtered.asMap().entries.map((entry) {
-                                            final row = entry.value;
-                                            return DataRow(
-                                              color: WidgetStatePropertyAll(
-                                                entry.key.isEven
-                                                    ? AppVehicleTableStyles.rowBackground
-                                                    : AppVehicleTableStyles.alternateRowBackground,
+                                  : LayoutBuilder(
+                                      builder: (context, constraints) =>
+                                          SingleChildScrollView(
+                                        child: SingleChildScrollView(
+                                          scrollDirection: Axis.horizontal,
+                                          child: ConstrainedBox(
+                                            constraints: BoxConstraints(
+                                              minWidth: constraints.maxWidth,
+                                            ),
+                                            child: DataTable(
+                                              showCheckboxColumn: false,
+                                              headingRowHeight:
+                                                  AppVehicleTableStyles.headerHeight,
+                                              dataRowMinHeight:
+                                                  AppVehicleTableStyles.rowHeight,
+                                              dataRowMaxHeight:
+                                                  AppVehicleTableStyles.rowHeight,
+                                              horizontalMargin:
+                                                  AppVehicleTableStyles.horizontalMargin,
+                                              columnSpacing:
+                                                  AppVehicleTableStyles.columnSpacing,
+                                              headingTextStyle:
+                                                  AppVehicleTableStyles.headerText,
+                                              dataTextStyle:
+                                                  AppVehicleTableStyles.cellText,
+                                              headingRowColor:
+                                                  const WidgetStatePropertyAll(
+                                                AppVehicleTableStyles.headerBackground,
                                               ),
-                                              onSelectChanged: (_) =>
-                                                  Navigator.of(dialogContext).pop(row),
-                                              cells: columns.map((column) => DataCell(
-                                                Text(
-                                                  cellText(row, column.$2),
-                                                  maxLines: 2,
-                                                  overflow: TextOverflow.ellipsis,
+                                              dividerThickness: .6,
+                                              border:
+                                                  AppVehicleTableStyles.dataTableBorder,
+                                              columns: columns.map((column) =>
+                                                DataColumn(
+                                                  label: Text(
+                                                    column.$2 == 'code' ? '#' : column.$1,
+                                                  ),
                                                 ),
-                                              )).toList(),
-                                            );
-                                          }).toList(),
+                                              ).toList(),
+                                              rows: filtered.asMap().entries.map((entry) {
+                                                final row = entry.value;
+                                                return DataRow(
+                                                  color: WidgetStatePropertyAll(
+                                                    entry.key.isEven
+                                                        ? AppVehicleTableStyles.rowBackground
+                                                        : AppVehicleTableStyles
+                                                            .alternateRowBackground,
+                                                  ),
+                                                  onSelectChanged: (_) =>
+                                                      Navigator.of(dialogContext).pop(row),
+                                                  cells: columns.map((column) => DataCell(
+                                                    Text(
+                                                      cellText(row, column.$2),
+                                                      maxLines: 2,
+                                                      overflow: TextOverflow.ellipsis,
+                                                    ),
+                                                  )).toList(),
+                                                );
+                                              }).toList(),
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -773,7 +790,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
   Future<void> _openVehicleDialog() async {
     final rows = _lookups['vehicles'] ?? const <Map<String, Object?>>[];
     final selected = await _showSearchTableDialog(
-      title: 'اختيار تسجيل المركبة',
       rows: rows,
       columns: const [
         ('رقم التسجيل (#)', 'code'),
@@ -821,7 +837,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
           ? ''
           : (currencyRows.first['symbol'] ?? '').toString();
       final selected = await _showSearchTableDialog(
-        title: _saleType == 'deferred' ? 'اختيار العميل' : 'اختيار الصندوق',
         rows: rows,
         columns: const [
           ('رقم الحساب (#)', 'code'),
