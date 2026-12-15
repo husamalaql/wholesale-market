@@ -8,6 +8,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import '../../../core/theme/app_button_styles.dart';
+import '../../../core/theme/app_dialog_styles.dart';
 import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_input_styles.dart';
@@ -35,6 +36,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
   final _statement = TextEditingController();
   final _quantity = TextEditingController();
   final _sellingPrice = TextEditingController();
+  final _quantityFocusNode = FocusNode();
 
   Map<String, List<Map<String, Object?>>> _lookups = {};
   List<Map<String, Object?>> _availableItems = [];
@@ -54,6 +56,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
   bool _loading = true;
   bool _busy = false;
   bool _sharingPdf = false;
+  bool _quantityFocused = false;
 
   bool get _editing => _recordId != null;
   bool get _hasChanges =>
@@ -73,7 +76,15 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
   @override
   void initState() {
     super.initState();
+    _quantityFocusNode.addListener(_onQuantityFocusChanged);
     _loadInitial();
+  }
+
+  /// يظهر ملاحظة الكمية المتبقية أثناء التركيز على حقل الكمية فقط.
+  void _onQuantityFocusChanged() {
+    if (mounted) {
+      setState(() => _quantityFocused = _quantityFocusNode.hasFocus);
+    }
   }
 
   @override
@@ -83,6 +94,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     _statement.dispose();
     _quantity.dispose();
     _sellingPrice.dispose();
+    _quantityFocusNode.removeListener(_onQuantityFocusChanged);
+    _quantityFocusNode.dispose();
     super.dispose();
   }
 
@@ -183,10 +196,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
       _accountSearch.clear();
     });
   }
-
-  List<Map<String, Object?>> get _accountRows =>
-      _lookups[_saleType == 'deferred' ? 'customers' : 'cash_boxes'] ??
-      const <Map<String, Object?>>[];
 
   double _quantityAlreadyAdded(String vehicleItemId) {
     return _salesItems
@@ -574,6 +583,318 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     );
   }
 
+  /// يعرض حقلاً للقراءة يفتح نافذة البحث والاختيار.
+  Widget _selectionField({
+    required String label,
+    required String value,
+    required VoidCallback onTap,
+  }) =>
+      Padding(
+        padding: const EdgeInsets.all(AppControlSpacing.margin),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
+            onTap: _busy ? null : onTap,
+            child: InputDecorator(
+              decoration: _compactDecoration(label).copyWith(
+                suffixIcon: const Icon(Icons.search_rounded, size: 21),
+              ),
+              child: Text(
+                value.isEmpty ? 'اختر' : value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppInputStyles.inputText.copyWith(fontSize: 18),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  /// يحول التاريخ المخزن إلى تنسيق عرض موحد داخل جداول الاختيار.
+  String _dateText(Object? value) {
+    final date = DateTime.tryParse(value?.toString() ?? '');
+    if (date == null) return '—';
+    return '${date.year.toString().padLeft(4, '0')}/'
+        '${date.month.toString().padLeft(2, '0')}/'
+        '${date.day.toString().padLeft(2, '0')}';
+  }
+
+  /// يعرض نافذة بحث موحدة قابلة للتمرير وتعيد الصف الذي اختاره المستخدم.
+  Future<Map<String, Object?>?> _showSearchTableDialog({
+    required String title,
+    required List<Map<String, Object?>> rows,
+    required List<(String, String)> columns,
+    required List<String> searchKeys,
+    required String Function(Map<String, Object?> row, String key) cellText,
+  }) async {
+    final search = TextEditingController();
+    try {
+      return await showDialog<Map<String, Object?>>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) {
+          final media = MediaQuery.of(dialogContext);
+          return StatefulBuilder(
+            builder: (context, setDialogState) {
+              final query = search.text.trim().toLowerCase();
+              final filtered = rows.where((row) {
+                final content = searchKeys
+                    .map((key) => (row[key] ?? '').toString().toLowerCase())
+                    .join(' ');
+                return query.isEmpty || content.contains(query);
+              }).toList();
+              return Dialog(
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                insetPadding: const EdgeInsets.symmetric(
+                  horizontal: AppDialogStyles.horizontalInset,
+                  vertical: 18,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: 900,
+                      maxHeight: media.size.height * .86,
+                    ),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        border: Border.all(color: const Color(0xFFDCE4EE)),
+                        borderRadius: BorderRadius.circular(AppDialogStyles.panelRadius),
+                      ),
+                      padding: const EdgeInsets.all(10),
+                      child: Directionality(
+                        textDirection: TextDirection.rtl,
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    title,
+                                    style: AppDialogStyles.title,
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'إغلاق',
+                                  onPressed: () => Navigator.of(dialogContext).pop(),
+                                  icon: const Icon(Icons.close_rounded),
+                                  color: AppColors.textSecondary,
+                                ),
+                              ],
+                            ),
+                            AppControlSpacing.wrap(TextField(
+                              controller: search,
+                              onChanged: (_) => setDialogState(() {}),
+                              decoration: AppInputStyles.decoration(
+                                label: 'بحث',
+                              ).copyWith(
+                                prefixIcon: const Icon(Icons.search_rounded),
+                              ),
+                              style: AppInputStyles.inputText,
+                            )),
+                            const SizedBox(height: 8),
+                            Expanded(
+                              child: filtered.isEmpty
+                                  ? const Center(child: Text('لا توجد نتائج'))
+                                  : SingleChildScrollView(
+                                      child: SingleChildScrollView(
+                                        scrollDirection: Axis.horizontal,
+                                        child: DataTable(
+                                          showCheckboxColumn: false,
+                                          headingRowHeight: AppVehicleTableStyles.headerHeight,
+                                          dataRowMinHeight: AppVehicleTableStyles.rowHeight,
+                                          dataRowMaxHeight: AppVehicleTableStyles.rowHeight,
+                                          horizontalMargin: AppVehicleTableStyles.horizontalMargin,
+                                          columnSpacing: AppVehicleTableStyles.columnSpacing,
+                                          headingTextStyle: AppVehicleTableStyles.headerText,
+                                          dataTextStyle: AppVehicleTableStyles.cellText,
+                                          headingRowColor: const WidgetStatePropertyAll(
+                                            AppVehicleTableStyles.headerBackground,
+                                          ),
+                                          dividerThickness: .6,
+                                          border: AppVehicleTableStyles.dataTableBorder,
+                                          columns: columns.map((column) =>
+                                            DataColumn(label: Text(column.$1)),
+                                          ).toList(),
+                                          rows: filtered.asMap().entries.map((entry) {
+                                            final row = entry.value;
+                                            return DataRow(
+                                              color: WidgetStatePropertyAll(
+                                                entry.key.isEven
+                                                    ? AppVehicleTableStyles.rowBackground
+                                                    : AppVehicleTableStyles.alternateRowBackground,
+                                              ),
+                                              onSelectChanged: (_) =>
+                                                  Navigator.of(dialogContext).pop(row),
+                                              cells: columns.map((column) => DataCell(
+                                                Text(
+                                                  cellText(row, column.$2),
+                                                  maxLines: 2,
+                                                  overflow: TextOverflow.ellipsis,
+                                                ),
+                                              )).toList(),
+                                            );
+                                          }).toList(),
+                                        ),
+                                      ),
+                                    ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      );
+    } finally {
+      search.dispose();
+    }
+  }
+
+  /// يفتح جدول المركبات ويحمّل الأصناف بعد اختيار صف منه.
+  Future<void> _openVehicleDialog() async {
+    final rows = _lookups['vehicles'] ?? const <Map<String, Object?>>[];
+    final selected = await _showSearchTableDialog(
+      title: 'اختيار تسجيل المركبة',
+      rows: rows,
+      columns: const [
+        ('رقم التسجيل (#)', 'code'),
+        ('المورد', 'supplier_name'),
+        ('الأصناف', 'item_names'),
+        ('البيان', 'statement'),
+        ('رقم المركبة', 'vehicle_number'),
+        ('اسم السائق', 'driver_name'),
+        ('التاريخ', 'date'),
+      ],
+      searchKeys: [
+        'code', 'supplier_name', 'item_names', 'statement',
+        'vehicle_number', 'driver_name', 'date',
+      ],
+      cellText: (row, key) => key == 'date'
+          ? _dateText(row[key])
+          : (row[key] ?? '—').toString(),
+    );
+    if (selected != null && mounted) {
+      await _changeVehicle(selected['id'] as String);
+    }
+  }
+
+  /// يفتح جدول العملاء أو الصناديق ويعرض رصيد الحساب السابق بالعملة المختارة.
+  Future<void> _openAccountDialog() async {
+    final currencyId = _currencyId;
+    if (currencyId == null) {
+      AppToast.show(context, message: 'اختر العملة أولاً');
+      return;
+    }
+    try {
+      final rows = await _repository.accountsWithBalances(
+        saleType: _saleType,
+        currencyId: currencyId,
+        date: _date,
+        code: _code ?? 0,
+        excludeSaleId: _recordId,
+      );
+      if (!mounted) return;
+      final currency = (_lookups['currencies'] ?? const <Map<String, Object?>>[])
+          .where((row) => row['id'] == currencyId)
+          .firstOrNull;
+      final symbol = (currency?['symbol'] ?? '').toString();
+      final selected = await _showSearchTableDialog(
+        title: _saleType == 'deferred' ? 'اختيار العميل' : 'اختيار الصندوق',
+        rows: rows,
+        columns: const [
+          ('رقم الحساب (#)', 'code'),
+          ('الاسم', 'name'),
+          ('الهاتف', 'phone'),
+          ('الرصيد السابق', 'previous_balance'),
+        ],
+        searchKeys: ['code', 'name', 'phone'],
+        cellText: (row, key) {
+          if (key != 'previous_balance') return (row[key] ?? '—').toString();
+          final amount = AppNumberFormat.format(row[key]);
+          final side = row['previous_balance_side'];
+          final label = side == 'debit'
+              ? 'مدين'
+              : side == 'credit'
+                  ? 'دائن'
+                  : '';
+          return '$amount ${symbol.isEmpty ? '' : symbol} $label'.trim();
+        },
+      );
+      if (selected != null && mounted) {
+        setState(() {
+          _accountId = selected['id'] as String;
+          _accountSearch.text = selected['name'] as String? ?? '';
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        AppToast.show(context, message: 'تعذر تحميل الحسابات');
+      }
+    }
+  }
+
+  /// يعرض اسم الحساب المختار داخل حقل يفتح نافذة اختيار الحساب.
+  Widget _accountField() => _selectionField(
+        label: _saleType == 'deferred' ? 'اسم العميل' : 'اسم الصندوق',
+        value: _accountSearch.text,
+        onTap: _openAccountDialog,
+      );
+
+  /// يبدل نوع البيع بزر واحد ويستخدم رمز البصمة الظاهر في الإعدادات.
+  Widget _saleTypeButton() {
+    final deferred = _saleType == 'deferred';
+    final color = deferred ? AppColors.error : AppColors.success;
+    return AppControlSpacing.wrap(
+      Padding(
+        padding: const EdgeInsets.all(AppControlSpacing.margin),
+        child: Material(
+          color: color.withValues(alpha: .08),
+          borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
+            onTap: _busy
+                ? null
+                : () => _changeSaleType(deferred ? 'cash' : 'deferred'),
+            child: Container(
+              height: 56,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                border: Border.all(color: color, width: 1.2),
+                borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.fingerprint_rounded, color: color, size: 23),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      deferred ? 'أجل' : 'نقد فقط',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: color,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _dropdown({
     required String label,
     required String? value,
@@ -633,131 +954,21 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
         ),
       );
 
-  Widget _accountAutocomplete() {
-    final names = _accountRows
-        .map((row) => (row['name'] ?? '').toString())
-        .where((name) => name.isNotEmpty)
-        .toList();
+  /// يعرض المتبقي كسطر ملاحظة أثناء تركيز المستخدم على حقل الكمية.
+  Widget _remainingHint() {
+    if (!_quantityFocused || _vehicleItemId == null) {
+      return const SizedBox.shrink();
+    }
     return Padding(
-      padding: const EdgeInsets.all(AppControlSpacing.margin),
-      child: Autocomplete<String>(
-        key: ValueKey(_saleType),
-        initialValue: TextEditingValue(text: _accountSearch.text),
-        optionsBuilder: (value) {
-          final query = value.text.trim().toLowerCase();
-          if (query.isEmpty) return const Iterable<String>.empty();
-          return names.where((name) => name.toLowerCase().contains(query));
-        },
-        onSelected: (name) {
-          final selected = _accountRows.firstWhere(
-            (row) => row['name'] == name,
-          );
-          setState(() {
-            _accountSearch.text = name;
-            _accountId = selected['id'] as String;
-          });
-        },
-        fieldViewBuilder: (context, controller, focusNode, onSubmitted) =>
-            TextFormField(
-          controller: controller,
-          focusNode: focusNode,
-          decoration: _compactDecoration('اسم الحساب'),
-          style: AppInputStyles.inputText.copyWith(fontSize: 18),
-          onChanged: (value) {
-            _accountSearch.text = value;
-            _accountId = null;
-          },
-        ),
-        optionsViewBuilder: (context, onSelected, options) => Align(
-          alignment: Alignment.topRight,
-          child: Material(
-            color: Colors.white,
-            elevation: 8,
-            borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
-            clipBehavior: Clip.antiAlias,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 220),
-              child: ListView(
-                padding: EdgeInsets.zero,
-                shrinkWrap: true,
-                children: options.map((name) => ListTile(
-                  dense: true,
-                  visualDensity: VisualDensity.compact,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                  title: Text(
-                    name,
-                    style: const TextStyle(
-                      color: Color(0xFF202824),
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  onTap: () => onSelected(name),
-                )).toList(),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _saleTypeOption({
-    required String value,
-    required String label,
-    required Color color,
-  }) {
-    final selected = _saleType == value;
-    return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: _busy ? null : () => _changeSaleType(value),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Checkbox(
-              value: selected,
-              activeColor: color,
-              visualDensity: VisualDensity.compact,
-              onChanged: _busy
-                  ? null
-                  : (_) => _changeSaleType(value),
-            ),
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _remainingField() {
-    final value = _vehicleItemId == null
-        ? '—'
-        : AppNumberFormat.format(_remainingAfterInput);
-    return Padding(
-      padding: const EdgeInsets.all(AppControlSpacing.margin),
-      child: InputDecorator(
-        decoration: _compactDecoration('المتبقي'),
-        child: Center(
-          child: Text(
-            value,
-            style: AppInputStyles.inputText.copyWith(
-              fontSize: 18,
-              color: _remainingAfterInput < 0
-                  ? AppColors.error
-                  : AppColors.textPrimary,
-            ),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: Text(
+          'المتبقي بعد الكمية: ${AppNumberFormat.format(_remainingAfterInput)}',
+          style: TextStyle(
+            color: _remainingAfterInput < 0 ? AppColors.error : AppColors.textSecondary,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
@@ -770,6 +981,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     TextInputType? keyboardType,
     List<TextInputFormatter>? inputFormatters,
     ValueChanged<String>? onChanged,
+    FocusNode? focusNode,
   }) =>
       Padding(
         padding: const EdgeInsets.all(AppControlSpacing.margin),
@@ -777,6 +989,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
           controller: controller,
           keyboardType: keyboardType,
           inputFormatters: inputFormatters,
+          focusNode: focusNode,
           decoration: _compactDecoration(label),
           style: AppInputStyles.inputText.copyWith(fontSize: 18),
           onChanged: onChanged,
@@ -1318,14 +1531,10 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                         ),
                         Expanded(
                           flex: 4,
-                          child: _dropdown(
+                          child: _selectionField(
                             label: 'رقم تسجيل المركبة',
-                            value: _vehicleId,
-                            rows: _lookups['vehicles'] ?? [],
-                            displayText: (row) =>
-                                '#${row['code']} - ${row['vehicle_number']}',
-                            selectedText: (row) => row['code'].toString(),
-                            onChanged: _changeVehicle,
+                            value: _vehicleId == null ? '' : _vehicleCodeText(),
+                            onTap: _openVehicleDialog,
                           ),
                         ),
                         Expanded(
@@ -1356,51 +1565,11 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                         ),
                       ],
                     ),
-                    Container(
-                      margin: const EdgeInsets.all(AppControlSpacing.margin),
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: const Color(0xFFB8C6BE)),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          _saleTypeOption(
-                            value: 'deferred',
-                            label: 'أجل معلق',
-                            color: AppColors.error,
-                          ),
-                          _saleTypeOption(
-                            value: 'cash',
-                            label: 'نقد مفتوح',
-                            color: AppColors.success,
-                          ),
-                        ],
-                      ),
-                    ),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(flex: 3, child: _accountAutocomplete()),
-                        Expanded(
-                          flex: 2,
-                          child: Padding(
-                            padding: const EdgeInsets.all(AppControlSpacing.margin),
-                            child: InputDecorator(
-                              decoration: _compactDecoration('الإجمالي'),
-                              child: Align(
-                                alignment: Alignment.center,
-                                child: Text(
-                                  AppNumberFormat.format(_totalAmount),
-                                  style: AppInputStyles.inputText.copyWith(
-                                    fontSize: 18,
-                                    color: AppColors.primary,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
+                        Expanded(flex: 2, child: _saleTypeButton()),
+                        Expanded(flex: 5, child: _accountField()),
                       ],
                     ),
                     const Align(
@@ -1446,11 +1615,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                             ),
                             inputFormatters: [ThousandsDecimalInputFormatter()],
                             onChanged: (_) => setState(() {}),
+                            focusNode: _quantityFocusNode,
                           ),
-                        ),
-                        Expanded(
-                          flex: 2,
-                          child: _remainingField(),
                         ),
                         Expanded(
                           flex: 2,
@@ -1491,6 +1657,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                         ),
                       ],
                     ),
+                    _remainingHint(),
                     _itemsTable(),
                   ],
                 ),
