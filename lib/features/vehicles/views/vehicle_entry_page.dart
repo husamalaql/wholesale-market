@@ -911,8 +911,9 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                         child: Row(
                           children: [
                             Expanded(child: _tableHeaderCell('الصنف')),
-                            _tableHeaderCell('الكمية', width: 66, withDivider: true),
-                            _tableHeaderCell('سعر البيع', width: 90, withDivider: true),
+                            _tableHeaderCell('الكمية', width: 58, withDivider: true),
+                            _tableHeaderCell('البيع', width: 76, withDivider: true),
+                            _tableHeaderCell('المبلغ', width: 82, withDivider: true),
                             _tableHeaderCell('حذف', width: 38, withDivider: true),
                           ],
                         ),
@@ -928,9 +929,9 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                             height: 42,
                             decoration: BoxDecoration(
                               color: i.isEven ? AppVehicleTableStyles.rowBackground : AppVehicleTableStyles.alternateRowBackground,
-                              border: Border(bottom: BorderSide(
+                              border: const Border(bottom: BorderSide(
                                 color: AppVehicleTableStyles.rowDivider,
-                                width: i == _vehicleItems.length - 1 ? 0 : .6,
+                                width: .6,
                               )),
                             ),
                             child: Row(
@@ -941,12 +942,22 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                                     textAlign: TextAlign.center, style: AppVehicleTableStyles.cellText),
                                 )),
                                 _tableBodyCell(
-                                  Text(_vehicleItems[i]['quantity'].toString(), style: AppVehicleTableStyles.cellText),
-                                  width: 66,
+                                  Text(AppNumberFormat.format(_vehicleItems[i]['quantity']), style: AppVehicleTableStyles.cellText),
+                                  width: 58,
                                 ),
                                 _tableBodyCell(
                                   Text(AppNumberFormat.format(_vehicleItems[i]['selling_price']), style: AppVehicleTableStyles.cellText),
-                                  width: 90,
+                                  width: 76,
+                                ),
+                                _tableBodyCell(
+                                  Text(
+                                    AppNumberFormat.format(
+                                      (_vehicleItems[i]['quantity'] as num) *
+                                          (_vehicleItems[i]['selling_price'] as num),
+                                    ),
+                                    style: AppVehicleTableStyles.cellText,
+                                  ),
+                                  width: 82,
                                 ),
                                 SizedBox(
                                   width: 38,
@@ -955,17 +966,70 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                                       border: Border(right: BorderSide(color: AppVehicleTableStyles.cellDivider, width: .7)),
                                     ),
                                     child: IconButton(
-                                    tooltip: 'حذف الصنف',
-                                    padding: EdgeInsets.zero,
-                                    visualDensity: VisualDensity.compact,
-                                    onPressed: _busy ? null : () => setState(() => _vehicleItems.removeAt(i)),
-                                    icon: const AppSvgIcon(name: 'trash', color: AppColors.error, size: 17),
-                                  ),
+                                      tooltip: 'حذف الصنف',
+                                      padding: EdgeInsets.zero,
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: _busy ? null : () => setState(() => _vehicleItems.removeAt(i)),
+                                      icon: const AppSvgIcon(name: 'trash', color: AppColors.error, size: 17),
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
                           ),
+                      Container(
+                        height: 42,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFE8F1EC),
+                          border: Border(top: BorderSide(
+                            color: AppVehicleTableStyles.headerBottomBorder,
+                            width: 1,
+                          )),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(child: _tableBodyCell(
+                              Text('الإجمالي', style: AppVehicleTableStyles.cellText.copyWith(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w900,
+                              )),
+                            )),
+                            _tableBodyCell(
+                              Text(
+                                AppNumberFormat.format(_vehicleItems.fold<double>(
+                                  0,
+                                  (sum, item) => sum + (item['quantity'] as num).toDouble(),
+                                )),
+                                style: AppVehicleTableStyles.cellText.copyWith(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              width: 58,
+                            ),
+                            _tableBodyCell(
+                              Text('—', style: AppVehicleTableStyles.cellText),
+                              width: 76,
+                            ),
+                            _tableBodyCell(
+                              Text(
+                                AppNumberFormat.format(_vehicleItems.fold<double>(
+                                  0,
+                                  (sum, item) => sum +
+                                      (item['quantity'] as num).toDouble() *
+                                          (item['selling_price'] as num).toDouble(),
+                                )),
+                                style: AppVehicleTableStyles.cellText.copyWith(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              width: 82,
+                            ),
+                            const SizedBox(width: 38),
+                          ],
+                        ),
+                      ),
                     ],
                     ),
                   ),

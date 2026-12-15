@@ -16,7 +16,7 @@ class AuthDatabase {
     );
     _database = await openDatabase(
       databasePath,
-      version: 5,
+      version: 6,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -26,6 +26,7 @@ class AuthDatabase {
         await _createAccountsTables(db);
         await _createVehicleTables(db);
         await _createVehicleDraftTables(db);
+        await _createSalesTables(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -39,6 +40,9 @@ class AuthDatabase {
         }
         if (oldVersion < 5) {
           await _createVehicleDraftTables(db);
+        }
+        if (oldVersion < 6) {
+          await _createSalesTables(db);
         }
       },
     );
@@ -192,6 +196,48 @@ class AuthDatabase {
     ''');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_drafts_date ON vehicle_drafts(date)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_draft_items_draft ON vehicle_draft_items(draft_id)');
+  }
+
+
+  /// ينشئ جداول المبيعات وتفاصيلها مع ربط كل كمية مباعة بصنف المركبة الأصلي.
+  Future<void> _createSalesTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS sales (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL UNIQUE,
+        employee_id TEXT NOT NULL,
+        vehicle_id TEXT NOT NULL,
+        currency_id TEXT NOT NULL,
+        sale_type TEXT NOT NULL CHECK (sale_type IN ('deferred', 'cash')),
+        account_id TEXT,
+        account_name TEXT NOT NULL,
+        reference TEXT,
+        statement TEXT,
+        date TEXT NOT NULL,
+        total_quantity REAL NOT NULL DEFAULT 0,
+        total_amount REAL NOT NULL DEFAULT 0,
+        FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE RESTRICT,
+        FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE RESTRICT,
+        FOREIGN KEY (currency_id) REFERENCES currencies(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS sales_items (
+        id TEXT PRIMARY KEY,
+        sales_id TEXT NOT NULL,
+        vehicle_item_id TEXT NOT NULL,
+        item_id TEXT NOT NULL,
+        quantity REAL NOT NULL CHECK (quantity > 0),
+        selling_price REAL NOT NULL CHECK (selling_price >= 0),
+        amount REAL NOT NULL CHECK (amount >= 0),
+        FOREIGN KEY (sales_id) REFERENCES sales(id) ON DELETE CASCADE,
+        FOREIGN KEY (vehicle_item_id) REFERENCES vehicle_items(id) ON DELETE RESTRICT,
+        FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_date ON sales(date)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_vehicle ON sales(vehicle_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_items_source ON sales_items(vehicle_item_id)');
   }
 
 }

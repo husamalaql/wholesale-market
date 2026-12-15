@@ -83,18 +83,75 @@ class VehiclesRepository {
       } else {
         await txn.update('vehicles', values..remove('id'),
             where: 'id = ?', whereArgs: [vehicleId]);
-        await txn.delete('vehicle_items', where: 'vehicle_id = ?', whereArgs: [vehicleId]);
       }
 
+      final existingRows = id == null
+          ? <Map<String, Object?>>[]
+          : await txn.query(
+              'vehicle_items',
+              columns: ['id'],
+              where: 'vehicle_id = ?',
+              whereArgs: [vehicleId],
+            );
+      final existingIds = existingRows.map((row) => row['id'] as String).toSet();
+      final retainedIds = <String>{};
+
       for (final item in items) {
-        await txn.insert('vehicle_items', {
-          'id': _uuid(),
-          'code': await _nextItemCode(txn),
-          'vehicle_id': vehicleId,
-          'item_id': item['item_id'],
-          'quantity': item['quantity'],
-          'selling_price': item['selling_price'],
-        });
+        final itemId = item['id'] as String?;
+        if (itemId != null && existingIds.contains(itemId)) {
+          final soldRows = await txn.rawQuery(
+            'SELECT COALESCE(SUM(quantity), 0) AS sold FROM sales_items WHERE vehicle_item_id = ?',
+            [itemId],
+          );
+          final soldQuantity = (soldRows.first['sold'] as num).toDouble();
+          final oldItemRows = await txn.query(
+            'vehicle_items',
+            columns: ['item_id'],
+            where: 'id = ?',
+            whereArgs: [itemId],
+            limit: 1,
+          );
+          if (soldQuantity > 0 &&
+              oldItemRows.first['item_id'] != item['item_id']) {
+            throw StateError('لا يمكن تغيير الصنف بعد تسجيل مبيعات عليه');
+          }
+          final newQuantity = (item['quantity'] as num).toDouble();
+          if (newQuantity < soldQuantity) {
+            throw StateError('لا يمكن تقليل كمية الصنف عن الكمية المباعة');
+          }
+          await txn.update(
+            'vehicle_items',
+            {
+              'item_id': item['item_id'],
+              'quantity': item['quantity'],
+              'selling_price': item['selling_price'],
+            },
+            where: 'id = ?',
+            whereArgs: [itemId],
+          );
+          retainedIds.add(itemId);
+        } else {
+          await txn.insert('vehicle_items', {
+            'id': _uuid(),
+            'code': await _nextItemCode(txn),
+            'vehicle_id': vehicleId,
+            'item_id': item['item_id'],
+            'quantity': item['quantity'],
+            'selling_price': item['selling_price'],
+          });
+        }
+      }
+
+      for (final oldId in existingIds.difference(retainedIds)) {
+        final soldRows = await txn.rawQuery(
+          'SELECT COALESCE(SUM(quantity), 0) AS sold FROM sales_items WHERE vehicle_item_id = ?',
+          [oldId],
+        );
+        final soldQuantity = (soldRows.first['sold'] as num).toDouble();
+        if (soldQuantity > 0) {
+          throw StateError('لا يمكن حذف صنف مرتبط بتسجيل مبيعات');
+        }
+        await txn.delete('vehicle_items', where: 'id = ?', whereArgs: [oldId]);
       }
 
       await txn.insert('app_settings', {
@@ -117,6 +174,16 @@ class VehiclesRepository {
 
   Future<void> delete(String id) async {
     final db = await _database.database;
+    final sales = await db.query(
+      'sales',
+      columns: ['id'],
+      where: 'vehicle_id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (sales.isNotEmpty) {
+      throw StateError('لا يمكن حذف تسجيل مركبة مرتبط بتسجيلات مبيعات');
+    }
     await db.delete('vehicles', where: 'id = ?', whereArgs: [id]);
   }
 

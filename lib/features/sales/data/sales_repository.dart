@@ -1,0 +1,249 @@
+import 'dart:math';
+
+import 'package:sqflite/sqflite.dart';
+
+import '../../auth/data/auth_database.dart';
+
+/// ينفذ عمليات تسجيل المبيعات ويحسب الكميات المتاحة من أصناف المركبات.
+class SalesRepository {
+  SalesRepository({AuthDatabase? database})
+      : _database = database ?? AuthDatabase.instance;
+
+  final AuthDatabase _database;
+
+  Future<Map<String, List<Map<String, Object?>>>> lookups() async {
+    final db = await _database.database;
+    final results = await Future.wait([
+      db.query('employees', where: "status = 'active'", orderBy: 'name COLLATE NOCASE'),
+      db.query('customers', where: "status = 'active'", orderBy: 'name COLLATE NOCASE'),
+      db.query('cash_boxes', where: "status = 'active'", orderBy: 'name COLLATE NOCASE'),
+      db.query('currencies', where: "status = 'active'", orderBy: 'code ASC'),
+      db.rawQuery('''
+        SELECT v.id, v.code, v.vehicle_number, v.driver_name, v.date,
+               v.currency_id, c.name AS currency_name, c.symbol AS currency_symbol
+        FROM vehicles v
+        JOIN currencies c ON c.id = v.currency_id
+        ORDER BY v.code DESC
+      '''),
+    ]);
+    return {
+      'employees': results[0],
+      'customers': results[1],
+      'cash_boxes': results[2],
+      'currencies': results[3],
+      'vehicles': results[4],
+    };
+  }
+
+  Future<int> nextCode() async {
+    final db = await _database.database;
+    final rows = await db.rawQuery(
+      'SELECT COALESCE(MAX(code), 0) + 1 AS next_code FROM sales',
+    );
+    return rows.first['next_code'] as int;
+  }
+
+  /// يعيد أصناف المركبة مع الرصيد المتبقي بعد استبعاد التسجيل الجاري تعديله.
+  Future<List<Map<String, Object?>>> availableItems(
+    String vehicleId, {
+    String? excludeSaleId,
+  }) async {
+    final db = await _database.database;
+    return db.rawQuery('''
+      SELECT vi.id AS vehicle_item_id, vi.item_id, i.name AS item_name,
+             i.unit AS item_unit, vi.quantity AS original_quantity,
+             vi.selling_price AS source_selling_price,
+             vi.quantity - COALESCE((
+               SELECT SUM(si.quantity)
+               FROM sales_items si
+               JOIN sales s ON s.id = si.sales_id
+               WHERE si.vehicle_item_id = vi.id
+                 AND (? IS NULL OR s.id <> ?)
+             ), 0) AS remaining_quantity
+      FROM vehicle_items vi
+      JOIN items i ON i.id = vi.item_id
+      WHERE vi.vehicle_id = ?
+      ORDER BY vi.code
+    ''', [excludeSaleId, excludeSaleId, vehicleId]);
+  }
+
+  /// يحفظ رأس البيع وتفاصيله في معاملة واحدة بعد التحقق من الرصيد المتاح.
+  Future<String> save({
+    String? id,
+    int? code,
+    required String employeeId,
+    required String vehicleId,
+    required String currencyId,
+    required String saleType,
+    String? accountId,
+    required String accountName,
+    String? reference,
+    String? statement,
+    required DateTime date,
+    required List<Map<String, Object?>> items,
+  }) async {
+    if (items.isEmpty) throw StateError('أضف صنفاً واحداً على الأقل');
+    if (saleType != 'deferred' && saleType != 'cash') {
+      throw StateError('حدد نوع البيع');
+    }
+    final db = await _database.database;
+    final saleId = id ?? _uuid();
+    await db.transaction((txn) async {
+      final nextCode = code ??
+          ((await txn.rawQuery(
+            'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM sales',
+          )).first['n'] as int);
+
+      final vehicleRows = await txn.query(
+        'vehicles',
+        columns: ['id'],
+        where: 'id = ?',
+        whereArgs: [vehicleId],
+        limit: 1,
+      );
+      if (vehicleRows.isEmpty) throw StateError('رقم تسجيل المركبة غير موجود');
+
+      final totalsBySource = <String, double>{};
+      for (final item in items) {
+        final sourceId = item['vehicle_item_id'] as String;
+        final quantity = (item['quantity'] as num).toDouble();
+        final price = (item['selling_price'] as num).toDouble();
+        if (quantity <= 0 || price < 0) {
+          throw StateError('أدخل كمية وسعر بيع صحيحين');
+        }
+        totalsBySource.update(sourceId, (value) => value + quantity,
+            ifAbsent: () => quantity);
+      }
+
+      for (final entry in totalsBySource.entries) {
+        final stockRows = await txn.rawQuery('''
+          SELECT vi.quantity - COALESCE((
+            SELECT SUM(si.quantity)
+            FROM sales_items si
+            JOIN sales s ON s.id = si.sales_id
+            WHERE si.vehicle_item_id = vi.id
+              AND (? IS NULL OR s.id <> ?)
+          ), 0) AS available
+          FROM vehicle_items vi
+          WHERE vi.id = ? AND vi.vehicle_id = ?
+        ''', [id, id, entry.key, vehicleId]);
+        if (stockRows.isEmpty) {
+          throw StateError('الصنف المحدد لا يتبع تسجيل المركبة');
+        }
+        final available = (stockRows.first['available'] as num).toDouble();
+        if (entry.value > available) {
+          throw StateError('الكمية المطلوبة أكبر من المتبقي: ' + available.toString());
+        }
+      }
+
+      final totalQuantity = items.fold<double>(
+        0,
+        (sum, item) => sum + (item['quantity'] as num).toDouble(),
+      );
+      final totalAmount = items.fold<double>(
+        0,
+        (sum, item) => sum +
+            (item['quantity'] as num).toDouble() *
+                (item['selling_price'] as num).toDouble(),
+      );
+
+      final values = <String, Object?>{
+        'id': saleId,
+        'code': nextCode,
+        'employee_id': employeeId,
+        'vehicle_id': vehicleId,
+        'currency_id': currencyId,
+        'sale_type': saleType,
+        'account_id': accountId,
+        'account_name': accountName.trim(),
+        'reference': _clean(reference),
+        'statement': _clean(statement),
+        'date': date.toIso8601String(),
+        'total_quantity': totalQuantity,
+        'total_amount': totalAmount,
+      };
+
+      if (id == null) {
+        await txn.insert('sales', values, conflictAlgorithm: ConflictAlgorithm.abort);
+      } else {
+        await txn.update('sales', values..remove('id'),
+            where: 'id = ?', whereArgs: [saleId]);
+        await txn.delete('sales_items', where: 'sales_id = ?', whereArgs: [saleId]);
+      }
+
+      for (final item in items) {
+        await txn.insert('sales_items', {
+          'id': _uuid(),
+          'sales_id': saleId,
+          'vehicle_item_id': item['vehicle_item_id'],
+          'item_id': item['item_id'],
+          'quantity': item['quantity'],
+          'selling_price': item['selling_price'],
+          'amount': (item['quantity'] as num).toDouble() *
+              (item['selling_price'] as num).toDouble(),
+        });
+      }
+    });
+    return saleId;
+  }
+
+  Future<Map<String, Object?>?> byId(String id) async {
+    final db = await _database.database;
+    final rows = await db.rawQuery('''
+      SELECT s.*, e.name AS employee_name, v.code AS vehicle_code,
+             v.vehicle_number, c.name AS currency_name, c.symbol AS currency_symbol
+      FROM sales s
+      JOIN employees e ON e.id = s.employee_id
+      JOIN vehicles v ON v.id = s.vehicle_id
+      JOIN currencies c ON c.id = s.currency_id
+      WHERE s.id = ?
+    ''', [id]);
+    if (rows.isEmpty) return null;
+    final record = Map<String, Object?>.from(rows.first);
+    record['items'] = await db.rawQuery('''
+      SELECT si.id, si.vehicle_item_id, si.item_id, si.quantity,
+             si.selling_price, si.amount, i.name AS item_name, i.unit AS item_unit
+      FROM sales_items si
+      JOIN items i ON i.id = si.item_id
+      WHERE si.sales_id = ?
+      ORDER BY si.rowid
+    ''', [id]);
+    return record;
+  }
+
+  Future<List<Map<String, Object?>>> all() async {
+    final db = await _database.database;
+    return db.rawQuery('''
+      SELECT s.id, s.code, s.date, s.sale_type, s.account_name,
+             s.total_quantity, s.total_amount, s.reference,
+             e.name AS employee_name, v.code AS vehicle_code,
+             v.vehicle_number, c.name AS currency_name, c.symbol AS currency_symbol
+      FROM sales s
+      JOIN employees e ON e.id = s.employee_id
+      JOIN vehicles v ON v.id = s.vehicle_id
+      JOIN currencies c ON c.id = s.currency_id
+      ORDER BY s.code DESC
+    ''');
+  }
+
+  Future<void> delete(String id) async {
+    final db = await _database.database;
+    await db.delete('sales', where: 'id = ?', whereArgs: [id]);
+  }
+
+  String _uuid() {
+    final random = Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    return hex.substring(0, 8) + '-' + hex.substring(8, 12) + '-' +
+        hex.substring(12, 16) + '-' + hex.substring(16, 20) + '-' +
+        hex.substring(20);
+  }
+
+  String? _clean(String? value) {
+    final text = value?.trim();
+    return text == null || text.isEmpty ? null : text;
+  }
+}

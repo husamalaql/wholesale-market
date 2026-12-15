@@ -20,6 +20,7 @@ import '../viewmodels/update_view_model.dart';
 import 'settings_page.dart';
 import '../../accounts/views/accounts_page.dart';
 import '../../vehicles/views/vehicle_entry_page.dart';
+import '../../sales/views/sales_entry_page.dart';
 
 /// يحدد شاشة التأسيس أو الدخول بحسب محتويات قاعدة البيانات والجهاز الحالي.
 class HomePage extends StatefulWidget {
@@ -635,6 +636,27 @@ class _HomePageState extends State<HomePage> {
                     ),
                     child: const Text(
                       'تسجيل مركبة',
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                    ),
+                  ))),
+                const SizedBox(height: 0),
+                AppControlSpacing.wrap(SizedBox(
+                  width: double.infinity,
+                  height: 66,
+                  child: ElevatedButton(
+                    style: AppButtonStyles.homePrimary(const Color(0xFF27734F)).copyWith(
+                      elevation: const WidgetStatePropertyAll(2),
+                      shape: WidgetStatePropertyAll(
+                        RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                      ),
+                    ),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const SalesEntryPage(),
+                      ),
+                    ),
+                    child: const Text(
+                      'تسجيل المبيعات',
                       style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                     ),
                   ))), 
