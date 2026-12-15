@@ -33,6 +33,8 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
   final _filter = TextEditingController();
   List<Map<String, Object?>> _all = [];
   List<Map<String, Object?>> _visible = [];
+  List<Map<String, Object?>> _drafts = [];
+  bool _showDrafts = false;
   DateTime _from = DateTime(DateTime.now().year, DateTime.now().month);
   DateTime _to = DateTime.now();
   bool _loading = true;
@@ -54,9 +56,13 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
 
   Future<void> _load() async {
     try {
-      final rows = await _repository.all();
+      final results = await Future.wait([_repository.all(), _repository.allDrafts()]);
       if (!mounted) return;
-      setState(() { _all = rows; _loading = false; });
+      setState(() {
+        _all = results[0] as List<Map<String, Object?>>;
+        _drafts = results[1] as List<Map<String, Object?>>;
+        _loading = false;
+      });
       _applyFilters();
     } catch (_) {
       if (mounted) {
@@ -69,7 +75,8 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
   void _applyFilters() {
     final query = _filter.text.trim().toLowerCase();
     setState(() {
-      _visible = _all.where((row) {
+      final source = _showDrafts ? _drafts : _all;
+      _visible = source.where((row) {
         final haystack = [
           row['supplier_name'], row['supplier_phone'], row['vehicle_number'],
           row['driver_name'], row['reference'], row['statement'], row['item_names'],
@@ -82,6 +89,11 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
         return (query.isEmpty || haystack.contains(query)) && afterFrom && beforeTo;
       }).toList();
     });
+  }
+
+  void _toggleSource() {
+    setState(() => _showDrafts = !_showDrafts);
+    _applyFilters();
   }
 
   Future<DateTime?> _pickDate(DateTime? current) => showDatePicker(
@@ -262,7 +274,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       automaticallyImplyLeading: false,
-      title: const Text('سجل تسجيل المركبات'),
+      title: Text(_showDrafts ? 'مسودات تسجيل المركبات' : 'سجل تسجيل المركبات'),
       centerTitle: true,
       actions: [
         IconButton(
@@ -305,6 +317,12 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
                 style: AppButtonStyles.outlined(),
                 child: Text(_dateText(_to.toIso8601String())),
               ))),
+              const SizedBox(width: 4),
+              AppControlSpacing.wrap(OutlinedButton(
+                onPressed: _loading ? null : _toggleSource,
+                style: AppButtonStyles.outlined(),
+                child: Text(_showDrafts ? 'السجل' : 'المسودات'),
+              )),
             ]),
           ]),
           const SizedBox(height: 8),
@@ -345,7 +363,9 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
                           color: WidgetStatePropertyAll(entry.key.isEven
                               ? AppVehicleTableStyles.rowBackground
                               : AppVehicleTableStyles.alternateRowBackground),
-                          onSelectChanged: (_) => Navigator.of(context).pop(row),
+                          onSelectChanged: (_) => Navigator.of(context).pop({
+                            'id': row['id'], 'is_draft': _showDrafts,
+                          }),
                           cells: [
                             DataCell(Text(row['code'].toString())),
                             DataCell(Text((row['supplier_name'] ?? '—').toString())),

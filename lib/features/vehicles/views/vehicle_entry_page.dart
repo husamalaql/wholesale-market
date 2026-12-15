@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -48,6 +49,8 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   String? _warehouseId;
   String? _itemId;
   String? _recordId;
+  String? _draftId;
+  String? _baselineSnapshot;
   int? _code;
   DateTime _date = DateTime.now();
   bool _loading = true;
@@ -55,6 +58,11 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   bool _sharingPdf = false;
 
   bool get _editing => _recordId != null;
+  bool get _isDraft => _draftId != null;
+  bool get _hasChanges => _baselineSnapshot != null && _snapshot() != _baselineSnapshot;
+  bool get _hasNewData => _supplierId != null || _vehicleNumber.text.trim().isNotEmpty ||
+      _driverName.text.trim().isNotEmpty || _reference.text.trim().isNotEmpty ||
+      _statement.text.trim().isNotEmpty || _vehicleItems.isNotEmpty;
 
   @override
   void initState() {
@@ -92,6 +100,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         _records = results[3] as List<Map<String, Object?>>;
         _loading = false;
       });
+      _captureBaseline();
     } catch (_) {
       if (!mounted) return;
       setState(() => _loading = false);
@@ -104,14 +113,25 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     return values.isEmpty ? null : values.first['id'] as String;
   }
 
+
   Future<void> _newRecord() async {
+    if (_busy) return;
+    final proceed = await _resolvePendingData();
+    if (!proceed || !mounted) return;
+    await _resetRecord();
+  }
+
+  Future<void> _resetRecord() async {
     setState(() {
       _recordId = null;
+      _draftId = null;
+      _baselineSnapshot = null;
       _vehicleItems = [];
       _supplierId = null;
       _itemId = null;
       _date = DateTime.now();
       _vehicleNumber.clear();
+      _supplierSearch.clear();
       _driverName.clear();
       _reference.clear();
       _statement.clear();
@@ -120,7 +140,9 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       _loading = true;
     });
     try {
-      final values = await Future.wait([_repository.nextCode(), _repository.lastSelections(), _repository.all()]);
+      final values = await Future.wait([
+        _repository.nextCode(), _repository.lastSelections(), _repository.all(),
+      ]);
       if (!mounted) return;
       final saved = values[1] as Map<String, Object?>;
       setState(() {
@@ -130,9 +152,86 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         _records = values[2] as List<Map<String, Object?>>;
         _loading = false;
       });
+      _captureBaseline();
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  String _snapshot() => jsonEncode({
+    'supplier': _supplierId,
+    'vehicle': _vehicleNumber.text,
+    'driver': _driverName.text,
+    'reference': _reference.text,
+    'statement': _statement.text,
+    'date': _date.toIso8601String(),
+    'currency': _currencyId,
+    'warehouse': _warehouseId,
+    'items': _vehicleItems.map((item) => {
+      'item_id': item['item_id'],
+      'quantity': item['quantity'],
+      'selling_price': item['selling_price'],
+    }).toList(),
+  });
+
+  void _captureBaseline() => _baselineSnapshot = _snapshot();
+
+  Future<String> _saveCurrentAsDraft({String? id}) => _repository.saveDraft(
+    id: id,
+    supplierId: _supplierId,
+    vehicleNumber: _vehicleNumber.text,
+    driverName: _driverName.text,
+    reference: _reference.text,
+    statement: _statement.text,
+    date: _date,
+    currencyId: _currencyId,
+    warehouseId: _warehouseId,
+    items: _vehicleItems,
+  );
+
+  Future<bool> _resolvePendingData() async {
+    if (_isDraft && _hasChanges) {
+      final update = await AppMessageDialog.show(
+        context: context,
+        title: 'تعديل المسودة',
+        message: 'هل تريد تعديل المسودة الحالية؟',
+        confirmText: 'نعم',
+        cancelText: 'لا',
+        type: MessageDialogType.information,
+      );
+      if (!mounted) return false;
+      if (update) {
+        try {
+          await _saveCurrentAsDraft(id: _draftId);
+          AppToast.show(context, message: 'تم تحديث المسودة', type: ToastType.success);
+        } catch (_) {
+          AppToast.show(context, message: 'تعذر تحديث المسودة', type: ToastType.error);
+          return false;
+        }
+      }
+      return true;
+    }
+    if (!_editing && !_isDraft && _hasNewData) {
+      final saveDraft = await AppMessageDialog.show(
+        context: context,
+        title: 'حفظ كمسودة',
+        message: 'هل تريد حفظ البيانات الحالية كمسودة؟',
+        confirmText: 'نعم',
+        cancelText: 'لا',
+        type: MessageDialogType.information,
+      );
+      if (!mounted) return false;
+      if (saveDraft) {
+        try {
+          await _saveCurrentAsDraft();
+          AppToast.show(context, message: 'تم حفظ المسودة', type: ToastType.success);
+        } catch (_) {
+          AppToast.show(context, message: 'تعذر حفظ المسودة', type: ToastType.error);
+          return false;
+        }
+      }
+    }
+    return true;
   }
 
   void _addItem() {
@@ -161,9 +260,9 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     });
   }
 
+
   Future<void> _save() async {
     if (_busy) return;
-    // يتحقق من الحقول المطلوبة ويعرض التنبيه دون تمديد ارتفاع الحقول.
     if (_supplierId == null) {
       AppToast.show(context, message: 'اختر المورد', type: ToastType.error);
       return;
@@ -188,8 +287,40 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       AppToast.show(context, message: 'أضف صنفاً واحداً على الأقل', type: ToastType.error);
       return;
     }
+    final confirmed = await AppMessageDialog.show(
+      context: context,
+      title: _isDraft ? 'حفظ تسجيل المركبة' : (_editing ? 'تأكيد التعديل' : 'تأكيد الحفظ'),
+      message: _isDraft
+          ? 'هل تريد تحويل المسودة إلى تسجيل مركبة محفوظ؟'
+          : (_editing ? 'هل تريد حفظ التعديلات على تسجيل المركبة؟' : 'هل تريد حفظ تسجيل المركبة؟'),
+      confirmText: 'حفظ',
+      cancelText: 'إلغاء',
+      type: MessageDialogType.information,
+    );
+    if (!confirmed || !mounted) return;
     setState(() => _busy = true);
     try {
+      if (_isDraft) {
+        final draftId = _draftId!;
+        await _repository.promoteDraft(
+          draftId,
+          supplierId: _supplierId!,
+          vehicleNumber: _vehicleNumber.text,
+          driverName: _driverName.text,
+          reference: _reference.text,
+          statement: _statement.text,
+          date: _date,
+          currencyId: _currencyId!,
+          warehouseId: _warehouseId!,
+          items: _vehicleItems,
+        );
+        if (!mounted) return;
+        _draftId = null;
+        final rows = await _repository.all();
+        if (rows.isNotEmpty) await _loadRecord(rows.first['id'] as String);
+        AppToast.show(context, message: 'تم حفظ تسجيل المركبة بنجاح', type: ToastType.success);
+        return;
+      }
       await _repository.save(
         id: _recordId,
         code: _code,
@@ -205,14 +336,14 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       );
       if (!mounted) return;
       AppToast.show(context,
-          message: _editing ? 'تم تعديل تسجيل المركبة بنجاح' : 'تم حفظ تسجيل المركبة بنجاح',
-          type: ToastType.success);
-      await _newRecord();
+        message: _editing ? 'تم تعديل تسجيل المركبة بنجاح' : 'تم حفظ تسجيل المركبة بنجاح',
+        type: ToastType.success);
+      await _resetRecord();
     } catch (error) {
       if (!mounted) return;
       AppToast.show(context,
-          message: error.toString().replaceFirst('Bad state: ', ''),
-          type: ToastType.error);
+        message: error.toString().replaceFirst('Bad state: ', ''),
+        type: ToastType.error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -224,7 +355,43 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       MaterialPageRoute(builder: (_) => const VehicleTablePage()),
     );
     if (!mounted || selected == null) return;
-    await _loadRecord(selected['id'] as String);
+    final proceed = await _resolvePendingData();
+    if (!proceed || !mounted) return;
+    if (selected['is_draft'] == true) {
+      await _loadDraft(selected['id'] as String);
+    } else {
+      await _loadRecord(selected['id'] as String);
+    }
+  }
+
+  Future<void> _loadDraft(String id) async {
+    setState(() => _loading = true);
+    try {
+      final record = await _repository.draftById(id);
+      if (!mounted || record == null) return;
+      setState(() {
+        _recordId = null;
+        _draftId = id;
+        _code = record['code'] as int;
+        _supplierId = record['supplier_id'] as String?;
+        _supplierSearch.text = _supplierDisplay(_supplierId);
+        _vehicleNumber.text = record['vehicle_number'] as String? ?? '';
+        _driverName.text = record['driver_name'] as String? ?? '';
+        _reference.text = record['reference'] as String? ?? '';
+        _statement.text = record['statement'] as String? ?? '';
+        _currencyId = record['currency_id'] as String?;
+        _warehouseId = record['warehouse_id'] as String?;
+        _date = DateTime.tryParse(record['date'] as String? ?? '') ?? DateTime.now();
+        _vehicleItems = List<Map<String, Object?>>.from(record['items'] as List);
+        _loading = false;
+      });
+      _captureBaseline();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _loading = false);
+        AppToast.show(context, message: 'تعذر تحميل المسودة', type: ToastType.error);
+      }
+    }
   }
 
   Future<void> _loadRecord(String id) async {
@@ -235,6 +402,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       if (!mounted || record == null) return;
       setState(() {
         _recordId = record['id'] as String;
+        _draftId = null;
         _code = record['code'] as int;
         _supplierId = record['supplier_id'] as String;
         _supplierSearch.text = _supplierDisplay(_supplierId);
@@ -249,6 +417,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         _records = results[1] as List<Map<String, Object?>>;
         _loading = false;
       });
+      _captureBaseline();
     } catch (_) {
       if (mounted) {
         setState(() => _loading = false);
@@ -277,11 +446,12 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
 
   Future<void> _delete() async {
     final id = _recordId;
-    if (id == null || _busy) return;
+    if ((id == null && _draftId == null) || _busy) return;
+    final draftId = _draftId;
     final accepted = await AppMessageDialog.show(
       context: context,
-      title: 'حذف تسجيل المركبة',
-      message: 'هل تريد حذف تسجيل المركبة وأصنافها؟',
+      title: draftId != null ? 'حذف المسودة' : 'حذف تسجيل المركبة',
+      message: draftId != null ? 'هل تريد حذف هذه المسودة؟' : 'هل تريد حذف تسجيل المركبة وأصنافها؟',
       confirmText: 'حذف',
       cancelText: 'إلغاء',
       type: MessageDialogType.danger,
@@ -289,10 +459,14 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     if (!accepted || !mounted) return;
     setState(() => _busy = true);
     try {
-      await _repository.delete(id);
+      if (draftId != null) {
+        await _repository.deleteDraft(draftId);
+      } else {
+        await _repository.delete(id!);
+      }
       if (!mounted) return;
-      AppToast.show(context, message: 'تم حذف التسجيل بنجاح', type: ToastType.success);
-      await _newRecord();
+      AppToast.show(context, message: draftId != null ? 'تم حذف المسودة' : 'تم حذف التسجيل بنجاح', type: ToastType.success);
+      await _resetRecord();
     } catch (_) {
       if (mounted) AppToast.show(context, message: 'تعذر حذف تسجيل المركبة', type: ToastType.error);
     } finally {
@@ -515,7 +689,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       ));
 
   Future<void> _sharePdf() async {
-    if (_loading || _sharingPdf || _code == null) return;
+    if (_loading || _sharingPdf || _code == null || !_editing) return;
     setState(() => _sharingPdf = true);
     try {
       const width = 595.28;
@@ -587,7 +761,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       title: const Text('تسجيل المركبات'),
       actions: [
         IconButton(
-          onPressed: _loading || _sharingPdf ? null : _sharePdf,
+          onPressed: _loading || _sharingPdf || !_editing ? null : _sharePdf,
           tooltip: 'PDF',
           icon: _sharingPdf
               ? const SizedBox(width: 19, height: 19, child: CircularProgressIndicator(strokeWidth: 2))
@@ -609,7 +783,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                   const SizedBox(width: 0),
                   Expanded(child: _action('السجل', 'table', const Color(0xFF287C83), _busy ? null : _openHistory)),
                   const SizedBox(width: 0),
-                  Expanded(child: _action('حذف', 'trash', AppColors.error, _busy || !_editing ? null : _delete)),
+                  Expanded(child: _action('حذف', 'trash', AppColors.error, _busy || (!_editing && !_isDraft) ? null : _delete)),
                   const SizedBox(width: 0),
                   Expanded(child: _action('جديد', 'plus', const Color(0xFF9A6A20), _busy ? null : _newRecord)),
                 ],

@@ -16,7 +16,7 @@ class AuthDatabase {
     );
     _database = await openDatabase(
       databasePath,
-      version: 4,
+      version: 5,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -25,6 +25,7 @@ class AuthDatabase {
         await _createSettingsTable(db);
         await _createAccountsTables(db);
         await _createVehicleTables(db);
+        await _createVehicleDraftTables(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -35,6 +36,9 @@ class AuthDatabase {
         }
         if (oldVersion < 4) {
           await _createVehicleTables(db);
+        }
+        if (oldVersion < 5) {
+          await _createVehicleDraftTables(db);
         }
       },
     );
@@ -153,6 +157,41 @@ class AuthDatabase {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicles_supplier ON vehicles(supplier_id)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicles_date ON vehicles(date)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_items_vehicle ON vehicle_items(vehicle_id)');
+  }
+
+  /// ينشئ جداول المسودات وأصنافها بعلاقات مستقلة عن الفواتير المحفوظة.
+  Future<void> _createVehicleDraftTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS vehicle_drafts (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL,
+        supplier_id TEXT,
+        vehicle_number TEXT NOT NULL DEFAULT '',
+        driver_name TEXT NOT NULL DEFAULT '',
+        reference TEXT,
+        statement TEXT,
+        date TEXT NOT NULL,
+        currency_id TEXT,
+        warehouse_id TEXT,
+        FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT,
+        FOREIGN KEY (currency_id) REFERENCES currencies(id) ON DELETE RESTRICT,
+        FOREIGN KEY (warehouse_id) REFERENCES warehouses(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS vehicle_draft_items (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL,
+        draft_id TEXT NOT NULL,
+        item_id TEXT NOT NULL,
+        quantity REAL NOT NULL CHECK (quantity > 0),
+        selling_price REAL NOT NULL CHECK (selling_price >= 0),
+        FOREIGN KEY (draft_id) REFERENCES vehicle_drafts(id) ON DELETE CASCADE,
+        FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_drafts_date ON vehicle_drafts(date)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_draft_items_draft ON vehicle_draft_items(draft_id)');
   }
 
 }
