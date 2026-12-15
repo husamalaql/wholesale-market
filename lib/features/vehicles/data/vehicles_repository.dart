@@ -156,7 +156,14 @@ class VehiclesRepository {
              v.statement, v.date, s.name AS supplier_name, s.phone AS supplier_phone,
              c.name AS currency_name, c.symbol AS currency_symbol,
              w.name AS warehouse_name,
-             (SELECT GROUP_CONCAT(i.name, '، ')
+             (SELECT GROUP_CONCAT(
+                       (CASE
+                         WHEN vi.quantity = CAST(vi.quantity AS INTEGER)
+                         THEN CAST(CAST(vi.quantity AS INTEGER) AS TEXT)
+                         ELSE CAST(vi.quantity AS TEXT)
+                       END) || ' ' || i.name,
+                       ' - '
+                     )
                 FROM vehicle_items vi JOIN items i ON i.id = vi.item_id
                WHERE vi.vehicle_id = v.id) AS item_names
       FROM vehicles v

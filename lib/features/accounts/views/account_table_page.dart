@@ -15,6 +15,7 @@ import '../../../core/theme/app_button_styles.dart';
 import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_input_styles.dart';
+import '../../../core/utils/app_number_format.dart';
 import '../../../core/theme/app_toast_styles.dart';
 import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
@@ -101,6 +102,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
   String _cell(String key, Map<String, Object?> row) {
     final value = row[key];
     if (key == 'status') return value == 'active' ? 'نشط' : 'متوقف';
+    if (key == 'exchange_rate') return AppNumberFormat.format(value);
     if (key == 'expense_type') {
       return value == 'truck' ? 'مصروف شاحنة' : 'مصروف عام';
     }

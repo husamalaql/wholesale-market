@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -11,6 +12,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
 import '../../../core/theme/app_vehicle_table_styles.dart';
+import '../../../core/utils/app_number_format.dart';
 import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/widgets/app_message_dialog.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
@@ -139,7 +141,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       return;
     }
     final quantity = double.tryParse(_quantity.text.trim());
-    final price = double.tryParse(_sellingPrice.text.trim());
+    final price = AppNumberFormat.parse(_sellingPrice.text);
     if (quantity == null || quantity <= 0 || price == null || price < 0) {
       AppToast.show(context, message: 'أدخل كمية وسعر بيع صحيحين', type: ToastType.error);
       return;
@@ -444,19 +446,18 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           style: const TextStyle(color: Color(0xFF202824), fontSize: 18, fontWeight: FontWeight.w700),
           items: rows.map((row) => DropdownMenuItem<String>(
             value: row['id'] as String,
-            child: Text(
-              currency ? '${row['name']} - ${row['symbol'] ?? ''}' : row['name'] as String,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textDirection: TextDirection.rtl,
+            child: _SuffixOverflowText(
+              text: currency ? '${row['name']} - ${row['symbol'] ?? ''}' : row['name'] as String,
+              style: const TextStyle(color: Color(0xFF202824), fontSize: 18, fontWeight: FontWeight.w700),
             ),
           )).toList(),
-          selectedItemBuilder: currency
-              ? (context) => rows.map((row) => Align(
-                    alignment: Alignment.centerRight,
-                    child: Text((row['symbol'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  )).toList()
-              : null,
+          selectedItemBuilder: (context) => rows.map((row) => Align(
+                alignment: Alignment.centerRight,
+                child: _SuffixOverflowText(
+                  text: currency ? (row['symbol'] ?? '').toString() : (row['name'] ?? '').toString(),
+                  style: const TextStyle(color: Color(0xFF202824), fontSize: 18, fontWeight: FontWeight.w700),
+                ),
+              )).toList(),
           onChanged: onChanged,
         ),
         ),
@@ -548,7 +549,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       draw('الأصناف', fontSize: 16, bold: true);
       for (var i = 0; i < _vehicleItems.length; i++) {
         final item = _vehicleItems[i];
-        draw('${i + 1}. ${item['item_name']} — الكمية: ${item['quantity']} — سعر البيع: ${item['selling_price']}');
+        draw('${i + 1}. ${item['item_name']} — الكمية: ${item['quantity']} — سعر البيع: ${AppNumberFormat.format(item['selling_price'])}');
       }
       final picture = recorder.endRecording();
       final image = await picture.toImage((width * scale).round(), (height * scale).round());
@@ -653,7 +654,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(flex: 2, child: _field(_vehicleNumber, 'رقم المركبة')),
+                        Expanded(flex: 3, child: _field(_vehicleNumber, 'رقم المركبة')),
                         const SizedBox(width: 0),
                         Expanded(flex: 3, child: _field(_driverName, 'اسم السائق')),
                         const SizedBox(width: 0),
@@ -694,7 +695,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                   const SizedBox(width: 0),
                   Expanded(flex: 2, child: _field(_quantity, 'الكمية', keyboardType: TextInputType.number)),
                   const SizedBox(width: 0),
-                  Expanded(flex: 3, child: _field(_sellingPrice, 'سعر البيع', keyboardType: const TextInputType.numberWithOptions(decimal: true))),
+                  Expanded(flex: 3, child: _field(_sellingPrice, 'سعر البيع', keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: [ThousandsDecimalInputFormatter()])),
                   const SizedBox(width: 0),
                   AppControlSpacing.wrap(SizedBox(
                       width: 43,
@@ -770,7 +771,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                                   width: 66,
                                 ),
                                 _tableBodyCell(
-                                  Text(_vehicleItems[i]['selling_price'].toString(), style: AppVehicleTableStyles.cellText),
+                                  Text(AppNumberFormat.format(_vehicleItems[i]['selling_price']), style: AppVehicleTableStyles.cellText),
                                   width: 90,
                                 ),
                                 SizedBox(
@@ -829,16 +830,67 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       );
 
   Widget _field(TextEditingController controller, String label,
-          {TextInputType? keyboardType}) =>
+          {TextInputType? keyboardType, List<TextInputFormatter>? inputFormatters}) =>
       Padding(
         padding: const EdgeInsets.all(AppControlSpacing.margin),
         child: SizedBox(
           child: TextFormField(
           controller: controller,
           keyboardType: keyboardType,
+          inputFormatters: inputFormatters,
           decoration: _compactDecoration(label),
           style: AppInputStyles.inputText.copyWith(fontSize: 18),
           ),
         ),
+      );
+}
+
+
+/// يعرض أطول جزء ممكن من نهاية النص عندما لا تتسع له مساحة القائمة المنسدلة.
+class _SuffixOverflowText extends StatelessWidget {
+  const _SuffixOverflowText({required this.text, required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) {
+          final characters = text.runes.toList();
+
+          bool fits(String value) {
+            final painter = TextPainter(
+              text: TextSpan(text: value, style: style),
+              textDirection: TextDirection.rtl,
+              maxLines: 1,
+            )..layout(maxWidth: constraints.maxWidth);
+            return !painter.didExceedMaxLines;
+          }
+
+          var visibleText = text;
+          if (!fits(text)) {
+            visibleText = '';
+            for (var start = 0; start < characters.length; start++) {
+              final candidate = '…${String.fromCharCodes(characters.skip(start))}';
+              if (fits(candidate)) {
+                visibleText = candidate;
+                break;
+              }
+            }
+            if (visibleText.isEmpty && characters.isNotEmpty) {
+              visibleText = String.fromCharCodes(characters.skip(characters.length - 1));
+            }
+          }
+
+          return Text(
+            visibleText,
+            style: style,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.clip,
+            textDirection: TextDirection.rtl,
+            textAlign: TextAlign.right,
+          );
+        },
       );
 }

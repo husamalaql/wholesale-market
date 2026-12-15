@@ -288,30 +288,25 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
       child: Padding(
         padding: const EdgeInsets.all(8),
         child: Column(children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppVehicleTableStyles.borderRadius), border: AppVehicleTableStyles.outerBorder),
-            child: Column(children: [
-              AppControlSpacing.wrap(TextField(
-                controller: _filter,
-                decoration: AppInputStyles.decoration(label: 'بحث باسم المورد أو هاتفه أو رقم المركبة أو السائق'),
-              )),
-              const SizedBox(height: 0),
-              Row(children: [
-                Expanded(child: AppControlSpacing.wrap(OutlinedButton(
-                  onPressed: () async { final d = await _pickDate(_from); if (d != null) { setState(() => _from = d); _applyFilters(); } },
-                  style: AppButtonStyles.outlined(),
-                  child: Text(_dateText(_from.toIso8601String())),
-                ))),
-                const SizedBox(width: 0),
-                Expanded(child: AppControlSpacing.wrap(OutlinedButton(
-                  onPressed: () async { final d = await _pickDate(_to); if (d != null) { setState(() => _to = d); _applyFilters(); } },
-                  style: AppButtonStyles.outlined(),
-                  child: Text(_dateText(_to.toIso8601String())),
-                ))),
-              ]),
+          Column(children: [
+            AppControlSpacing.wrap(TextField(
+              controller: _filter,
+              decoration: AppInputStyles.decoration(label: 'بحث باسم المورد أو هاتفه أو رقم المركبة أو السائق'),
+            )),
+            Row(children: [
+              Expanded(child: AppControlSpacing.wrap(OutlinedButton(
+                onPressed: () async { final d = await _pickDate(_from); if (d != null) { setState(() => _from = d); _applyFilters(); } },
+                style: AppButtonStyles.outlined(),
+                child: Text(_dateText(_from.toIso8601String())),
+              ))),
+              const SizedBox(width: 0),
+              Expanded(child: AppControlSpacing.wrap(OutlinedButton(
+                onPressed: () async { final d = await _pickDate(_to); if (d != null) { setState(() => _to = d); _applyFilters(); } },
+                style: AppButtonStyles.outlined(),
+                child: Text(_dateText(_to.toIso8601String())),
+              ))),
             ]),
-          ),
+          ]),
           const SizedBox(height: 8),
           Expanded(child: _loading
             ? const Center(child: CircularProgressIndicator())
@@ -337,7 +332,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
                         dividerThickness: .6,
                         border: AppVehicleTableStyles.dataTableBorder,
                         columns: const [
-                          DataColumn(label: Text('التسلسل')), DataColumn(label: Text('المورد')),
+                          DataColumn(label: Text('#')), DataColumn(label: Text('المورد')),
                           DataColumn(label: Text('الهاتف')), DataColumn(label: Text('المركبة')),
                           DataColumn(label: Text('السائق')), DataColumn(label: Text('المرجع')),
                           DataColumn(label: Text('البيان')), DataColumn(label: Text('الأصناف')),

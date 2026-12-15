@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_button_styles.dart';
 import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_input_styles.dart';
+import '../../../core/utils/app_number_format.dart';
 import '../../../core/theme/app_toast_styles.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/app_message_dialog.dart';
@@ -238,8 +240,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
     await _loadNextCode();
   }
 
-  double _number(Object? value) =>
-      double.tryParse((value ?? '1').toString()) ?? 1;
+  double _number(Object? value) => AppNumberFormat.parse(value) ?? 1;
 
   /// يقارن قيم النموذج بالقيم الأصلية ولا يفعّل التعديل دون تغيير فعلي.
   bool get _hasChanges {
@@ -327,7 +328,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
       _unit.text = row['unit'] as String? ?? '';
       _expenseType = row['expense_type'] as String? ?? 'truck';
       _symbol.text = row['symbol'] as String? ?? '';
-      _rate.text = (row['exchange_rate'] ?? 1).toString();
+      _rate.text = AppNumberFormat.format(row['exchange_rate'] ?? 1);
       _active = row['status'] == 'active';
       _original = Map<String, Object?>.from(row);
     });
@@ -372,10 +373,12 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
 
   /// ينشئ حقلاً موحداً مع دعم التحقق من صحة المدخلات.
   Widget _field(TextEditingController controller, String label,
-      {TextInputType? keyboard, String? Function(String?)? validator}) =>
+      {TextInputType? keyboard, String? Function(String?)? validator,
+      List<TextInputFormatter>? inputFormatters}) =>
       AppControlSpacing.wrap(TextFormField(
           controller: controller,
           keyboardType: keyboard,
+          inputFormatters: inputFormatters,
           decoration: AppInputStyles.decoration(label: label),
           validator: validator,
         ));
@@ -465,8 +468,9 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                                   : null),
                           _field(_rate, 'سعر الصرف',
                               keyboard: const TextInputType.numberWithOptions(decimal: true),
+                              inputFormatters: [ThousandsDecimalInputFormatter()],
                               validator: (v) {
-                                final rate = double.tryParse(v ?? '');
+                                final rate = AppNumberFormat.parse(v);
                                 return rate == null || rate <= 0
                                     ? 'أدخل سعر صرف صحيحاً'
                                     : null;
