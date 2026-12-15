@@ -59,8 +59,8 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
       final results = await Future.wait([_repository.all(), _repository.allDrafts()]);
       if (!mounted) return;
       setState(() {
-        _all = results[0] as List<Map<String, Object?>>;
-        _drafts = results[1] as List<Map<String, Object?>>;
+        _all = results[0];
+        _drafts = results[1];
         _loading = false;
       });
       _applyFilters();
