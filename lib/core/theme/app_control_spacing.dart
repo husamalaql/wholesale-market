@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 class AppControlSpacing {
   AppControlSpacing._();
 
-  static const double margin = 6;
+  static const double margin = 4;
 
   /// يحيط عنصر التحكم بهامش متساوٍ من الجهات الأربع.
   static Widget wrap(Widget child) => Padding(

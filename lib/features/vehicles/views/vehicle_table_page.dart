@@ -14,6 +14,7 @@ import '../../../core/theme/app_button_styles.dart';
 import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
+import '../../../core/theme/app_vehicle_table_styles.dart';
 import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/app_toast.dart';
@@ -289,7 +290,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
         child: Column(children: [
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppInputStyles.borderRadius), border: Border.all(color: const Color(0xFFDCE5DF))),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppVehicleTableStyles.borderRadius), border: AppVehicleTableStyles.outerBorder),
             child: Column(children: [
               AppControlSpacing.wrap(TextField(
                 controller: _filter,
@@ -320,14 +321,21 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Container(
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppInputStyles.borderRadius), border: Border.all(color: const Color(0xFFDCE5DF))),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppVehicleTableStyles.borderRadius), border: AppVehicleTableStyles.outerBorder),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(AppInputStyles.borderRadius - 1),
+                        borderRadius: BorderRadius.circular(AppVehicleTableStyles.clipRadius),
                         child: DataTable(
                         showCheckboxColumn: false,
-                        headingRowHeight: 42,
-                        dataRowMinHeight: 38,
-                        dataRowMaxHeight: 42,
+                        headingRowHeight: AppVehicleTableStyles.headerHeight,
+                        dataRowMinHeight: AppVehicleTableStyles.rowHeight,
+                        dataRowMaxHeight: AppVehicleTableStyles.rowHeight,
+                        horizontalMargin: AppVehicleTableStyles.horizontalMargin,
+                        columnSpacing: AppVehicleTableStyles.columnSpacing,
+                        headingTextStyle: AppVehicleTableStyles.headerText,
+                        dataTextStyle: AppVehicleTableStyles.cellText,
+                        headingRowColor: const WidgetStatePropertyAll(AppVehicleTableStyles.headerBackground),
+                        dividerThickness: .6,
+                        border: AppVehicleTableStyles.dataTableBorder,
                         columns: const [
                           DataColumn(label: Text('التسلسل')), DataColumn(label: Text('المورد')),
                           DataColumn(label: Text('الهاتف')), DataColumn(label: Text('المركبة')),
@@ -336,7 +344,12 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
                           DataColumn(label: Text('المخزن')), DataColumn(label: Text('العملة')),
                           DataColumn(label: Text('التاريخ')),
                         ],
-                        rows: _visible.map((row) => DataRow(
+                        rows: _visible.asMap().entries.map((entry) {
+                          final row = entry.value;
+                          return DataRow(
+                          color: WidgetStatePropertyAll(entry.key.isEven
+                              ? AppVehicleTableStyles.rowBackground
+                              : AppVehicleTableStyles.alternateRowBackground),
                           onSelectChanged: (_) => Navigator.of(context).pop(row),
                           cells: [
                             DataCell(Text(row['code'].toString())),
@@ -351,7 +364,8 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
                             DataCell(Text((row['currency_name'] ?? '—').toString())),
                             DataCell(Text(_dateText(row['date']))),
                           ],
-                        )).toList(),
+                        );
+                        }).toList(),
                         ),
                       ),
                     ),

@@ -10,6 +10,7 @@ import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
+import '../../../core/theme/app_vehicle_table_styles.dart';
 import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/widgets/app_message_dialog.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
@@ -677,7 +678,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
               const Align(
                 alignment: Alignment.centerRight,
                 child: Padding(
-                  padding: EdgeInsets.only(bottom: 6),
+                  padding: EdgeInsets.zero,
                   child: Text('إضافة الأصناف', style: TextStyle(
                     color: AppColors.primary, fontSize: 15, fontWeight: FontWeight.w800,
                   )),
@@ -715,11 +716,11 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
               Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  border: Border.all(color: const Color(0xFF64766C), width: 1.8),
-                  borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
+                  border: AppVehicleTableStyles.outerBorder,
+                  borderRadius: BorderRadius.circular(AppVehicleTableStyles.borderRadius),
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(AppInputStyles.borderRadius - 1.8),
+                  borderRadius: BorderRadius.circular(AppVehicleTableStyles.clipRadius),
                   child: Directionality(
                     textDirection: TextDirection.rtl,
                     child: Column(
@@ -727,9 +728,9 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                       Container(
                         height: 40,
                         decoration: const BoxDecoration(
-                          color: Color(0xFFE6EEE9),
+                          color: AppVehicleTableStyles.headerBackground,
                           border: Border(
-                            bottom: BorderSide(color: Color(0xFF82958A), width: 1.4),
+                            bottom: BorderSide(color: AppVehicleTableStyles.headerBottomBorder, width: 1.4),
                           ),
                         ),
                         child: Row(
@@ -744,16 +745,16 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                       if (_vehicleItems.isEmpty)
                         const SizedBox(
                           height: 42,
-                          child: Center(child: Text('لم تتم إضافة أصناف', style: _itemTableTextStyle)),
+                          child: Center(child: Text('لم تتم إضافة أصناف', style: AppVehicleTableStyles.cellText)),
                         )
                       else
                         for (var i = 0; i < _vehicleItems.length; i++)
                           Container(
                             height: 42,
                             decoration: BoxDecoration(
-                              color: i.isEven ? Colors.white : const Color(0xFFF1F6F4),
+                              color: i.isEven ? AppVehicleTableStyles.rowBackground : AppVehicleTableStyles.alternateRowBackground,
                               border: Border(bottom: BorderSide(
-                                color: const Color(0xFFDCE5DF),
+                                color: AppVehicleTableStyles.rowDivider,
                                 width: i == _vehicleItems.length - 1 ? 0 : .6,
                               )),
                             ),
@@ -762,21 +763,21 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                                 Expanded(child: _tableBodyCell(
                                   Text(_vehicleItems[i]['item_name'].toString(),
                                     maxLines: 1, overflow: TextOverflow.ellipsis,
-                                    textAlign: TextAlign.center, style: _itemTableTextStyle),
+                                    textAlign: TextAlign.center, style: AppVehicleTableStyles.cellText),
                                 )),
                                 _tableBodyCell(
-                                  Text(_vehicleItems[i]['quantity'].toString(), style: _itemTableTextStyle),
+                                  Text(_vehicleItems[i]['quantity'].toString(), style: AppVehicleTableStyles.cellText),
                                   width: 66,
                                 ),
                                 _tableBodyCell(
-                                  Text(_vehicleItems[i]['selling_price'].toString(), style: _itemTableTextStyle),
+                                  Text(_vehicleItems[i]['selling_price'].toString(), style: AppVehicleTableStyles.cellText),
                                   width: 90,
                                 ),
                                 SizedBox(
                                   width: 38,
                                   child: DecoratedBox(
                                     decoration: const BoxDecoration(
-                                      border: Border(right: BorderSide(color: Color(0xFFE1E7E3), width: .7)),
+                                      border: Border(right: BorderSide(color: AppVehicleTableStyles.cellDivider, width: .7)),
                                     ),
                                     child: IconButton(
                                     tooltip: 'حذف الصنف',
@@ -802,14 +803,14 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
 
   Widget _tableHeaderCell(String label, {double? width, bool withDivider = false}) {
     final child = Center(
-      child: Text(label, style: _itemTableHeaderStyle, textAlign: TextAlign.center),
+      child: Text(label, style: AppVehicleTableStyles.headerText, textAlign: TextAlign.center),
     );
     return SizedBox(
       width: width,
       child: DecoratedBox(
         decoration: BoxDecoration(
           border: withDivider
-              ? const Border(right: BorderSide(color: Color(0xFFCBD7D0), width: .8))
+              ? const Border(right: BorderSide(color: AppVehicleTableStyles.headerCellDivider, width: .8))
               : null,
         ),
         child: child,
@@ -821,19 +822,11 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         width: width,
         child: DecoratedBox(
           decoration: const BoxDecoration(
-            border: Border(right: BorderSide(color: Color(0xFFE1E7E3), width: .7)),
+            border: Border(right: BorderSide(color: AppVehicleTableStyles.cellDivider, width: .7)),
           ),
           child: Center(child: child),
         ),
       );
-
-  static const TextStyle _itemTableHeaderStyle = TextStyle(
-    color: Color(0xFF202824), fontSize: 14, fontWeight: FontWeight.w800,
-  );
-
-  static const TextStyle _itemTableTextStyle = TextStyle(
-    color: Color(0xFF202824), fontSize: 14, fontWeight: FontWeight.w600,
-  );
 
   Widget _field(TextEditingController controller, String label,
           {TextInputType? keyboardType}) =>
