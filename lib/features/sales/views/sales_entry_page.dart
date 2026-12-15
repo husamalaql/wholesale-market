@@ -1628,7 +1628,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                          flex: 3,
+                          flex: 4,
                           child: _dropdown(
                             label: 'الصنف',
                             value: _vehicleItemId,
@@ -1648,7 +1648,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                           ),
                         ),
                         Expanded(
-                          flex: 1,
+                          flex: 2,
                           child: _field(
                             _quantity,
                             'الكمية',
@@ -1661,7 +1661,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                           ),
                         ),
                         Expanded(
-                          flex: 2,
+                          flex: 3,
                           child: _field(
                             _sellingPrice,
                             'البيع',
