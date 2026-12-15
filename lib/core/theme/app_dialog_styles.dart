@@ -1,16 +1,28 @@
 import 'package:flutter/material.dart';
+
 import 'app_colors.dart';
 import 'app_text_sizes.dart';
 
-/// يحدد قياسات وألوان وتفاصيل نافذة الرسائل المشتركة.
+/// يجمع جميع قياسات وألوان وتنسيقات نافذة الرسائل وأجزائها.
 class AppDialogStyles {
   AppDialogStyles._();
 
-  static const EdgeInsets panelPadding = EdgeInsets.fromLTRB(16, 18, 16, 14);
+  static const EdgeInsets panelPadding = EdgeInsets.all(12);
   static const double panelRadius = 14;
   static const double maxWidth = 390;
-  static const double topOffset = 25;
+  static const double horizontalInset = 18;
+  static const double maxMessageHeightFactor = 0.65;
+  static const double titleMessageGap = 11;
+  static const double sectionGap = 5;
+  static const double actionColumnGap = 5;
   static const double actionHeight = 51;
+  static const EdgeInsets actionTextPadding =
+      EdgeInsets.symmetric(horizontal: 4);
+
+  static const Color cancelBackground = Color(0xFFedf1f6);
+  static const Color cancelForeground = Color(0xFF536176);
+  static const Color warningAction = Color(0xFFb77912);
+  static const Color dangerAction = Color(0xFFbd3549);
 
   static BoxDecoration get panelDecoration => BoxDecoration(
         color: AppColors.white,
@@ -18,6 +30,18 @@ class AppDialogStyles {
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(panelRadius),
         ),
+      );
+
+  static BorderRadius get singleActionRadius => const BorderRadius.vertical(
+        bottom: Radius.circular(panelRadius),
+      );
+
+  static BorderRadius get confirmActionRadius => const BorderRadius.only(
+        bottomRight: Radius.circular(panelRadius),
+      );
+
+  static BorderRadius get cancelActionRadius => const BorderRadius.only(
+        bottomLeft: Radius.circular(panelRadius),
       );
 
   static TextStyle get title => const TextStyle(
@@ -33,11 +57,9 @@ class AppDialogStyles {
         height: 1.85,
       );
 
-  static TextStyle get secondaryAction => const TextStyle(
-        color: Color(0xFF536176),
+  static TextStyle actionText(Color foregroundColor) => TextStyle(
+        color: foregroundColor,
         fontSize: AppTextSizes.dialogButton,
         fontWeight: FontWeight.w800,
       );
-
-  static Color actionColor(Color color) => color;
 }
