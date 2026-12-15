@@ -46,125 +46,6 @@ class AccountsPage extends StatelessWidget {
 
 
 
-  /// يعرض الأرصدة الافتتاحية مع عملة واتجاه مستقلين لكل صف.
-  Widget _openingBalancesSection() => Container(
-        margin: const EdgeInsets.symmetric(vertical: 8),
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          border: Border.all(color: const Color(0xFFD4DED7)),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'الأرصدة الافتتاحية',
-                    style: TextStyle(
-                      color: AppColors.primary,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'إضافة عملة',
-                  onPressed: _busy || _openingBalances.length >= _currencies.length
-                      ? null
-                      : _addOpeningBalance,
-                  icon: const Icon(Icons.add_circle_outline_rounded),
-                  color: AppColors.primary,
-                ),
-              ],
-            ),
-            if (_currencies.isEmpty)
-              const Text('أضف العملات أولاً لتسجيل الأرصدة')
-            else if (_openingBalances.isEmpty)
-              const Text(
-                'لا توجد أرصدة افتتاحية',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
-            for (var index = 0; index < _openingBalances.length; index++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _openingBalances[index].currencyId,
-                        isExpanded: true,
-                        decoration: AppInputStyles.decoration(label: 'العملة'),
-                        items: _currencies.where((currency) {
-                          final id = currency['id'];
-                          return id == _openingBalances[index].currencyId ||
-                              !_openingBalances.any((other) =>
-                                  other != _openingBalances[index] &&
-                                  other.currencyId == id);
-                        }).map((currency) => DropdownMenuItem<String>(
-                          value: currency['id'] as String,
-                          child: Text(
-                            '${currency['name']} - ${currency['symbol']}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        )).toList(),
-                        onChanged: _busy ? null : (value) {
-                          setState(() => _openingBalances[index].currencyId = value);
-                        },
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: AppControlSpacing.wrap(TextFormField(
-                        controller: _openingBalances[index].amount,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        inputFormatters: [ThousandsDecimalInputFormatter()],
-                        decoration: AppInputStyles.decoration(label: 'المبلغ'),
-                        style: AppInputStyles.inputText,
-                      )),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _openingBalances[index].side,
-                        isExpanded: true,
-                        decoration: AppInputStyles.decoration(label: 'النوع'),
-                        items: const [
-                          DropdownMenuItem(value: 'debit', child: Text('مدين')),
-                          DropdownMenuItem(value: 'credit', child: Text('دائن')),
-                        ],
-                        onChanged: _busy ? null : (value) {
-                          if (value != null) {
-                            setState(() => _openingBalances[index].side = value);
-                          }
-                        },
-                      ),
-                    ),
-                    SizedBox(
-                      width: 34,
-                      child: IconButton(
-                        tooltip: 'حذف الرصيد',
-                        padding: EdgeInsets.zero,
-                        onPressed: _busy ? null : () {
-                          final row = _openingBalances.removeAt(index);
-                          row.amount.removeListener(_onFieldChanged);
-                          row.amount.dispose();
-                          setState(() {});
-                        },
-                        icon: const Icon(Icons.close_rounded, color: AppColors.error),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      );
-
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
@@ -575,6 +456,125 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
           decoration: AppInputStyles.decoration(label: label),
           validator: validator,
         ));
+
+  /// يعرض الأرصدة الافتتاحية مع عملة واتجاه مستقلين لكل صف.
+  Widget _openingBalancesSection() => Container(
+        margin: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          border: Border.all(color: const Color(0xFFD4DED7)),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'الأرصدة الافتتاحية',
+                    style: TextStyle(
+                      color: AppColors.primary,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'إضافة عملة',
+                  onPressed: _busy || _openingBalances.length >= _currencies.length
+                      ? null
+                      : _addOpeningBalance,
+                  icon: const Icon(Icons.add_circle_outline_rounded),
+                  color: AppColors.primary,
+                ),
+              ],
+            ),
+            if (_currencies.isEmpty)
+              const Text('أضف العملات أولاً لتسجيل الأرصدة')
+            else if (_openingBalances.isEmpty)
+              const Text(
+                'لا توجد أرصدة افتتاحية',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
+            for (var index = 0; index < _openingBalances.length; index++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: DropdownButtonFormField<String>(
+                        initialValue: _openingBalances[index].currencyId,
+                        isExpanded: true,
+                        decoration: AppInputStyles.decoration(label: 'العملة'),
+                        items: _currencies.where((currency) {
+                          final id = currency['id'];
+                          return id == _openingBalances[index].currencyId ||
+                              !_openingBalances.any((other) =>
+                                  other != _openingBalances[index] &&
+                                  other.currencyId == id);
+                        }).map((currency) => DropdownMenuItem<String>(
+                          value: currency['id'] as String,
+                          child: Text(
+                            '${currency['name']} - ${currency['symbol']}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        )).toList(),
+                        onChanged: _busy ? null : (value) {
+                          setState(() => _openingBalances[index].currencyId = value);
+                        },
+                      ),
+                    ),
+                    Expanded(
+                      flex: 2,
+                      child: AppControlSpacing.wrap(TextFormField(
+                        controller: _openingBalances[index].amount,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        inputFormatters: [ThousandsDecimalInputFormatter()],
+                        decoration: AppInputStyles.decoration(label: 'المبلغ'),
+                        style: AppInputStyles.inputText,
+                      )),
+                    ),
+                    Expanded(
+                      flex: 2,
+                      child: DropdownButtonFormField<String>(
+                        initialValue: _openingBalances[index].side,
+                        isExpanded: true,
+                        decoration: AppInputStyles.decoration(label: 'النوع'),
+                        items: const [
+                          DropdownMenuItem(value: 'debit', child: Text('مدين')),
+                          DropdownMenuItem(value: 'credit', child: Text('دائن')),
+                        ],
+                        onChanged: _busy ? null : (value) {
+                          if (value != null) {
+                            setState(() => _openingBalances[index].side = value);
+                          }
+                        },
+                      ),
+                    ),
+                    SizedBox(
+                      width: 34,
+                      child: IconButton(
+                        tooltip: 'حذف الرصيد',
+                        padding: EdgeInsets.zero,
+                        onPressed: _busy ? null : () {
+                          final row = _openingBalances.removeAt(index);
+                          row.amount.removeListener(_onFieldChanged);
+                          row.amount.dispose();
+                          setState(() {});
+                        },
+                        icon: const Icon(Icons.close_rounded, color: AppColors.error),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      );
 
   @override
   Widget build(BuildContext context) => Scaffold(
