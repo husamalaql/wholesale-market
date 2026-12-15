@@ -56,7 +56,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
   bool _loading = true;
   bool _busy = false;
   bool _sharingPdf = false;
-  bool _quantityFocused = false;
 
   bool get _editing => _recordId != null;
   bool get _hasChanges =>
@@ -76,15 +75,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
   @override
   void initState() {
     super.initState();
-    _quantityFocusNode.addListener(_onQuantityFocusChanged);
     _loadInitial();
-  }
-
-  /// يظهر ملاحظة الكمية المتبقية أثناء التركيز على حقل الكمية فقط.
-  void _onQuantityFocusChanged() {
-    if (mounted) {
-      setState(() => _quantityFocused = _quantityFocusNode.hasFocus);
-    }
   }
 
   @override
@@ -94,7 +85,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     _statement.dispose();
     _quantity.dispose();
     _sellingPrice.dispose();
-    _quantityFocusNode.removeListener(_onQuantityFocusChanged);
     _quantityFocusNode.dispose();
     super.dispose();
   }
@@ -509,7 +499,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
 
   Widget _recordCodeField() => AppControlSpacing.wrap(
         SizedBox(
-          width: 76,
+          width: 38,
           child: InputDecorator(
             decoration: _compactDecoration('').copyWith(
               labelText: null,
@@ -572,6 +562,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
             initialDate: _date,
             firstDate: DateTime(2000),
             lastDate: DateTime(2100),
+            switchToInputEntryModeIcon: const AppSvgIcon(name: 'edit', size: 20),
+            switchToCalendarEntryModeIcon: const AppSvgIcon(name: 'calendar', size: 20),
           );
           if (selected != null && mounted) setState(() => _date = selected);
         },
@@ -596,6 +588,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     required String label,
     required String value,
     required VoidCallback onTap,
+    bool showSearchIcon = true,
   }) =>
       Padding(
         padding: const EdgeInsets.all(AppControlSpacing.margin),
@@ -606,7 +599,12 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
             onTap: _busy ? null : onTap,
             child: InputDecorator(
               decoration: _compactDecoration(label).copyWith(
-                suffixIcon: const Icon(Icons.search_rounded, size: 21),
+                suffixIcon: showSearchIcon
+                    ? const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: AppSvgIcon(name: 'search', size: 20),
+                      )
+                    : null,
               ),
               child: Text(
                 value.isEmpty ? 'اختر' : value,
@@ -687,7 +685,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                                 IconButton(
                                   tooltip: 'إغلاق',
                                   onPressed: () => Navigator.of(dialogContext).pop(),
-                                  icon: const Icon(Icons.close_rounded),
+                                  icon: const AppSvgIcon(name: 'close', size: 20),
                                   color: AppColors.textSecondary,
                                 ),
                               ],
@@ -698,7 +696,10 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                               decoration: AppInputStyles.decoration(
                                 label: 'بحث',
                               ).copyWith(
-                                prefixIcon: const Icon(Icons.search_rounded),
+                                prefixIcon: const Padding(
+                                  padding: EdgeInsets.all(14),
+                                  child: AppSvgIcon(name: 'search', size: 20),
+                                ),
                               ),
                               style: AppInputStyles.inputText,
                             )),
@@ -856,35 +857,45 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
         label: _saleType == 'deferred' ? 'اسم العميل' : 'اسم الصندوق',
         value: _accountSearch.text,
         onTap: _openAccountDialog,
+        showSearchIcon: false,
       );
 
   /// يبدل نوع البيع بزر واحد ويستخدم رمز البصمة الظاهر في الإعدادات.
   Widget _saleTypeButton() {
     final deferred = _saleType == 'deferred';
-    final color = deferred ? AppColors.error : AppColors.success;
+    const color = AppColors.success;
     return AppControlSpacing.wrap(
       Padding(
         padding: const EdgeInsets.all(AppControlSpacing.margin),
         child: Material(
-          color: color.withValues(alpha: .08),
-          borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
+          color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
             onTap: _busy
                 ? null
                 : () => _changeSaleType(deferred ? 'cash' : 'deferred'),
             child: Container(
               height: 56,
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              decoration: BoxDecoration(
-                border: Border.all(color: color, width: 1.2),
-                borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
-              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.fingerprint_rounded, color: color, size: 23),
-                  const SizedBox(width: 4),
+                  Container(
+                    width: 42,
+                    height: 24,
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Align(
+                      alignment: deferred ? Alignment.centerLeft : Alignment.centerRight,
+                      child: const DecoratedBox(
+                        decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                        child: SizedBox(width: 18, height: 18),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
                   Flexible(
                     child: Text(
                       deferred ? 'أجل' : 'نقد فقط',
@@ -968,7 +979,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
 
   /// يعرض المتبقي كسطر ملاحظة أثناء تركيز المستخدم على حقل الكمية.
   Widget _remainingHint() {
-    if (!_quantityFocused || _vehicleItemId == null) {
+    if (_vehicleItemId == null && _quantity.text.isEmpty && _sellingPrice.text.isEmpty) {
       return const SizedBox.shrink();
     }
     return Padding(
@@ -1542,7 +1553,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                           ),
                         ),
                         Expanded(
-                          flex: 4,
+                          flex: 2,
                           child: _selectionField(
                             label: 'رقم تسجيل المركبة',
                             value: _vehicleId == null ? '' : _vehicleCodeText(),
@@ -1568,12 +1579,12 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                          flex: 2,
-                          child: _field(_reference, 'المرجع'),
-                        ),
-                        Expanded(
                           flex: 5,
                           child: _field(_statement, 'البيان'),
+                        ),
+                        Expanded(
+                          flex: 2,
+                          child: _field(_reference, 'المرجع'),
                         ),
                       ],
                     ),
@@ -1640,6 +1651,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                               decimal: true,
                             ),
                             inputFormatters: [ThousandsDecimalInputFormatter()],
+                            onChanged: (_) => setState(() {}),
                           ),
                         ),
                         AppControlSpacing.wrap(
