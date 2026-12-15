@@ -333,8 +333,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
       AppToast.show(context, message: 'اختر العملة');
       return;
     }
-    if (_accountSearch.text.trim().isEmpty) {
-      AppToast.show(context, message: 'أدخل اسم الحساب');
+    if (_accountId == null || _accountSearch.text.trim().isEmpty) {
+      AppToast.show(context, message: 'اختر الحساب من نافذة البحث');
       return;
     }
     if (_salesItems.isEmpty) {
