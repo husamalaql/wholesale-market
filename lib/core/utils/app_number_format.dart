@@ -67,7 +67,7 @@ class ThousandsDecimalInputFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) {
     final cursor = newValue.selection.isValid
-        ? newValue.selection.extentOffset.clamp(0, newValue.text.length)
+        ? newValue.selection.extentOffset.clamp(0, newValue.text.length).toInt()
         : newValue.text.length;
     final beforeCursor = _sanitize(
       newValue.text.substring(0, cursor).replaceAll(',', ''),
