@@ -319,8 +319,16 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
                         _applyFilters();
                       }
                     },
-                    style: AppButtonStyles.outlined(),
-                    child: Text('من: ${_dateText(_from.toIso8601String())}'),
+                    style: AppButtonStyles.outlined().copyWith(
+                      minimumSize: const WidgetStatePropertyAll(
+                        Size(0, AppButtonStyles.controlHeight),
+                      ),
+                    ),
+                    child: Text(
+                      'من: ${_dateText(_from.toIso8601String())}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ))),
                   Expanded(child: AppControlSpacing.wrap(OutlinedButton(
                     onPressed: () async {
@@ -330,14 +338,30 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
                         _applyFilters();
                       }
                     },
-                    style: AppButtonStyles.outlined(),
-                    child: Text('إلى: ${_dateText(_to.toIso8601String())}'),
+                    style: AppButtonStyles.outlined().copyWith(
+                      minimumSize: const WidgetStatePropertyAll(
+                        Size(0, AppButtonStyles.controlHeight),
+                      ),
+                    ),
+                    child: Text(
+                      'إلى: ${_dateText(_to.toIso8601String())}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ))),
-                  AppControlSpacing.wrap(OutlinedButton(
+                  Expanded(child: AppControlSpacing.wrap(OutlinedButton(
                     onPressed: _loading ? null : _toggleSource,
-                    style: AppButtonStyles.outlined(),
-                    child: Text(_showDrafts ? 'السجل' : 'المسودات'),
-                  )),
+                    style: AppButtonStyles.outlined().copyWith(
+                      minimumSize: const WidgetStatePropertyAll(
+                        Size(0, AppButtonStyles.controlHeight),
+                      ),
+                    ),
+                    child: Text(
+                      _showDrafts ? 'السجلات' : 'المسودات',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ))),
                 ],
               ),
             ],
@@ -347,9 +371,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
             ? const Center(child: CircularProgressIndicator())
             : _visible.isEmpty
               ? const Center(child: Text('لا توجد سجلات مطابقة'))
-              : Align(
-                  alignment: Alignment.topRight,
-                  child: SingleChildScrollView(
+              : SingleChildScrollView(
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Container(
@@ -404,7 +426,6 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
                       ),
                       ),
                     ),
-                  ),
                 )),
         ]),
       ),
