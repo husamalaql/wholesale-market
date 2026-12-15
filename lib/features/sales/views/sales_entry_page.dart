@@ -1543,7 +1543,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                          flex: 3,
+                          flex: 21,
                           child: _dropdown(
                             label: 'اسم المبيعات',
                             value: _employeeId,
@@ -1553,7 +1553,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                           ),
                         ),
                         Expanded(
-                          flex: 2,
+                          flex: 10,
                           child: _selectionField(
                             label: 'رقم تسجيل المركبة',
                             value: _vehicleId == null ? '' : _vehicleCodeText(),
@@ -1561,7 +1561,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                           ),
                         ),
                         Expanded(
-                          flex: 2,
+                          flex: 14,
                           child: _dropdown(
                             label: 'العملة',
                             value: _currencyId,
