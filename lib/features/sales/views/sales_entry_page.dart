@@ -175,7 +175,15 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
         _currencyId = vehicle['currency_id'] as String;
       }
     });
-    await _loadVehicleItems(id);
+    try {
+      await _loadVehicleItems(id);
+    } catch (error, stackTrace) {
+      debugPrint('فشل تحميل أصناف المركبة: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (mounted) {
+        AppToast.show(context, message: 'تعذر تحميل أصناف المركبة');
+      }
+    }
   }
 
   Map<String, Object?>? _vehicleById(String? id) {
@@ -903,13 +911,14 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     required String? value,
     required List<Map<String, Object?>> rows,
     required ValueChanged<String?> onChanged,
+    String valueKey = 'id',
     String Function(Map<String, Object?>)? displayText,
     String Function(Map<String, Object?>)? selectedText,
   }) =>
       Padding(
         padding: const EdgeInsets.all(AppControlSpacing.margin),
         child: DropdownButtonFormField<String>(
-          initialValue: rows.any((row) => row['id'] == value) ? value : null,
+          initialValue: rows.any((row) => row[valueKey] == value) ? value : null,
           isExpanded: true,
           icon: const SizedBox.shrink(),
           iconSize: 0,
@@ -926,7 +935,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
           items: rows.map((row) {
             final text = displayText?.call(row) ?? (row['name'] ?? '').toString();
             return DropdownMenuItem<String>(
-              value: row['id'] as String,
+              value: row[valueKey] as String,
               child: _SuffixOverflowText(
                 text: text,
                 style: const TextStyle(
@@ -1594,6 +1603,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                           child: _dropdown(
                             label: 'الصنف',
                             value: _vehicleItemId,
+                            valueKey: 'vehicle_item_id',
                             rows: _availableItems
                                 .where((row) =>
                                     (row['remaining_quantity'] as num) > 0)
