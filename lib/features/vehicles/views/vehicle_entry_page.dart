@@ -743,7 +743,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                         ),
                       ),
                       if (_vehicleItems.isEmpty)
-                        const SizedBox(
+                        SizedBox(
                           height: 42,
                           child: Center(child: Text('لم تتم إضافة أصناف', style: AppVehicleTableStyles.cellText)),
                         )
