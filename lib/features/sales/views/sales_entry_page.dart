@@ -635,6 +635,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     required List<(String, String)> columns,
     required List<String> searchKeys,
     required String Function(Map<String, Object?> row, String key) cellText,
+    bool useAccountBackground = false,
   }) async {
     final search = TextEditingController();
     try {
@@ -677,9 +678,21 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                     ),
                     child: Directionality(
                       textDirection: TextDirection.rtl,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
+                      child: Container(
+                        decoration: useAccountBackground
+                            ? BoxDecoration(
+                                color: const Color(0xFFF1F6F3),
+                                borderRadius: BorderRadius.circular(
+                                  AppVehicleTableStyles.borderRadius,
+                                ),
+                              )
+                            : null,
+                        padding: useAccountBackground
+                            ? const EdgeInsets.all(5)
+                            : EdgeInsets.zero,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
                           Row(
                             children: [
                               Expanded(
@@ -806,7 +819,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                                     ),
                             ),
                           ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -880,6 +894,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
           ('الرصيد السابق', 'previous_balance'),
         ],
         searchKeys: ['code', 'name', 'phone'],
+        useAccountBackground: true,
         cellText: (row, key) {
           if (key != 'previous_balance') return (row[key] ?? '—').toString();
           final amount = AppNumberFormat.format(row[key]);
