@@ -60,7 +60,9 @@ class SalesRepository {
         : 'cash_box_opening_balances';
     final ownerColumn = isDeferred ? 'customer_id' : 'cash_box_id';
     final db = await _database.database;
-    final dateText = date.toIso8601String();
+    final dateText = '${date.year.toString().padLeft(4, '0')}-'
+        '${date.month.toString().padLeft(2, '0')}-'
+        '${date.day.toString().padLeft(2, '0')}';
     final rows = await db.rawQuery('''
       SELECT a.id, a.code, a.name, ${isDeferred ? 'a.phone' : 'NULL AS phone'},
              COALESCE(ob.amount, 0) AS opening_amount,
@@ -71,7 +73,8 @@ class SalesRepository {
                WHERE s.account_id = a.id
                  AND s.sale_type = ?
                  AND s.currency_id = ?
-                 AND (s.date < ? OR (s.date = ? AND s.code < ?))
+                 AND (substr(s.date, 1, 10) < ?
+                      OR (substr(s.date, 1, 10) = ? AND s.code < ?))
                  AND (? IS NULL OR s.id <> ?)
              ), 0) AS sales_amount
       FROM $accountTable a
