@@ -644,7 +644,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
         builder: (dialogContext) {
           final media = MediaQuery.of(dialogContext);
           final maxDialogHeight = media.size.height * .6;
-          final maxTableHeight = maxDialogHeight - 72;
+          // يترك مساحة ثابتة لصف البحث والفاصل قبل الجدول ضمن الحد الأقصى للنافذة.
+          final maxTableHeight = maxDialogHeight - 61;
           return StatefulBuilder(
             builder: (context, setDialogState) {
               final query = search.text.trim().toLowerCase();
@@ -696,7 +697,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                                   style: AppInputStyles.inputText,
                                 ),
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: 5),
                               ElevatedButton(
                                 onPressed: () =>
                                     Navigator.of(dialogContext).pop(),
@@ -716,93 +717,93 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 5),
                           Container(
                             width: double.infinity,
                             height: tableHeight,
                             decoration: BoxDecoration(
                               color: Colors.white,
-                              border: AppVehicleTableStyles.outerBorder,
+                              border: Border.all(
+                                color: const Color(0xFF2E7D32),
+                                width: 1.8,
+                              ),
                               borderRadius: BorderRadius.circular(
                                 AppVehicleTableStyles.borderRadius,
                               ),
                             ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(1.8),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(
-                                  AppVehicleTableStyles.clipRadius,
-                                ),
-                                child: filtered.isEmpty
-                                    ? const Center(
-                                        child: Text('لا توجد نتائج'),
-                                      )
-                                    : LayoutBuilder(
-                                        builder: (context, constraints) =>
-                                            SingleChildScrollView(
-                                          child: SingleChildScrollView(
-                                            scrollDirection: Axis.horizontal,
-                                            child: ConstrainedBox(
-                                              constraints: BoxConstraints(
-                                                minWidth: constraints.maxWidth,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(
+                                AppVehicleTableStyles.clipRadius,
+                              ),
+                              child: filtered.isEmpty
+                                  ? const Center(
+                                      child: Text('لا توجد نتائج'),
+                                    )
+                                  : LayoutBuilder(
+                                      builder: (context, constraints) =>
+                                          SingleChildScrollView(
+                                        child: SingleChildScrollView(
+                                          scrollDirection: Axis.horizontal,
+                                          child: ConstrainedBox(
+                                            constraints: BoxConstraints(
+                                              minWidth: constraints.maxWidth,
+                                            ),
+                                            child: DataTable(
+                                              showCheckboxColumn: false,
+                                              headingRowHeight:
+                                                  AppVehicleTableStyles.headerHeight,
+                                              dataRowMinHeight:
+                                                  AppVehicleTableStyles.rowHeight,
+                                              dataRowMaxHeight:
+                                                  AppVehicleTableStyles.rowHeight,
+                                              horizontalMargin:
+                                                  AppVehicleTableStyles.horizontalMargin,
+                                              columnSpacing:
+                                                  AppVehicleTableStyles.columnSpacing,
+                                              headingTextStyle:
+                                                  AppVehicleTableStyles.headerText,
+                                              dataTextStyle:
+                                                  AppVehicleTableStyles.cellText,
+                                              headingRowColor:
+                                                  const WidgetStatePropertyAll(
+                                                AppVehicleTableStyles.headerBackground,
                                               ),
-                                              child: DataTable(
-                                                showCheckboxColumn: false,
-                                                headingRowHeight:
-                                                    AppVehicleTableStyles.headerHeight,
-                                                dataRowMinHeight:
-                                                    AppVehicleTableStyles.rowHeight,
-                                                dataRowMaxHeight:
-                                                    AppVehicleTableStyles.rowHeight,
-                                                horizontalMargin:
-                                                    AppVehicleTableStyles.horizontalMargin,
-                                                columnSpacing:
-                                                    AppVehicleTableStyles.columnSpacing,
-                                                headingTextStyle:
-                                                    AppVehicleTableStyles.headerText,
-                                                dataTextStyle:
-                                                    AppVehicleTableStyles.cellText,
-                                                headingRowColor:
-                                                    const WidgetStatePropertyAll(
-                                                  AppVehicleTableStyles.headerBackground,
-                                                ),
-                                                dividerThickness: .6,
-                                                border:
-                                                    AppVehicleTableStyles.dataTableBorder,
-                                                columns: columns.map((column) =>
-                                                  DataColumn(
-                                                    label: Text(
-                                                      column.$2 == 'code'
-                                                          ? '#'
-                                                          : column.$1,
-                                                    ),
+                                              dividerThickness: .6,
+                                              border:
+                                                  AppVehicleTableStyles.dataTableBorder,
+                                              columns: columns.map((column) =>
+                                                DataColumn(
+                                                  label: Text(
+                                                    column.$2 == 'code'
+                                                        ? '#'
+                                                        : column.$1,
                                                   ),
-                                                ).toList(),
-                                                rows: filtered.asMap().entries.map((entry) {
-                                                  final row = entry.value;
-                                                  return DataRow(
-                                                    color: WidgetStatePropertyAll(
-                                                      entry.key.isEven
-                                                          ? AppVehicleTableStyles.rowBackground
-                                                          : AppVehicleTableStyles.alternateRowBackground,
+                                                ),
+                                              ).toList(),
+                                              rows: filtered.asMap().entries.map((entry) {
+                                                final row = entry.value;
+                                                return DataRow(
+                                                  color: WidgetStatePropertyAll(
+                                                    entry.key.isEven
+                                                        ? AppVehicleTableStyles.rowBackground
+                                                        : AppVehicleTableStyles.alternateRowBackground,
+                                                  ),
+                                                  onSelectChanged: (_) =>
+                                                      Navigator.of(dialogContext).pop(row),
+                                                  cells: columns.map((column) => DataCell(
+                                                    Text(
+                                                      cellText(row, column.$2),
+                                                      maxLines: 2,
+                                                      overflow: TextOverflow.ellipsis,
                                                     ),
-                                                    onSelectChanged: (_) =>
-                                                        Navigator.of(dialogContext).pop(row),
-                                                    cells: columns.map((column) => DataCell(
-                                                      Text(
-                                                        cellText(row, column.$2),
-                                                        maxLines: 2,
-                                                        overflow: TextOverflow.ellipsis,
-                                                      ),
-                                                    )).toList(),
-                                                  );
-                                                }).toList(),
-                                              ),
+                                                  )).toList(),
+                                                );
+                                              }).toList(),
                                             ),
                                           ),
                                         ),
                                       ),
-                              ),
+                                    ),
                             ),
                           ),
                         ],
