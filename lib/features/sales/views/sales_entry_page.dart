@@ -1663,49 +1663,65 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                       children: [
                         Expanded(
                           flex: 4,
-                          child: _dropdown(
-                            label: 'الصنف',
-                            value: _vehicleItemId,
-                            valueKey: 'vehicle_item_id',
-                            rows: _availableItems
-                                .where((row) =>
-                                    (row['remaining_quantity'] as num) > 0)
-                                .toList(),
-                            displayText: (row) =>
-                                '${row['item_name']} - ${AppNumberFormat.format((row['remaining_quantity'] as num).toDouble() - _quantityAlreadyAdded(row['vehicle_item_id'] as String))}',
-                            selectedText: (row) => row['item_name'].toString(),
-                            onChanged: (value) => setState(() {
-                              _vehicleItemId = value;
-                              _quantity.clear();
-                              _sellingPrice.clear();
-                            }),
+                          child: SizedBox(
+                            child: _dropdown(
+                              label: 'الصنف',
+                              value: _vehicleItemId,
+                              valueKey: 'vehicle_item_id',
+                              rows: _availableItems
+                                  .where((row) =>
+                                      (row['remaining_quantity'] as num) > 0)
+                                  .toList(),
+                              displayText: (row) =>
+                                  '${row['item_name']} - ${AppNumberFormat.format((row['remaining_quantity'] as num).toDouble() - _quantityAlreadyAdded(row['vehicle_item_id'] as String))}',
+                              selectedText: (row) =>
+                                  row['item_name'].toString(),
+                              onChanged: (value) => setState(() {
+                                _vehicleItemId = value;
+                                _quantity.clear();
+                                _sellingPrice.clear();
+                              }),
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 0),
                         Expanded(
                           flex: 2,
-                          child: _field(
-                            _quantity,
-                            'الكمية',
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
+                          child: SizedBox(
+                            child: _field(
+                              _quantity,
+                              'الكمية',
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                decimal: true,
+                              ),
+                              inputFormatters: [
+                                ThousandsDecimalInputFormatter(),
+                              ],
+                              onChanged: (_) => setState(() {}),
+                              focusNode: _quantityFocusNode,
                             ),
-                            inputFormatters: [ThousandsDecimalInputFormatter()],
-                            onChanged: (_) => setState(() {}),
-                            focusNode: _quantityFocusNode,
                           ),
                         ),
+                        const SizedBox(width: 0),
                         Expanded(
                           flex: 3,
-                          child: _field(
-                            _sellingPrice,
-                            'البيع',
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
+                          child: SizedBox(
+                            child: _field(
+                              _sellingPrice,
+                              'البيع',
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                decimal: true,
+                              ),
+                              inputFormatters: [
+                                ThousandsDecimalInputFormatter(),
+                              ],
+                              onChanged: (_) => setState(() {}),
                             ),
-                            inputFormatters: [ThousandsDecimalInputFormatter()],
-                            onChanged: (_) => setState(() {}),
                           ),
                         ),
+                        const SizedBox(width: 0),
                         AppControlSpacing.wrap(
                           SizedBox(
                             width: 43,
@@ -1721,6 +1737,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                                 minimumSize: const WidgetStatePropertyAll(
                                   Size.zero,
                                 ),
+                                fixedSize:
+                                    const WidgetStatePropertyAll<Size?>(null),
                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                 visualDensity: VisualDensity.compact,
                               ),
