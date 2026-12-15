@@ -497,11 +497,11 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
         hintStyle: const TextStyle(color: Color(0xFFB8C2BC), fontSize: 18),
       );
 
-  /// يعرض رقم الفاتورة بعرض أدنى 70 بكسلاً، ويتمدد وفق عرض الرقم.
+  /// يعرض رقم الفاتورة بعرض أدنى 90 بكسلاً، ويتمدد وفق عرض الرقم.
   Widget _recordCodeField() => AppControlSpacing.wrap(
         IntrinsicWidth(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 70),
+            constraints: const BoxConstraints(minWidth: 90),
             child: InputDecorator(
               decoration: _compactDecoration('').copyWith(
                 labelText: null,
@@ -1546,7 +1546,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                          flex: 4,
+                          flex: 3,
                           child: _dropdown(
                             label: 'اسم المبيعات',
                             value: _employeeId,
@@ -1613,7 +1613,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                          flex: 4,
+                          flex: 3,
                           child: _dropdown(
                             label: 'الصنف',
                             value: _vehicleItemId,
