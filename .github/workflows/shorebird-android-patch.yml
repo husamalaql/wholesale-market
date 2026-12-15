@@ -7,6 +7,7 @@ on:
     paths:
       - lib/features/accounts/views/account_table_page.dart
       - lib/features/accounts/views/account_entry_page.dart
+      - lib/features/sales/**
       - lib/features/vehicles/**
       - lib/features/auth/data/auth_database.dart
       - lib/features/update/views/home_page.dart
