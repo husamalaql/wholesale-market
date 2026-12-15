@@ -870,15 +870,15 @@ class _SuffixOverflowText extends StatelessWidget {
           var visibleText = text;
           if (!fits(text)) {
             visibleText = '';
-            for (var start = 0; start < characters.length; start++) {
-              final candidate = '…${String.fromCharCodes(characters.skip(start))}';
+            for (var end = characters.length - 1; end > 0; end--) {
+              final candidate = '${String.fromCharCodes(characters.take(end))}…';
               if (fits(candidate)) {
                 visibleText = candidate;
                 break;
               }
             }
             if (visibleText.isEmpty && characters.isNotEmpty) {
-              visibleText = String.fromCharCodes(characters.skip(characters.length - 1));
+              visibleText = fits('…') ? '…' : String.fromCharCode(characters.first);
             }
           }
 
