@@ -1,7 +1,7 @@
 import 'package:path/path.dart' as path;
 import 'package:sqflite/sqflite.dart';
 
-/// يدير قاعدة بيانات SQLite المحلية وجداول التأسيس والمستخدمين والأجهزة والإعدادات.
+/// يدير قاعدة SQLite المحلية وجداول المؤسسة والمستخدمين والعمليات.
 class AuthDatabase {
   AuthDatabase._();
 
@@ -10,13 +10,10 @@ class AuthDatabase {
 
   Future<Database> get database async {
     if (_database != null) return _database!;
-    final databasePath = path.join(
-      await getDatabasesPath(),
-      'wholesale_market.db',
-    );
+    final databasePath = path.join(await getDatabasesPath(), 'wholesale_market.db');
     _database = await openDatabase(
       databasePath,
-      version: 8,
+      version: 9,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -31,24 +28,12 @@ class AuthDatabase {
         await _createOpeningBalanceTables(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
-        if (oldVersion < 2) {
-          await _createSettingsTable(db);
-        }
-        if (oldVersion < 3) {
-          await _createAccountsTables(db);
-        }
-        if (oldVersion < 4) {
-          await _createVehicleTables(db);
-        }
-        if (oldVersion < 5) {
-          await _createVehicleDraftTables(db);
-        }
-        if (oldVersion < 6) {
-          await _createSalesTables(db);
-        }
-        if (oldVersion < 7) {
-          await _createOpeningBalanceTables(db);
-        }
+        if (oldVersion < 2) await _createSettingsTable(db);
+        if (oldVersion < 3) await _createAccountsTables(db);
+        if (oldVersion < 4) await _createVehicleTables(db);
+        if (oldVersion < 5) await _createVehicleDraftTables(db);
+        if (oldVersion < 6) await _createSalesTables(db);
+        if (oldVersion < 7) await _createOpeningBalanceTables(db);
         if (oldVersion < 8) {
           if (oldVersion >= 6) {
             await db.execute("ALTER TABLE sales ADD COLUMN created_at TEXT NOT NULL DEFAULT ''");
@@ -56,12 +41,13 @@ class AuthDatabase {
           }
           await _createSalesDraftTables(db);
         }
+        if (oldVersion < 9) await _migrateToSingleInstitutionCurrency(db);
       },
     );
     return _database!;
   }
 
-  /// ينشئ الجداول الأساسية عند التثبيت الأول.
+  /// ينشئ بيانات المؤسسة ويخزن عملتها الوحيدة ضمن سجل المؤسسة نفسه.
   Future<void> _createCoreTables(DatabaseExecutor db) async {
     await db.execute('''
       CREATE TABLE institutions (
@@ -71,7 +57,9 @@ class AuthDatabase {
         phone TEXT,
         address TEXT,
         owner TEXT,
-        logo_webp BLOB
+        logo_webp BLOB,
+        currency_name TEXT NOT NULL,
+        currency_symbol TEXT NOT NULL
       )
     ''');
     await db.execute('''
@@ -99,12 +87,10 @@ class AuthDatabase {
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
       )
     ''');
-    await db.execute(
-      'CREATE INDEX idx_devices_user_id ON devices(user_id)',
-    );
+    await db.execute('CREATE INDEX idx_devices_user_id ON devices(user_id)');
   }
 
-  /// يحفظ تفضيلات التطبيق محلياً مع ترحيل آمن لقواعد البيانات السابقة.
+  /// ينشئ تفضيلات التطبيق المحلية.
   Future<void> _createSettingsTable(DatabaseExecutor db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS app_settings (
@@ -113,7 +99,8 @@ class AuthDatabase {
       )
     ''');
   }
-  /// ينشئ جداول البيانات الأساسية مع أكواد تسلسلية مستقلة لكل نوع.
+
+  /// ينشئ جداول الحسابات الأساسية دون جدول عملات مستقل.
   Future<void> _createAccountsTables(DatabaseExecutor db) async {
     final definitions = <String, String>{
       'customers': 'name TEXT NOT NULL, phone TEXT, address TEXT',
@@ -124,7 +111,6 @@ class AuthDatabase {
       'expenses': "name TEXT NOT NULL, expense_type TEXT NOT NULL CHECK (expense_type IN ('truck', 'general'))",
       'items': 'name TEXT NOT NULL, unit TEXT NOT NULL',
       'warehouses': 'name TEXT NOT NULL',
-      'currencies': 'name TEXT NOT NULL, symbol TEXT NOT NULL, exchange_rate REAL NOT NULL CHECK (exchange_rate > 0)',
     };
     for (final entry in definitions.entries) {
       await db.execute('''
@@ -139,7 +125,7 @@ class AuthDatabase {
     }
   }
 
-  /// ينشئ جداول المركبات وأصنافها مع المفاتيح الخارجية والفهارس.
+  /// ينشئ تسجيلات المركبات مع حفظ اسم ورمز العملة كسجل تاريخي.
   Future<void> _createVehicleTables(DatabaseExecutor db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS vehicles (
@@ -151,10 +137,10 @@ class AuthDatabase {
         reference TEXT,
         statement TEXT,
         date TEXT NOT NULL,
-        currency_id TEXT NOT NULL,
+        currency_name TEXT NOT NULL,
+        currency_symbol TEXT NOT NULL,
         warehouse_id TEXT NOT NULL,
         FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT,
-        FOREIGN KEY (currency_id) REFERENCES currencies(id) ON DELETE RESTRICT,
         FOREIGN KEY (warehouse_id) REFERENCES warehouses(id) ON DELETE RESTRICT
       )
     ''');
@@ -175,7 +161,7 @@ class AuthDatabase {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_items_vehicle ON vehicle_items(vehicle_id)');
   }
 
-  /// ينشئ جداول المسودات وأصنافها بعلاقات مستقلة عن الفواتير المحفوظة.
+  /// ينشئ مسودات المركبات دون ربطها بجدول عملات.
   Future<void> _createVehicleDraftTables(DatabaseExecutor db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS vehicle_drafts (
@@ -187,10 +173,10 @@ class AuthDatabase {
         reference TEXT,
         statement TEXT,
         date TEXT NOT NULL,
-        currency_id TEXT,
+        currency_name TEXT,
+        currency_symbol TEXT,
         warehouse_id TEXT,
         FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT,
-        FOREIGN KEY (currency_id) REFERENCES currencies(id) ON DELETE RESTRICT,
         FOREIGN KEY (warehouse_id) REFERENCES warehouses(id) ON DELETE RESTRICT
       )
     ''');
@@ -210,8 +196,7 @@ class AuthDatabase {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_draft_items_draft ON vehicle_draft_items(draft_id)');
   }
 
-
-  /// ينشئ جداول المبيعات وتفاصيلها مع ربط كل كمية مباعة بصنف المركبة الأصلي.
+  /// ينشئ المبيعات مع الاحتفاظ بعملة كل سجل تاريخياً.
   Future<void> _createSalesTables(DatabaseExecutor db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS sales (
@@ -219,7 +204,8 @@ class AuthDatabase {
         code INTEGER NOT NULL UNIQUE,
         employee_id TEXT NOT NULL,
         vehicle_id TEXT NOT NULL,
-        currency_id TEXT NOT NULL,
+        currency_name TEXT NOT NULL,
+        currency_symbol TEXT NOT NULL,
         sale_type TEXT NOT NULL CHECK (sale_type IN ('deferred', 'cash')),
         account_id TEXT,
         account_name TEXT NOT NULL,
@@ -230,8 +216,7 @@ class AuthDatabase {
         total_quantity REAL NOT NULL DEFAULT 0,
         total_amount REAL NOT NULL DEFAULT 0,
         FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE RESTRICT,
-        FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE RESTRICT,
-        FOREIGN KEY (currency_id) REFERENCES currencies(id) ON DELETE RESTRICT
+        FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE RESTRICT
       )
     ''');
     await db.execute('''
@@ -253,7 +238,7 @@ class AuthDatabase {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_items_source ON sales_items(vehicle_item_id)');
   }
 
-  /// ينشئ جداول مسودات المبيعات منفصلة عن التسجيلات المعتمدة.
+  /// ينشئ مسودات المبيعات مع حفظ عملة المؤسسة وقت إنشاء المسودة.
   Future<void> _createSalesDraftTables(DatabaseExecutor db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS sales_drafts (
@@ -261,7 +246,8 @@ class AuthDatabase {
         code INTEGER NOT NULL,
         employee_id TEXT,
         vehicle_id TEXT,
-        currency_id TEXT,
+        currency_name TEXT,
+        currency_symbol TEXT,
         sale_type TEXT NOT NULL DEFAULT 'deferred'
           CHECK (sale_type IN ('deferred', 'cash')),
         account_id TEXT,
@@ -290,39 +276,177 @@ class AuthDatabase {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_draft_items_draft ON sales_draft_items(draft_id)');
   }
 
-  /// ينشئ أرصدة افتتاحية مستقلة لكل حساب وعملة مع حماية العلاقات.
+  /// ينشئ الأرصدة الافتتاحية مع لقطة نصية للعملة دون مفاتيح عملات خارجية.
   Future<void> _createOpeningBalanceTables(DatabaseExecutor db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS customer_opening_balances (
         id TEXT PRIMARY KEY,
         customer_id TEXT NOT NULL,
-        currency_id TEXT NOT NULL,
+        currency_name TEXT NOT NULL,
+        currency_symbol TEXT NOT NULL,
         amount REAL NOT NULL CHECK (amount >= 0),
         balance_side TEXT NOT NULL CHECK (balance_side IN ('debit', 'credit')),
-        UNIQUE(customer_id, currency_id),
-        FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE,
-        FOREIGN KEY (currency_id) REFERENCES currencies(id) ON DELETE RESTRICT
+        FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE
       )
     ''');
     await db.execute('''
       CREATE TABLE IF NOT EXISTS cash_box_opening_balances (
         id TEXT PRIMARY KEY,
         cash_box_id TEXT NOT NULL,
-        currency_id TEXT NOT NULL,
+        currency_name TEXT NOT NULL,
+        currency_symbol TEXT NOT NULL,
         amount REAL NOT NULL CHECK (amount >= 0),
         balance_side TEXT NOT NULL CHECK (balance_side IN ('debit', 'credit')),
-        UNIQUE(cash_box_id, currency_id),
-        FOREIGN KEY (cash_box_id) REFERENCES cash_boxes(id) ON DELETE CASCADE,
-        FOREIGN KEY (currency_id) REFERENCES currencies(id) ON DELETE RESTRICT
+        FOREIGN KEY (cash_box_id) REFERENCES cash_boxes(id) ON DELETE CASCADE
       )
     ''');
-    await db.execute(
-      'CREATE INDEX IF NOT EXISTS idx_customer_opening_currency ON customer_opening_balances(currency_id)',
-    );
-    await db.execute(
-      'CREATE INDEX IF NOT EXISTS idx_cash_box_opening_currency ON cash_box_opening_balances(currency_id)',
-    );
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_customer_opening_currency ON customer_opening_balances(currency_name, currency_symbol)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_cash_box_opening_currency ON cash_box_opening_balances(currency_name, currency_symbol)');
   }
 
+  /// يرحّل مراجع العملات القديمة إلى لقطات نصية ثم يعيد بناء الجداول التابعة.
+  Future<void> _migrateToSingleInstitutionCurrency(DatabaseExecutor db) async {
+    await db.execute('PRAGMA defer_foreign_keys = ON');
+    final firstCurrency = await db.rawQuery(
+      "SELECT name, symbol FROM currencies ORDER BY code ASC LIMIT 1",
+    );
+    final defaultName = firstCurrency.isEmpty ? '' : (firstCurrency.first['name'] ?? '').toString();
+    final defaultSymbol = firstCurrency.isEmpty ? '' : (firstCurrency.first['symbol'] ?? '').toString();
+    await db.execute(
+      'ALTER TABLE institutions ADD COLUMN currency_name TEXT NOT NULL DEFAULT ''',
+    );
+    await db.execute(
+      'ALTER TABLE institutions ADD COLUMN currency_symbol TEXT NOT NULL DEFAULT ''',
+    );
+    await db.rawUpdate(
+      'UPDATE institutions SET currency_name = ?, currency_symbol = ?',
+      [defaultName, defaultSymbol],
+    );
 
+    await db.execute('''
+      CREATE TABLE vehicles_new (
+        id TEXT PRIMARY KEY, code INTEGER NOT NULL UNIQUE, supplier_id TEXT NOT NULL,
+        vehicle_number TEXT NOT NULL, driver_name TEXT NOT NULL, reference TEXT,
+        statement TEXT, date TEXT NOT NULL, currency_name TEXT NOT NULL,
+        currency_symbol TEXT NOT NULL, warehouse_id TEXT NOT NULL,
+        FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT,
+        FOREIGN KEY (warehouse_id) REFERENCES warehouses(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('''
+      INSERT INTO vehicles_new
+      SELECT v.id, v.code, v.supplier_id, v.vehicle_number, v.driver_name,
+             v.reference, v.statement, v.date, COALESCE(c.name, ''),
+             COALESCE(c.symbol, ''), v.warehouse_id
+      FROM vehicles v LEFT JOIN currencies c ON c.id = v.currency_id
+    ''');
+
+    await db.execute('''
+      CREATE TABLE vehicle_drafts_new (
+        id TEXT PRIMARY KEY, code INTEGER NOT NULL, supplier_id TEXT,
+        vehicle_number TEXT NOT NULL DEFAULT '', driver_name TEXT NOT NULL DEFAULT '',
+        reference TEXT, statement TEXT, date TEXT NOT NULL, currency_name TEXT,
+        currency_symbol TEXT, warehouse_id TEXT,
+        FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT,
+        FOREIGN KEY (warehouse_id) REFERENCES warehouses(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('''
+      INSERT INTO vehicle_drafts_new
+      SELECT d.id, d.code, d.supplier_id, d.vehicle_number, d.driver_name,
+             d.reference, d.statement, d.date, c.name, c.symbol, d.warehouse_id
+      FROM vehicle_drafts d LEFT JOIN currencies c ON c.id = d.currency_id
+    ''');
+
+    await db.execute('''
+      CREATE TABLE sales_new (
+        id TEXT PRIMARY KEY, code INTEGER NOT NULL UNIQUE, employee_id TEXT NOT NULL,
+        vehicle_id TEXT NOT NULL, currency_name TEXT NOT NULL, currency_symbol TEXT NOT NULL,
+        sale_type TEXT NOT NULL CHECK (sale_type IN ('deferred', 'cash')),
+        account_id TEXT, account_name TEXT NOT NULL, reference TEXT, statement TEXT,
+        date TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        total_quantity REAL NOT NULL DEFAULT 0, total_amount REAL NOT NULL DEFAULT 0,
+        FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE RESTRICT,
+        FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('''
+      INSERT INTO sales_new
+      SELECT s.id, s.code, s.employee_id, s.vehicle_id, COALESCE(c.name, ''),
+             COALESCE(c.symbol, ''), s.sale_type, s.account_id, s.account_name,
+             s.reference, s.statement, s.date, s.created_at, s.total_quantity,
+             s.total_amount
+      FROM sales s LEFT JOIN currencies c ON c.id = s.currency_id
+    ''');
+
+    await db.execute('''
+      CREATE TABLE sales_drafts_new (
+        id TEXT PRIMARY KEY, code INTEGER NOT NULL, employee_id TEXT, vehicle_id TEXT,
+        currency_name TEXT, currency_symbol TEXT,
+        sale_type TEXT NOT NULL DEFAULT 'deferred'
+          CHECK (sale_type IN ('deferred', 'cash')),
+        account_id TEXT, account_name TEXT NOT NULL DEFAULT '', reference TEXT,
+        statement TEXT, date TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
+    ''');
+    await db.execute('''
+      INSERT INTO sales_drafts_new
+      SELECT d.id, d.code, d.employee_id, d.vehicle_id, c.name, c.symbol,
+             d.sale_type, d.account_id, d.account_name, d.reference, d.statement,
+             d.date, d.created_at
+      FROM sales_drafts d LEFT JOIN currencies c ON c.id = d.currency_id
+    ''');
+
+    await db.execute('''
+      CREATE TABLE customer_opening_balances_new (
+        id TEXT PRIMARY KEY, customer_id TEXT NOT NULL, currency_name TEXT NOT NULL,
+        currency_symbol TEXT NOT NULL, amount REAL NOT NULL CHECK (amount >= 0),
+        balance_side TEXT NOT NULL CHECK (balance_side IN ('debit', 'credit')),
+        FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute('''
+      INSERT INTO customer_opening_balances_new
+      SELECT ob.id, ob.customer_id, COALESCE(c.name, ''), COALESCE(c.symbol, ''),
+             ob.amount, ob.balance_side
+      FROM customer_opening_balances ob LEFT JOIN currencies c ON c.id = ob.currency_id
+    ''');
+    await db.execute('''
+      CREATE TABLE cash_box_opening_balances_new (
+        id TEXT PRIMARY KEY, cash_box_id TEXT NOT NULL, currency_name TEXT NOT NULL,
+        currency_symbol TEXT NOT NULL, amount REAL NOT NULL CHECK (amount >= 0),
+        balance_side TEXT NOT NULL CHECK (balance_side IN ('debit', 'credit')),
+        FOREIGN KEY (cash_box_id) REFERENCES cash_boxes(id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute('''
+      INSERT INTO cash_box_opening_balances_new
+      SELECT ob.id, ob.cash_box_id, COALESCE(c.name, ''), COALESCE(c.symbol, ''),
+             ob.amount, ob.balance_side
+      FROM cash_box_opening_balances ob LEFT JOIN currencies c ON c.id = ob.currency_id
+    ''');
+
+    await db.execute('DROP TABLE sales');
+    await db.execute('DROP TABLE sales_drafts');
+    await db.execute('DROP TABLE customer_opening_balances');
+    await db.execute('DROP TABLE cash_box_opening_balances');
+    await db.execute('DROP TABLE vehicles');
+    await db.execute('DROP TABLE vehicle_drafts');
+    await db.execute('ALTER TABLE vehicles_new RENAME TO vehicles');
+    await db.execute('ALTER TABLE vehicle_drafts_new RENAME TO vehicle_drafts');
+    await db.execute('ALTER TABLE sales_new RENAME TO sales');
+    await db.execute('ALTER TABLE sales_drafts_new RENAME TO sales_drafts');
+    await db.execute('ALTER TABLE customer_opening_balances_new RENAME TO customer_opening_balances');
+    await db.execute('ALTER TABLE cash_box_opening_balances_new RENAME TO cash_box_opening_balances');
+    await db.execute('DROP TABLE currencies');
+
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicles_supplier ON vehicles(supplier_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicles_date ON vehicles(date)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_drafts_date ON vehicle_drafts(date)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_date ON sales(date)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_vehicle ON sales(vehicle_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_customer_opening_currency ON customer_opening_balances(currency_name, currency_symbol)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_cash_box_opening_currency ON cash_box_opening_balances(currency_name, currency_symbol)');
+  }
 }
