@@ -398,30 +398,22 @@ class _HomePageState extends State<HomePage> {
                           : null,
                     ),
                     const SizedBox(height: 0),
-                    AppControlSpacing.wrap(DropdownButtonFormField<PasswordType>(
-                      initialValue: _passwordType,
-                      decoration: AppInputStyles.decoration(label: 'نوع كلمة المرور'),
-                      items: const [
-                        DropdownMenuItem(
-                          value: PasswordType.text,
-                          child: Text('نصية'),
-                        ),
-                        DropdownMenuItem(
-                          value: PasswordType.fourDigits,
-                          child: Text('4 أرقام'),
-                        ),
-                        DropdownMenuItem(
-                          value: PasswordType.sixDigits,
-                          child: Text('6 أرقام'),
-                        ),
+                    AppControlSpacing.wrap(AppSelectionField(
+                      label: 'نوع كلمة المرور',
+                      selectedValue: _passwordType.name,
+                      options: const [
+                        AppSelectionOption(value: 'text', label: 'نصية'),
+                        AppSelectionOption(value: 'fourDigits', label: '4 أرقام'),
+                        AppSelectionOption(value: 'sixDigits', label: '6 أرقام'),
                       ],
                       onChanged: (value) {
                         if (value == null) return;
                         setState(() {
-                          _passwordType = value;
+                          _passwordType = PasswordType.values.byName(value);
                           _password.clear();
                         });
                       },
+                      decoration: AppInputStyles.decoration(label: 'نوع كلمة المرور'),
                     )),
                     const SizedBox(height: 0),
                     AuthPasswordField(
