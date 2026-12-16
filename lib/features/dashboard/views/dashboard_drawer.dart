@@ -37,7 +37,6 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
   static const _icons = <String, String>{
     'customers': 'drawer-users',
     'suppliers': 'drawer-truck',
-    'currencies': 'drawer-coins',
     'items': 'drawer-boxes',
     'cash_boxes': 'drawer-bank',
     'employees': 'drawer-user',
@@ -49,7 +48,6 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
   static const _names = <String, String>{
     'customers': 'العملاء',
     'suppliers': 'الموردون',
-    'currencies': 'العملات',
     'items': 'الأصناف',
     'cash_boxes': 'الصناديق',
     'employees': 'الموظفون',
@@ -137,6 +135,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Drawer(
+        width: 260,
         backgroundColor: Colors.white,
         elevation: 16,
         shape: const RoundedRectangleBorder(
@@ -150,7 +149,9 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
           child: SafeArea(
             child: Column(
               children: [
-                InkWell(
+                Material(
+                  color: AppColors.dashboardBar,
+                  child: InkWell(
                   onTap: () => _closeAndRun(widget.onEditProfile),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
@@ -158,7 +159,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                       children: [
                         CircleAvatar(
                           radius: 27,
-                          backgroundColor: AppColors.drawerItemBackground,
+                          backgroundColor: Colors.white.withValues(alpha: .14),
                           backgroundImage: photo is List
                               ? MemoryImage(
                                   Uint8List.fromList(photo.cast<int>()),
@@ -169,7 +170,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                               : const AppSvgIcon(
                                   name: 'drawer-user',
                                   size: 25,
-                                  color: AppColors.drawerIcon,
+                                  color: AppColors.dashboardBarIcon,
                                 ),
                         ),
                         const SizedBox(width: 12),
@@ -187,13 +188,13 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                                 style: const TextStyle(
                                   fontSize: 17,
                                   fontWeight: FontWeight.w800,
-                                  color: AppColors.textPrimary,
+                                  color: Colors.white,
                                 ),
                               ),
                               Text(
                                 (widget.user?['job'] ?? '').toString(),
                                 style: const TextStyle(
-                                  color: AppColors.textSecondary,
+                                  color: AppColors.dashboardBarIcon,
                                 ),
                               ),
                             ],
@@ -202,11 +203,12 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                         const AppSvgIcon(
                           name: 'drawer-edit',
                           size: 20,
-                          color: AppColors.drawerIcon,
+                          color: AppColors.dashboardBarIcon,
                         ),
                       ],
                     ),
                   ),
+                ),
                 ),
                 const Divider(height: 1, color: Color(0xFFE5EAE7)),
                 Expanded(
