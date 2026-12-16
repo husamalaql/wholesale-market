@@ -782,8 +782,9 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                         Expanded(flex: 9, child: _dropdown(
                           label: 'العملة', value: _currencyId,
                           rows: _lookups['currencies'] ?? [], currency: true,
-                          columnHeaders: const ['اسم العملة', 'الرمز', 'سعر الصرف'],
+                          columnHeaders: const ['#', 'اسم العملة', 'الرمز', 'سعر الصرف'],
                           cellValues: (row) => [
+                            (row['code'] ?? '—').toString(),
                             (row['name'] ?? '—').toString(),
                             (row['symbol'] ?? '—').toString(),
                             AppNumberFormat.format(row['exchange_rate']),
@@ -832,8 +833,9 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                 children: [
                   Expanded(flex: 4, child: _dropdown(
                     label: 'الصنف', value: _itemId, rows: _lookups['items'] ?? [],
-                    columnHeaders: const ['اسم الصنف', 'الوحدة', 'الكمية', 'المباع', 'المتبقي'],
+                    columnHeaders: const ['#', 'اسم الصنف', 'الوحدة', 'الكمية', 'المباع', 'المتبقي'],
                     cellValues: (row) => [
+                      (row['code'] ?? '—').toString(),
                       (row['name'] ?? '—').toString(),
                       (row['unit'] ?? '—').toString(),
                       AppNumberFormat.format(row['total_quantity']),
