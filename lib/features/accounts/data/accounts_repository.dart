@@ -95,16 +95,13 @@ class AccountsRepository {
           where: '$ownerColumn = ?',
           whereArgs: [savedId],
         );
-        final seenCurrencies = <String>{};
         for (final balance in openingBalances) {
           final currencyName = balance['currency_name'] as String?;
           final currencySymbol = balance['currency_symbol'] as String?;
           final amount = (balance['amount'] as num?)?.toDouble();
           final side = balance['balance_side'] as String?;
-          final currencyKey = '${currencyName ?? ''}|${currencySymbol ?? ''}';
           if (currencyName == null || currencySymbol == null || amount == null || amount < 0 ||
-              (side != 'debit' && side != 'credit') ||
-              !seenCurrencies.add(currencyKey)) {
+              (side != 'debit' && side != 'credit')) {
             throw StateError('تحقق من الأرصدة الافتتاحية والعملات المحددة');
           }
           await txn.insert(balanceTable, {
