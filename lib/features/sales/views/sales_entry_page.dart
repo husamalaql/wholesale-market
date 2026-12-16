@@ -1002,7 +1002,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
       final selected = await _showSearchTableDialog(
         rows: rows,
         columns: const [
-          ('رقم الحساب (#)', 'code'),
+          ('#', 'code'),
           ('الاسم', 'name'),
           ('الهاتف', 'phone'),
           ('الرصيد السابق', 'previous_balance'),
@@ -1702,10 +1702,11 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                             label: 'اسم البائع',
                             value: _employeeId,
                             rows: _lookups['employees'] ?? [],
-                            columnHeaders: const ['اسم البائع', 'رقم البائع'],
+                            columnHeaders: const ['#', 'اسم البائع', 'رقم الهاتف'],
                             cellValues: (row) => [
-                              (row['name'] ?? '—').toString(),
                               (row['code'] ?? '—').toString(),
+                              (row['name'] ?? '—').toString(),
+                              (row['phone'] ?? '—').toString(),
                             ],
                             onChanged: (value) =>
                                 setState(() => _employeeId = value),
@@ -1725,8 +1726,9 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                             label: 'العملة',
                             value: _currencyId,
                             rows: _lookups['currencies'] ?? [],
-                            columnHeaders: const ['اسم العملة', 'الرمز', 'سعر الصرف'],
+                            columnHeaders: const ['#', 'اسم العملة', 'الرمز', 'سعر الصرف'],
                             cellValues: (row) => [
+                              (row['code'] ?? '—').toString(),
                               (row['name'] ?? '—').toString(),
                               (row['symbol'] ?? '—').toString(),
                               AppNumberFormat.format(row['exchange_rate']),
@@ -1789,16 +1791,16 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                                   '${row['item_name']} - ${AppNumberFormat.format((row['remaining_quantity'] as num).toDouble() - _quantityAlreadyAdded(row['vehicle_item_id'] as String))}',
                               selectedText: (row) =>
                                   row['item_name'].toString(),
-                              columnHeaders: const ['اسم الصنف', 'الوحدة', 'الكمية', 'المباع', 'المتبقي'],
+                              columnHeaders: const ['#', 'اسم الصنف', 'الوحدة', 'الكمية', 'المباع', 'المتبقي'],
                               cellValues: (row) {
                                 final original = (row['original_quantity'] as num).toDouble();
-                                final remaining = (row['remaining_quantity'] as num).toDouble();
                                 return [
+                                  (row['item_code'] ?? '—').toString(),
                                   (row['item_name'] ?? '—').toString(),
                                   (row['item_unit'] ?? '—').toString(),
                                   AppNumberFormat.format(original),
                                   AppNumberFormat.format(row['sold_quantity']),
-                                  AppNumberFormat.format(original - (row['sold_quantity'] as num).toDouble()),
+                                  AppNumberFormat.format(row['remaining_quantity']),
                                 ];
                               },
                               onChanged: (value) => setState(() {
