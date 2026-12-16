@@ -701,6 +701,10 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     }
   }
 
+  String get _priceLabel => _recordCurrencySymbol?.isNotEmpty == true
+      ? 'سعر البيع ($_recordCurrencySymbol)'
+      : 'سعر البيع';
+
   String get _currencyText {
     final name = _recordCurrencyName ?? '';
     final symbol = _recordCurrencySymbol ?? '';
@@ -835,7 +839,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                   const SizedBox(width: 0),
                   Expanded(flex: 2, child: _field(_quantity, 'الكمية', keyboardType: TextInputType.number)),
                   const SizedBox(width: 0),
-                  Expanded(flex: 3, child: _field(_sellingPrice, 'سعر البيع', keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: [ThousandsDecimalInputFormatter()])),
+                  Expanded(flex: 3, child: _field(_sellingPrice, _priceLabel, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: [ThousandsDecimalInputFormatter()])),
                   const SizedBox(width: 0),
                   AppControlSpacing.wrap(SizedBox(
                       width: 43,
@@ -878,7 +882,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                           children: [
                             Expanded(child: _tableHeaderCell('الصنف')),
                             _tableHeaderCell('الكمية', width: 58, withDivider: true),
-                            _tableHeaderCell('سعر البيع', width: 76, withDivider: true),
+                            _tableHeaderCell(_priceLabel, width: 76, withDivider: true),
                             _tableHeaderCell('المبلغ', width: 82, withDivider: true),
                             _tableHeaderCell('حذف', width: 38, withDivider: true),
                           ],
