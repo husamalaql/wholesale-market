@@ -17,11 +17,9 @@ class SalesRepository {
       db.query('employees', where: "status = 'active'", orderBy: 'name COLLATE NOCASE'),
       db.query('customers', where: "status = 'active'", orderBy: 'name COLLATE NOCASE'),
       db.query('cash_boxes', where: "status = 'active'", orderBy: 'name COLLATE NOCASE'),
-      db.query('currencies', where: "status = 'active'", orderBy: 'code ASC'),
       db.rawQuery('''
         SELECT v.id, v.code, v.vehicle_number, v.driver_name, v.date,
-               v.statement, v.currency_id,
-               c.name AS currency_name, c.symbol AS currency_symbol,
+               v.statement, v.currency_name, v.currency_symbol,
                sp.name AS supplier_name,
                (SELECT GROUP_CONCAT(
                          CASE WHEN vi.quantity = CAST(vi.quantity AS INTEGER)
@@ -32,7 +30,6 @@ class SalesRepository {
                   JOIN items i ON i.id = vi.item_id
                  WHERE vi.vehicle_id = v.id) AS item_names
         FROM vehicles v
-        JOIN currencies c ON c.id = v.currency_id
         JOIN suppliers sp ON sp.id = v.supplier_id
         ORDER BY v.code DESC
       '''),
@@ -41,15 +38,13 @@ class SalesRepository {
       'employees': results[0],
       'customers': results[1],
       'cash_boxes': results[2],
-      'currencies': results[3],
-      'vehicles': results[4],
+      'vehicles': results[3],
     };
   }
 
   /// يحسب الرصيد السابق للحساب بالعملة المحددة قبل تاريخ ورقم الفاتورة.
   Future<List<Map<String, Object?>>> accountsWithBalances({
     required String saleType,
-    required String currencyId,
     required DateTime date,
     required int code,
     String? excludeSaleId,
@@ -76,19 +71,22 @@ class SalesRepository {
                FROM sales s
                WHERE s.account_id = a.id
                  AND s.sale_type = ?
-                 AND s.currency_id = ?
+                 AND s.currency_name = (SELECT currency_name FROM institutions LIMIT 1)
+                 AND s.currency_symbol = (SELECT currency_symbol FROM institutions LIMIT 1)
                  AND (substr(s.date, 1, 10) < ?
                       OR (substr(s.date, 1, 10) = ? AND s.code < ?))
                  AND (? IS NULL OR s.id <> ?)
              ), 0) AS sales_amount
       FROM $accountTable a
       LEFT JOIN $balanceTable ob
-        ON ob.$ownerColumn = a.id AND ob.currency_id = ?
+        ON ob.$ownerColumn = a.id
+       AND ob.currency_name = (SELECT currency_name FROM institutions LIMIT 1)
+       AND ob.currency_symbol = (SELECT currency_symbol FROM institutions LIMIT 1)
       WHERE a.status = 'active'
       ORDER BY a.code
     ''', [
-      saleType, currencyId, dateText, dateText, code,
-      excludeSaleId, excludeSaleId, currencyId,
+      saleType, dateText, dateText, code,
+      excludeSaleId, excludeSaleId,
     ]);
     return rows.map((row) {
       final opening = (row['opening_amount'] as num).toDouble();
@@ -154,7 +152,6 @@ class SalesRepository {
     int? code,
     required String employeeId,
     required String vehicleId,
-    required String currencyId,
     required String saleType,
     String? accountId,
     required String accountName,
@@ -170,6 +167,9 @@ class SalesRepository {
     final db = await _database.database;
     final saleId = id ?? _uuid();
     await db.transaction((txn) async {
+      final institutionRows = await txn.query('institutions', columns: ['currency_name', 'currency_symbol'], limit: 1);
+      if (institutionRows.isEmpty) throw StateError('بيانات العملة غير مسجلة');
+      final institutionCurrency = institutionRows.first;
       final nextCode = code ??
           ((await txn.rawQuery(
             'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM sales',
@@ -244,7 +244,8 @@ class SalesRepository {
         'code': nextCode,
         'employee_id': employeeId,
         'vehicle_id': vehicleId,
-        'currency_id': currencyId,
+        'currency_name': institutionCurrency['currency_name'],
+        'currency_symbol': institutionCurrency['currency_symbol'],
         'sale_type': saleType,
         'account_id': accountId,
         'account_name': accountName.trim(),
@@ -288,12 +289,11 @@ class SalesRepository {
     final rows = await db.rawQuery('''
       SELECT s.*, e.name AS employee_name, v.code AS vehicle_code,
              v.vehicle_number, sp.name AS supplier_name,
-             c.name AS currency_name, c.symbol AS currency_symbol
+             s.currency_name, s.currency_symbol
       FROM sales s
       JOIN employees e ON e.id = s.employee_id
       JOIN vehicles v ON v.id = s.vehicle_id
       JOIN suppliers sp ON sp.id = v.supplier_id
-      JOIN currencies c ON c.id = s.currency_id
       WHERE s.id = ?
     ''', [id]);
     if (rows.isEmpty) return null;
@@ -316,7 +316,7 @@ class SalesRepository {
              s.total_quantity, s.total_amount, s.reference,
              e.name AS employee_name, v.code AS vehicle_code,
              v.vehicle_number, sp.name AS supplier_name,
-             c.name AS currency_name, c.symbol AS currency_symbol,
+             s.currency_name, s.currency_symbol,
              (SELECT GROUP_CONCAT(
                        CASE WHEN si.quantity = CAST(si.quantity AS INTEGER)
                             THEN CAST(CAST(si.quantity AS INTEGER) AS TEXT)
@@ -327,7 +327,6 @@ class SalesRepository {
       JOIN employees e ON e.id = s.employee_id
       JOIN vehicles v ON v.id = s.vehicle_id
       JOIN suppliers sp ON sp.id = v.supplier_id
-      JOIN currencies c ON c.id = s.currency_id
       ORDER BY s.code DESC
     ''');
   }
@@ -337,7 +336,6 @@ class SalesRepository {
     String? id,
     String? employeeId,
     String? vehicleId,
-    String? currencyId,
     required String saleType,
     String? accountId,
     required String accountName,
@@ -349,6 +347,8 @@ class SalesRepository {
     final db = await _database.database;
     final draftId = id ?? _uuid();
     await db.transaction((txn) async {
+      final institutionRows = await txn.query('institutions', columns: ['currency_name', 'currency_symbol'], limit: 1);
+      final institutionCurrency = institutionRows.isEmpty ? <String, Object?>{} : institutionRows.first;
       final existing = id == null ? <Map<String, Object?>>[] : await txn.query(
         'sales_drafts', columns: ['code', 'created_at'],
         where: 'id = ?', whereArgs: [draftId],
@@ -361,7 +361,8 @@ class SalesRepository {
         'code': existing.isEmpty ? next.first['n'] : existing.first['code'],
         'employee_id': employeeId,
         'vehicle_id': vehicleId,
-        'currency_id': currencyId,
+        'currency_name': institutionCurrency['currency_name'],
+        'currency_symbol': institutionCurrency['currency_symbol'],
         'sale_type': saleType,
         'account_id': accountId,
         'account_name': accountName.trim(),
@@ -395,12 +396,11 @@ class SalesRepository {
     final rows = await db.rawQuery('''
       SELECT d.*, e.name AS employee_name, v.code AS vehicle_code,
              v.vehicle_number, sp.name AS supplier_name,
-             c.name AS currency_name, c.symbol AS currency_symbol
+             d.currency_name, d.currency_symbol
       FROM sales_drafts d
       LEFT JOIN employees e ON e.id = d.employee_id
       LEFT JOIN vehicles v ON v.id = d.vehicle_id
       LEFT JOIN suppliers sp ON sp.id = v.supplier_id
-      LEFT JOIN currencies c ON c.id = d.currency_id
       WHERE d.id = ?
     ''', [id]);
     if (rows.isEmpty) return null;
@@ -424,7 +424,7 @@ class SalesRepository {
     return db.rawQuery('''
       SELECT d.id, d.code, d.date, d.created_at, d.sale_type, d.account_name,
              e.name AS employee_name, v.code AS vehicle_code, v.vehicle_number,
-             sp.name AS supplier_name, c.symbol AS currency_symbol,
+             sp.name AS supplier_name, d.currency_symbol,
              COALESCE((SELECT SUM(di.quantity) FROM sales_draft_items di
                        WHERE di.draft_id = d.id), 0) AS total_quantity,
              COALESCE((SELECT SUM(di.quantity * di.selling_price)
@@ -439,7 +439,6 @@ class SalesRepository {
       LEFT JOIN employees e ON e.id = d.employee_id
       LEFT JOIN vehicles v ON v.id = d.vehicle_id
       LEFT JOIN suppliers sp ON sp.id = v.supplier_id
-      LEFT JOIN currencies c ON c.id = d.currency_id
       ORDER BY d.code DESC
     ''');
   }
