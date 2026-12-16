@@ -315,10 +315,10 @@ class AuthDatabase {
     final defaultName = firstCurrency.isEmpty ? '' : (firstCurrency.first['name'] ?? '').toString();
     final defaultSymbol = firstCurrency.isEmpty ? '' : (firstCurrency.first['symbol'] ?? '').toString();
     await db.execute(
-      'ALTER TABLE institutions ADD COLUMN currency_name TEXT NOT NULL DEFAULT ''',
+      "ALTER TABLE institutions ADD COLUMN currency_name TEXT NOT NULL DEFAULT ''",
     );
     await db.execute(
-      'ALTER TABLE institutions ADD COLUMN currency_symbol TEXT NOT NULL DEFAULT ''',
+      "ALTER TABLE institutions ADD COLUMN currency_symbol TEXT NOT NULL DEFAULT ''",
     );
     await db.rawUpdate(
       'UPDATE institutions SET currency_name = ?, currency_symbol = ?',
