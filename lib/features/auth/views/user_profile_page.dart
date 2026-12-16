@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/theme/app_button_styles.dart';
@@ -10,7 +11,9 @@ import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../models/auth_models.dart';
 import '../viewmodels/auth_view_model.dart';
+import '../../../shared/widgets/app_selection_dialog.dart';
 
 /// يتيح تعديل بيانات المستخدم المسجل وصورته مع الإبقاء على بيانات الدخول الحساسة.
 class UserProfilePage extends StatefulWidget {
@@ -29,13 +32,19 @@ class _UserProfilePageState extends State<UserProfilePage> {
   final _fullName = TextEditingController();
   final _phone = TextEditingController();
   final _address = TextEditingController();
+  final _password = TextEditingController();
+  final _confirmPassword = TextEditingController();
   final _picker = ImagePicker();
   Uint8List? _photo;
+  late PasswordType _passwordType;
+  bool _showPassword = false;
+  bool _showConfirmPassword = false;
 
   @override
   void initState() {
     super.initState();
     final user = widget.authViewModel.currentUser ?? {};
+    _passwordType = PasswordType.fromStorage(user['password_type'] as String?);
     _username.text = (user['username'] ?? '').toString();
     _job.text = (user['job'] ?? '').toString();
     _fullName.text = (user['full_name'] ?? '').toString();
@@ -47,7 +56,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
 
   @override
   void dispose() {
-    for (final controller in [_username, _job, _fullName, _phone, _address]) {
+    for (final controller in [_username, _job, _fullName, _phone, _address, _password, _confirmPassword]) {
       controller.dispose();
     }
     super.dispose();
@@ -70,6 +79,8 @@ class _UserProfilePageState extends State<UserProfilePage> {
       phone: _phone.text,
       address: _address.text,
       photo: _photo?.toList(),
+      password: _password.text.isEmpty ? null : _password.text,
+      passwordType: _passwordType,
     );
     if (!mounted) return;
     if (saved) {
@@ -155,14 +166,73 @@ class _UserProfilePageState extends State<UserProfilePage> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  const Text('تغيير الصورة', textAlign: TextAlign.center),
                   const SizedBox(height: 16),
                   _field(_username, 'اسم المستخدم', requiredField: true),
                   _field(_job, 'الوظيفة', requiredField: true),
                   _field(_fullName, 'الاسم الكامل', requiredField: true),
                   _field(_phone, 'الهاتف'),
                   _field(_address, 'العنوان'),
+                  AppControlSpacing.wrap(AppSelectionField(
+                    label: 'نوع كلمة المرور',
+                    selectedValue: _passwordType.name,
+                    options: const [
+                      AppSelectionOption(value: 'text', label: 'نصية'),
+                      AppSelectionOption(value: 'fourDigits', label: '4 أرقام'),
+                      AppSelectionOption(value: 'sixDigits', label: '6 أرقام'),
+                    ],
+                    onChanged: (value) {
+                      if (value == null) return;
+                      setState(() {
+                        _passwordType = PasswordType.values.byName(value);
+                        _password.clear();
+                        _confirmPassword.clear();
+                      });
+                    },
+                    decoration: AppInputStyles.decoration(label: 'نوع كلمة المرور'),
+                  )),
+                  AppControlSpacing.wrap(TextFormField(
+                    controller: _password,
+                    obscureText: !_showPassword,
+                    keyboardType: _passwordType.digitCount == null
+                        ? TextInputType.visiblePassword
+                        : TextInputType.number,
+                    inputFormatters: _passwordType.digitCount == null
+                        ? const []
+                        : [FilteringTextInputFormatter.digitsOnly],
+                    maxLength: _passwordType.digitCount,
+                    style: AppInputStyles.inputText,
+                    decoration: AppInputStyles.decoration(label: 'كلمة المرور الجديدة').copyWith(
+                      counterText: '',
+                      suffixIcon: IconButton(
+                        onPressed: () => setState(() => _showPassword = !_showPassword),
+                        icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
+                      ),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.isEmpty) return null;
+                      final length = _passwordType.digitCount;
+                      if (length != null && value.length != length) {
+                        return 'كلمة المرور يجب أن تتكون من $length أرقام';
+                      }
+                      return null;
+                    },
+                  )),
+                  AppControlSpacing.wrap(TextFormField(
+                    controller: _confirmPassword,
+                    obscureText: !_showConfirmPassword,
+                    style: AppInputStyles.inputText,
+                    decoration: AppInputStyles.decoration(label: 'تأكيد كلمة المرور').copyWith(
+                      suffixIcon: IconButton(
+                        onPressed: () => setState(() => _showConfirmPassword = !_showConfirmPassword),
+                        icon: Icon(_showConfirmPassword ? Icons.visibility_off : Icons.visibility),
+                      ),
+                    ),
+                    validator: (value) {
+                      if (_password.text.isEmpty && (value == null || value.isEmpty)) return null;
+                      if (value != _password.text) return 'كلمتا المرور غير متطابقتين';
+                      return null;
+                    },
+                  )),
                   AppControlSpacing.wrap(
                     ElevatedButton(
                       style: AppButtonStyles.primary(AppColors.primary),
