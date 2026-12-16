@@ -234,7 +234,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
       _vehicleItemId = null;
       _quantity.clear();
       _sellingPrice.clear();
-      final vehicle = _vehicleById(id);
     });
     try {
       await _loadVehicleItems(id);
