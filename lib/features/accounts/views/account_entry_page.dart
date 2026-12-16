@@ -10,6 +10,7 @@ import '../../../core/theme/app_input_styles.dart';
 import '../../../core/utils/app_number_format.dart';
 import '../../../core/theme/app_toast_styles.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
+import '../../../shared/widgets/app_selection_dialog.dart';
 import '../../../shared/widgets/app_message_dialog.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../data/accounts_repository.dart';
@@ -505,27 +506,25 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                   children: [
                     Expanded(
                       flex: 3,
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _openingBalances[index].currencyId,
-                        isExpanded: true,
-                        decoration: AppInputStyles.decoration(label: 'العملة'),
-                        items: _currencies.where((currency) {
+                      child: AppSelectionField(
+                        label: 'العملة',
+                        selectedValue: _openingBalances[index].currencyId,
+                        options: _currencies.where((currency) {
                           final id = currency['id'];
                           return id == _openingBalances[index].currencyId ||
                               !_openingBalances.any((other) =>
                                   other != _openingBalances[index] &&
                                   other.currencyId == id);
-                        }).map((currency) => DropdownMenuItem<String>(
+                        }).map((currency) => AppSelectionOption(
                           value: currency['id'] as String,
-                          child: Text(
-                            '${currency['name']} - ${currency['symbol']}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          label: '${currency['name']} - ${currency['symbol']}',
                         )).toList(),
-                        onChanged: _busy ? null : (value) {
-                          setState(() => _openingBalances[index].currencyId = value);
-                        },
+                        onChanged: _busy
+                            ? (_) {}
+                            : (value) => setState(
+                                () => _openingBalances[index].currencyId = value,
+                              ),
+                        decoration: AppInputStyles.decoration(label: 'العملة'),
                       ),
                     ),
                     Expanded(
@@ -540,19 +539,21 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                     ),
                     Expanded(
                       flex: 2,
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _openingBalances[index].side,
-                        isExpanded: true,
-                        decoration: AppInputStyles.decoration(label: 'النوع'),
-                        items: const [
-                          DropdownMenuItem(value: 'debit', child: Text('مدين')),
-                          DropdownMenuItem(value: 'credit', child: Text('دائن')),
+                      child: AppSelectionField(
+                        label: 'النوع',
+                        selectedValue: _openingBalances[index].side,
+                        options: const [
+                          AppSelectionOption(value: 'debit', label: 'مدين'),
+                          AppSelectionOption(value: 'credit', label: 'دائن'),
                         ],
-                        onChanged: _busy ? null : (value) {
-                          if (value != null) {
-                            setState(() => _openingBalances[index].side = value);
-                          }
-                        },
+                        onChanged: _busy
+                            ? (_) {}
+                            : (value) {
+                                if (value != null) {
+                                  setState(() => _openingBalances[index].side = value);
+                                }
+                              },
+                        decoration: AppInputStyles.decoration(label: 'النوع'),
                       ),
                     ),
                     SizedBox(
@@ -645,14 +646,16 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                                   ? 'أدخل وحدة الصنف'
                                   : null),
                         if (widget.type.expenseType)
-                          AppControlSpacing.wrap(DropdownButtonFormField<String>(
-                            initialValue: _expenseType,
-                            decoration: AppInputStyles.decoration(label: 'نوع المصروف'),
-                            items: const [
-                              DropdownMenuItem(value: 'truck', child: Text('مصروف شاحنة')),
-                              DropdownMenuItem(value: 'general', child: Text('مصروف عام')),
+                          AppControlSpacing.wrap(AppSelectionField(
+                            label: 'نوع المصروف',
+                            selectedValue: _expenseType,
+                            options: const [
+                              AppSelectionOption(value: 'truck', label: 'مصروف شاحنة'),
+                              AppSelectionOption(value: 'general', label: 'مصروف عام'),
                             ],
-                            onChanged: (v) => setState(() => _expenseType = v ?? 'truck'),
+                            onChanged: (value) =>
+                                setState(() => _expenseType = value ?? 'truck'),
+                            decoration: AppInputStyles.decoration(label: 'نوع المصروف'),
                           )),
                         if (widget.type.currency) ...[
                           _field(_symbol, 'رمز العملة',
