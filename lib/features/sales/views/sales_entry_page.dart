@@ -1797,8 +1797,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                                   (row['item_name'] ?? '—').toString(),
                                   (row['item_unit'] ?? '—').toString(),
                                   AppNumberFormat.format(original),
-                                  AppNumberFormat.format(original - remaining),
-                                  AppNumberFormat.format(remaining - _quantityAlreadyAdded(row['vehicle_item_id'] as String)),
+                                  AppNumberFormat.format(row['sold_quantity']),
+                                  AppNumberFormat.format(original - (row['sold_quantity'] as num).toDouble()),
                                 ];
                               },
                               onChanged: (value) => setState(() {
