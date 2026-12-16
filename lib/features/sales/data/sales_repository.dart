@@ -118,13 +118,16 @@ class SalesRepository {
   }) async {
     final db = await _database.database;
     return db.rawQuery('''
-      SELECT vi.id AS vehicle_item_id, vi.item_id, i.name AS item_name,
-             i.unit AS item_unit, vi.quantity AS original_quantity,
+      SELECT vi.id AS vehicle_item_id, vi.item_id, i.code AS item_code,
+             i.name AS item_name, i.unit AS item_unit,
+             vi.quantity AS original_quantity,
              vi.selling_price AS source_selling_price,
              COALESCE((
                SELECT SUM(si.quantity)
                FROM sales_items si
+               JOIN sales s ON s.id = si.sales_id
                WHERE si.vehicle_item_id = vi.id
+                 AND (? IS NULL OR s.id <> ?)
              ), 0) AS sold_quantity,
              vi.quantity - COALESCE((
                SELECT SUM(si.quantity)
@@ -137,7 +140,7 @@ class SalesRepository {
       JOIN items i ON i.id = vi.item_id
       WHERE vi.vehicle_id = ?
       ORDER BY vi.code
-    ''', [excludeSaleId, excludeSaleId, vehicleId]);
+    ''', [excludeSaleId, excludeSaleId, excludeSaleId, excludeSaleId, vehicleId]);
   }
 
   /// يحفظ رأس البيع وتفاصيله في معاملة واحدة بعد التحقق من الرصيد المتاح.
