@@ -782,6 +782,11 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                         Expanded(flex: 9, child: _dropdown(
                           label: 'العملة', value: _currencyId,
                           rows: _lookups['currencies'] ?? [], currency: true,
+                          columnHeaders: const ['العملة', 'الرمز'],
+                          cellValues: (row) => [
+                            (row['name'] ?? '').toString(),
+                            (row['symbol'] ?? '—').toString(),
+                          ],
                           onChanged: (v) => setState(() => _currencyId = v),
                         )),
                       ],
