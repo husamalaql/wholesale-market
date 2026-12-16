@@ -387,9 +387,6 @@ class VehiclesRepository {
       final institutionRows = await txn.query('institutions', columns: ['currency_name', 'currency_symbol'], limit: 1);
       if (institutionRows.isEmpty) throw StateError('بيانات العملة غير مسجلة');
       final institutionCurrency = institutionRows.first;
-      final institutionRows = await txn.query('institutions', columns: ['currency_name', 'currency_symbol'], limit: 1);
-      if (institutionRows.isEmpty) throw StateError('بيانات العملة غير مسجلة');
-      final institutionCurrency = institutionRows.first;
       await txn.insert('vehicles', {
         'id': vehicleId,
         'code': codeRows.first['n'],
