@@ -47,7 +47,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
 
   String? _employeeId;
   String? _vehicleId;
-  String? _currencyId;
   String? _accountId;
   String? _vehicleItemId;
   String? _recordId;
@@ -108,7 +107,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
         _code = results[1] as int;
         _records = results[2] as List<Map<String, Object?>>;
         _employeeId = _firstId(lookups['employees'] ?? []);
-        _currencyId = _firstId(lookups['currencies'] ?? []);
         _loading = false;
       });
       _captureBaseline();
@@ -125,7 +123,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
   String _snapshot() => jsonEncode({
         'employee': _employeeId,
         'vehicle': _vehicleId,
-        'currency': _currencyId,
         'saleType': _saleType,
         'accountId': _accountId,
         'accountName': _accountSearch.text,
@@ -148,7 +145,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
         id: id,
         employeeId: _employeeId,
         vehicleId: _vehicleId,
-        currencyId: _currencyId,
         saleType: _saleType,
         accountId: _accountId,
         accountName: _accountSearch.text,
@@ -239,9 +235,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
       _quantity.clear();
       _sellingPrice.clear();
       final vehicle = _vehicleById(id);
-      if (vehicle != null && _hasCurrency(vehicle['currency_id'] as String?)) {
-        _currencyId = vehicle['currency_id'] as String;
-      }
     });
     try {
       await _loadVehicleItems(id);
@@ -260,9 +253,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     }
     return null;
   }
-
-  bool _hasCurrency(String? id) =>
-      (_lookups['currencies'] ?? []).any((row) => row['id'] == id);
 
   void _changeSaleType(String value) {
     if (_saleType == value) return;
@@ -394,10 +384,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
       AppToast.show(context, message: 'اختر رقم تسجيل المركبة');
       return;
     }
-    if (_currencyId == null) {
-      AppToast.show(context, message: 'اختر العملة');
-      return;
-    }
     if (_accountId == null || _accountSearch.text.trim().isEmpty) {
       AppToast.show(context, message: 'اختر الحساب من نافذة البحث');
       return;
@@ -432,7 +418,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
         code: draftId == null ? _code : null,
         employeeId: _employeeId!,
         vehicleId: _vehicleId!,
-        currencyId: _currencyId!,
         saleType: _saleType,
         accountId: _accountId,
         accountName: _accountSearch.text,
@@ -494,7 +479,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
         _code = record['code'] as int;
         _employeeId = record['employee_id'] as String?;
         _vehicleId = vehicleId;
-        _currencyId = record['currency_id'] as String?;
         _saleType = record['sale_type'] as String? ?? 'deferred';
         _accountId = record['account_id'] as String?;
         _accountSearch.text = record['account_name'] as String? ?? '';
@@ -538,7 +522,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
         _code = record['code'] as int;
         _employeeId = record['employee_id'] as String;
         _vehicleId = vehicleId;
-        _currencyId = record['currency_id'] as String;
         _saleType = record['sale_type'] as String;
         _accountId = record['account_id'] as String?;
         _accountSearch.text = record['account_name'] as String? ?? '';
@@ -977,29 +960,20 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     }
   }
 
-  /// يفتح جدول العملاء أو الصناديق ويعرض رصيد الحساب السابق بالعملة المختارة.
+  /// يفتح جدول العملاء أو الصناديق ويعرض الرصيد السابق بعملة المؤسسة.
   Future<void> _openAccountDialog() async {
-    final currencyId = _currencyId;
-    if (currencyId == null) {
-      AppToast.show(context, message: 'اختر العملة أولاً');
-      return;
-    }
     try {
       final rows = await _repository.accountsWithBalances(
         saleType: _saleType,
-        currencyId: currencyId,
         date: _date,
         code: _code ?? 0,
         excludeSaleId: _recordId,
       );
       if (!mounted) return;
-      final currencyRows = (_lookups['currencies'] ??
-              const <Map<String, Object?>>[])
-          .where((row) => row['id'] == currencyId)
-          .toList();
+      final currencyRows = _lookups['currency'] ?? const <Map<String, Object?>>[];
       final symbol = currencyRows.isEmpty
           ? ''
-          : (currencyRows.first['symbol'] ?? '').toString();
+          : (currencyRows.first['currency_symbol'] ?? '').toString();
       final selected = await _showSearchTableDialog(
         rows: rows,
         columns: const [
@@ -1403,7 +1377,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
       drawText('التاريخ: ${_date.year}/${_date.month}/${_date.day}');
       drawText('البائع: ${_nameFor('employees', _employeeId)}');
       drawText('رقم تسجيل المركبة: ${_vehicleCodeText()}');
-      drawText('العملة: ${_nameFor('currencies', _currencyId)}');
+      drawText('العملة: ${_currencyText}');
       drawText('نوع البيع: ${_saleType == 'deferred' ? 'أجل معلق' : 'نقد مفتوح'}');
       drawText('الحساب: ${_accountSearch.text}');
       drawText('المرجع: ${_reference.text}');
@@ -1549,6 +1523,13 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     }
   }
 
+  String get _currencyText {
+    final rows = _lookups['currency'] ?? const <Map<String, Object?>>[];
+    if (rows.isEmpty) return '';
+    final row = rows.first;
+    return '${row['currency_name'] ?? ''} (${row['currency_symbol'] ?? ''})';
+  }
+
   String _nameFor(String key, String? id) {
     for (final row in _lookups[key] ?? const <Map<String, Object?>>[]) {
       if (row['id'] == id) return (row['name'] ?? '—').toString();
@@ -1674,26 +1655,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                             label: 'رقم تسجيل المركبة',
                             value: _vehicleId == null ? '' : _vehicleCodeText(),
                             onTap: _openVehicleDialog,
-                          ),
-                        ),
-                        Expanded(
-                          flex: 1,
-                          child: _dropdown(
-                            label: 'العملة',
-                            value: _currencyId,
-                            rows: _lookups['currencies'] ?? [],
-                            columnHeaders: const ['#', 'اسم العملة', 'الرمز', 'سعر الصرف'],
-                            cellValues: (row) => [
-                              (row['code'] ?? '—').toString(),
-                              (row['name'] ?? '—').toString(),
-                              (row['symbol'] ?? '—').toString(),
-                              AppNumberFormat.format(row['exchange_rate']),
-                            ],
-                            displayText: (row) =>
-                                '${row['name']} - ${row['symbol']}',
-                            selectedText: (row) => (row['symbol'] ?? '').toString(),
-                            onChanged: (value) =>
-                                setState(() => _currencyId = value),
                           ),
                         ),
                       ],
