@@ -274,10 +274,20 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
     _openingBalances.clear();
   }
 
-  /// يضيف رصيداً افتتاحياً واحداً بعملة المؤسسة المعتمدة.
+  bool get _canAddInstitutionBalance {
+    final currency = _institutionCurrency;
+    if (currency == null) return false;
+    final name = (currency['currency_name'] ?? '').toString();
+    final symbol = (currency['currency_symbol'] ?? '').toString();
+    return !_openingBalances.any(
+      (row) => row.currencyName == name && row.currencySymbol == symbol,
+    );
+  }
+
+  /// يضيف رصيداً افتتاحياً بعملة المؤسسة دون تغيير أرصدة العملات التاريخية.
   void _addOpeningBalance() {
     final currency = _institutionCurrency;
-    if (currency == null || _openingBalances.isNotEmpty) return;
+    if (currency == null || !_canAddInstitutionBalance) return;
     final editor = _OpeningBalanceEditor(
       currencyName: (currency['currency_name'] ?? '').toString(),
       currencySymbol: (currency['currency_symbol'] ?? '').toString(),
@@ -472,7 +482,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                     ),
                   ),
                 ),
-                if (_openingBalances.isEmpty)
+                if (_canAddInstitutionBalance)
                   IconButton(
                     tooltip: 'إضافة رصيد افتتاحي',
                     onPressed: _busy ? null : _addOpeningBalance,
