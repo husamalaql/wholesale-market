@@ -121,7 +121,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
                 children: [
                   Text('رجوع'),
                   SizedBox(width: 8),
-                  Icon(Icons.arrow_forward_rounded),
+                  const AppSvgIcon(name: 'arrow-right', size: 20),
                 ],
               ),
             ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../shared/widgets/app_svg_icon.dart';
+
 /// زر رجوع موحد يستخدم في صفحات التطبيق بنفس تنسيق شريط العنوان.
 class AppBackButton extends StatelessWidget {
   const AppBackButton({super.key, this.onPressed});
@@ -14,7 +16,7 @@ class AppBackButton extends StatelessWidget {
           children: [
             Text('رجوع'),
             SizedBox(width: 8),
-            Icon(Icons.arrow_forward_rounded),
+            const AppSvgIcon(name: 'arrow-right', size: 20),
           ],
         ),
       );

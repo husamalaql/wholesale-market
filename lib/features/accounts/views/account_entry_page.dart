@@ -61,7 +61,7 @@ class AccountsPage extends StatelessWidget {
                 children: [
                   Text('رجوع'),
                   SizedBox(width: 8),
-                  Icon(Icons.arrow_forward_rounded),
+                  const AppSvgIcon(name: 'arrow-right', size: 20),
                 ],
               ),
             ),
@@ -486,7 +486,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                   onPressed: _busy || _openingBalances.length >= _currencies.length
                       ? null
                       : _addOpeningBalance,
-                  icon: const Icon(Icons.add_circle_outline_rounded),
+                  icon: const AppSvgIcon(name: 'circle-plus', size: 22, color: AppColors.primary),
                   color: AppColors.primary,
                 ),
               ],
@@ -565,7 +565,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                           row.amount.dispose();
                           setState(() {});
                         },
-                        icon: const Icon(Icons.close_rounded, color: AppColors.error),
+                        icon: const AppSvgIcon(name: 'close', size: 22, color: AppColors.error),
                       ),
                     ),
                   ],
@@ -614,7 +614,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                 children: [
                   Text('رجوع'),
                   SizedBox(width: 8),
-                  Icon(Icons.arrow_forward_rounded),
+                  const AppSvgIcon(name: 'arrow-right', size: 20),
                 ],
               ),
             ),

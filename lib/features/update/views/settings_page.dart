@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../shared/widgets/app_svg_icon.dart';
+
 import '../../../core/theme/app_button_styles.dart';
 import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_colors.dart';
@@ -160,7 +162,7 @@ class SettingsPage extends StatelessWidget {
                 children: [
                   Text('رجوع'),
                   SizedBox(width: 8),
-                  Icon(Icons.arrow_forward_rounded),
+                  const AppSvgIcon(name: 'arrow-right', size: 20),
                 ],
               ),
             ),
@@ -176,11 +178,7 @@ class SettingsPage extends StatelessWidget {
                   animation: authViewModel,
                   builder: (context, _) => SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    secondary: const Icon(
-                      Icons.fingerprint_rounded,
-                      color: AppColors.primary,
-                      size: 30,
-                    ),
+                    secondary: const AppSvgIcon(name: 'fingerprint', color: AppColors.primary, size: 30),
                     title: const Text(
                       'الدخول ببصمة الجوال',
                       textDirection: TextDirection.rtl,

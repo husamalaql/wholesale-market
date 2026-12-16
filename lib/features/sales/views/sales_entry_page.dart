@@ -690,8 +690,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
             initialDate: _date,
             firstDate: DateTime(2000),
             lastDate: DateTime(2100),
-            switchToInputEntryModeIcon: const Icon(Icons.edit_rounded, size: 20),
-            switchToCalendarEntryModeIcon: const Icon(Icons.calendar_today_rounded, size: 20),
+            switchToInputEntryModeIcon: const AppSvgIcon(name: 'edit', size: 20),
+            switchToCalendarEntryModeIcon: const AppSvgIcon(name: 'calendar', size: 20),
           );
           if (selected != null && mounted) setState(() => _date = selected);
         },

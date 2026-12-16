@@ -570,7 +570,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.error_outline_rounded, color: AppColors.error, size: 36),
+                                const AppSvgIcon(name: 'alert-circle', color: AppColors.error, size: 36),
                                 const SizedBox(height: 10),
                                 Text(_loadError!, textAlign: TextAlign.center),
                                 const SizedBox(height: 14),
