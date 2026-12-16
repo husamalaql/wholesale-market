@@ -250,6 +250,8 @@ class AuthViewModel extends ChangeNotifier {
     String? phone,
     String? address,
     List<int>? photo,
+    String? password,
+    PasswordType? passwordType,
   }) async {
     final userId = currentUser?['id'] as String?;
     if (userId == null || isBusy) return false;
@@ -257,6 +259,9 @@ class AuthViewModel extends ChangeNotifier {
     errorMessage = null;
     notifyListeners();
     try {
+      final digest = password == null || password.isEmpty
+          ? null
+          : await _passwordHasher.hash(password);
       currentUser = await _repository.updateUser(
         id: userId,
         username: username,
@@ -265,6 +270,8 @@ class AuthViewModel extends ChangeNotifier {
         phone: phone,
         address: address,
         photo: photo,
+        password: digest,
+        passwordType: digest == null ? null : passwordType?.storageValue,
       );
       return true;
     } catch (error) {
