@@ -92,7 +92,8 @@ class AppSelectionDialog {
                   query.isEmpty || option.label.toLowerCase().contains(query)).toList();
               final rowHeight = AppVehicleTableStyles.headerHeight +
                   AppVehicleTableStyles.rowHeight * filtered.length;
-              final tableHeight = rowHeight.clamp(72.0, maxHeight - 61).toDouble();
+              // يخصم ارتفاع البحث والفواصل والحشو حتى تبقى النافذة ضمن حدها الأقصى.
+              final tableHeight = rowHeight.clamp(72.0, maxHeight - 71).toDouble();
               return Dialog(
                 backgroundColor: Colors.transparent,
                 elevation: AppDialogStyles.dialogElevation,
