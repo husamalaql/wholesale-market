@@ -51,11 +51,6 @@ class _AccountTablePageState extends State<AccountTablePage> {
     if (widget.type.reference) result.add(('المرجع', 'reference'));
     if (widget.type.unit) result.add(('الوحدة', 'unit'));
     if (widget.type.expenseType) result.add(('نوع المصروف', 'expense_type'));
-    if (widget.type.currency) {
-      result
-        ..add(('الرمز', 'symbol'))
-        ..add(('سعر الصرف', 'exchange_rate'));
-    }
     result.add(('الحالة', 'status'));
     return result;
   }
@@ -102,7 +97,6 @@ class _AccountTablePageState extends State<AccountTablePage> {
   String _cell(String key, Map<String, Object?> row) {
     final value = row[key];
     if (key == 'status') return value == 'active' ? 'نشط' : 'متوقف';
-    if (key == 'exchange_rate') return AppNumberFormat.format(value);
     if (key == 'expense_type') {
       return value == 'truck' ? 'مصروف شاحنة' : 'مصروف عام';
     }
@@ -117,7 +111,6 @@ class _AccountTablePageState extends State<AccountTablePage> {
       'items': 'سجل الأصناف', 'cash_boxes': 'سجل الصناديق',
       'employees': 'سجل الموظفين', 'revenues': 'سجل الإيرادات',
       'expenses': 'سجل المصروفات', 'warehouses': 'سجل المخازن',
-      'currencies': 'سجل العملات',
     };
     return titles[widget.type.table] ?? 'سجل ${widget.type.label}';
   }
@@ -379,8 +372,6 @@ class _AccountTablePageState extends State<AccountTablePage> {
       'reference': 104,
       'unit': 76,
       'expense_type': 112,
-      'symbol': 72,
-      'exchange_rate': 92,
       'status': 66,
     };
     final widths = _columns
