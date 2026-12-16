@@ -829,10 +829,10 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                                 onPressed: () =>
                                     Navigator.of(dialogContext).pop(),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.error,
-                                  foregroundColor: Colors.white,
+                                  backgroundColor: AppDialogStyles.selectionCloseBackground,
+                                  foregroundColor: AppDialogStyles.selectionCloseForeground,
                                   elevation: 0,
-                                  minimumSize: const Size(0, 48),
+                                  minimumSize: const Size(0, AppDialogStyles.selectionCloseHeight),
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 12,
                                   ),
@@ -851,11 +851,11 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                             decoration: BoxDecoration(
                               color: Colors.white,
                               border: Border.all(
-                                color: const Color(0xFF2E7D32),
-                                width: 1.8,
+                                color: AppDialogStyles.selectionTableBorder,
+                                width: AppDialogStyles.selectionTableBorderWidth,
                               ),
                               borderRadius: BorderRadius.circular(
-                                AppVehicleTableStyles.borderRadius,
+                                AppDialogStyles.selectionTableRadius,
                               ),
                             ),
                             child: ClipRRect(
