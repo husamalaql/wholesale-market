@@ -427,6 +427,12 @@ class AuthDatabase {
       FROM cash_box_opening_balances ob LEFT JOIN currencies c ON c.id = ob.currency_id
     ''');
 
+    // تحفظ تفاصيل السجلات التابعة قبل إعادة بناء الجداول الأب حتى لا تحذفها علاقات CASCADE.
+    await db.execute('CREATE TABLE sales_items_backup AS SELECT * FROM sales_items');
+    await db.execute('CREATE TABLE vehicle_items_backup AS SELECT * FROM vehicle_items');
+    await db.execute('CREATE TABLE vehicle_draft_items_backup AS SELECT * FROM vehicle_draft_items');
+    await db.execute('CREATE TABLE sales_draft_items_backup AS SELECT * FROM sales_draft_items');
+
     await db.execute('DROP TABLE sales');
     await db.execute('DROP TABLE sales_drafts');
     await db.execute('DROP TABLE customer_opening_balances');
@@ -440,6 +446,16 @@ class AuthDatabase {
     await db.execute('ALTER TABLE customer_opening_balances_new RENAME TO customer_opening_balances');
     await db.execute('ALTER TABLE cash_box_opening_balances_new RENAME TO cash_box_opening_balances');
     await db.execute('DROP TABLE currencies');
+
+    // تعيد تفاصيل المركبات والمبيعات والمسودات إلى الجداول ذات العلاقات الجديدة.
+    await db.execute('INSERT INTO vehicle_items SELECT * FROM vehicle_items_backup');
+    await db.execute('INSERT INTO sales_items SELECT * FROM sales_items_backup');
+    await db.execute('INSERT INTO vehicle_draft_items SELECT * FROM vehicle_draft_items_backup');
+    await db.execute('INSERT INTO sales_draft_items SELECT * FROM sales_draft_items_backup');
+    await db.execute('DROP TABLE sales_items_backup');
+    await db.execute('DROP TABLE vehicle_items_backup');
+    await db.execute('DROP TABLE vehicle_draft_items_backup');
+    await db.execute('DROP TABLE sales_draft_items_backup');
 
     await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicles_supplier ON vehicles(supplier_id)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicles_date ON vehicles(date)');
