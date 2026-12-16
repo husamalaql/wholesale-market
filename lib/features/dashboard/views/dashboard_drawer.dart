@@ -6,7 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
 import '../../accounts/data/accounts_repository.dart';
 
-/// يعرض روابط التنقل داخل قائمة يسارية مع إبقاء محتوى القائمة باتجاه RTL.
+/// يعرض روابط التنقل في درج جانبي بصفوف متناسقة وعناصر فرعية قابلة للطي.
 class DashboardDrawer extends StatefulWidget {
   const DashboardDrawer({
     super.key,
@@ -63,60 +63,88 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
     action();
   }
 
-  /// يرسم زر القائمة بأبعاد وألوان وأيقونات موحدة.
+  /// يرسم صفاً موحداً مع فاصل سفلي، ويصغّر الصفوف التابعة لقسم التهيئة.
   Widget _item({
     required String label,
     required String icon,
     required VoidCallback onTap,
-    Color color = AppColors.drawerIcon,
-  }) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        child: Material(
-          color: AppColors.drawerItemBackground,
-          borderRadius: BorderRadius.circular(10),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: SizedBox(
-              height: 54,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: Row(
-                  children: [
-                    AppSvgIcon(name: icon, size: 22, color: color),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        label,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const AppSvgIcon(
-                      name: 'drawer-chevron-left',
-                      size: 19,
-                      color: AppColors.drawerIcon,
-                    ),
-                  ],
+    bool subItem = false,
+    bool expanded = false,
+    bool expandable = false,
+    bool destructive = false,
+  }) {
+    final foreground = destructive ? Colors.white : AppColors.textPrimary;
+    final iconColor = destructive ? Colors.white : AppColors.drawerIcon;
+    return Material(
+      color: destructive ? AppColors.error : Colors.white,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          constraints: BoxConstraints(minHeight: subItem ? 43 : 54),
+          padding: EdgeInsetsDirectional.only(
+            start: subItem ? 34 : 16,
+            end: 16,
+            top: subItem ? 5 : 7,
+            bottom: subItem ? 5 : 7,
+          ),
+          decoration: BoxDecoration(
+            border: destructive
+                ? null
+                : const Border(
+                    bottom: BorderSide(color: Color(0xFFE5EAE7), width: 1),
+                  ),
+          ),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 28,
+                height: 28,
+                child: Center(
+                  child: AppSvgIcon(
+                    name: icon,
+                    size: subItem ? 18 : 22,
+                    color: iconColor,
+                  ),
                 ),
               ),
-            ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: foreground,
+                    fontSize: subItem ? 14 : 16,
+                    fontWeight: subItem ? FontWeight.w500 : FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (expandable)
+                AppSvgIcon(
+                  name: expanded ? 'drawer-chevron-down' : 'drawer-chevron-left',
+                  size: 19,
+                  color: iconColor,
+                ),
+            ],
           ),
         ),
-      );
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final photo = widget.user?['photo'];
     return Directionality(
-      // يثبت موضع درج التنقل على يسار الشاشة حتى مع واجهة RTL.
       textDirection: TextDirection.ltr,
       child: Drawer(
         backgroundColor: Colors.white,
+        elevation: 16,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadiusDirectional.only(
+            topEnd: Radius.circular(18),
+            bottomEnd: Radius.circular(18),
+          ),
+        ),
         child: Directionality(
           textDirection: TextDirection.rtl,
           child: SafeArea(
@@ -130,8 +158,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                       children: [
                         CircleAvatar(
                           radius: 27,
-                          backgroundColor:
-                              AppColors.drawerItemBackground,
+                          backgroundColor: AppColors.drawerItemBackground,
                           backgroundImage: photo is List
                               ? MemoryImage(
                                   Uint8List.fromList(photo.cast<int>()),
@@ -141,7 +168,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                               ? null
                               : const AppSvgIcon(
                                   name: 'drawer-user',
-                                  size: 27,
+                                  size: 25,
                                   color: AppColors.drawerIcon,
                                 ),
                         ),
@@ -174,70 +201,59 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                         ),
                         const AppSvgIcon(
                           name: 'drawer-edit',
-                          size: 19,
+                          size: 20,
                           color: AppColors.drawerIcon,
                         ),
                       ],
                     ),
                   ),
                 ),
-                const Divider(height: 1, color: Color(0xFFE8ECE9)),
+                const Divider(height: 1, color: Color(0xFFE5EAE7)),
                 Expanded(
                   child: SingleChildScrollView(
                     child: Column(
                       children: [
-                        if (!_showSetup) ...[
-                          _item(
-                            label: 'تهيئة الحسابات',
-                            icon: 'drawer-settings',
-                            onTap: () => setState(() => _showSetup = true),
-                          ),
-                          _item(
-                            label: 'تسجيل مركبة',
-                            icon: 'drawer-truck',
-                            onTap: () => _closeAndRun(widget.onOpenVehicle),
-                          ),
-                          _item(
-                            label: 'تسجيل المبيعات',
-                            icon: 'drawer-boxes',
-                            onTap: () => _closeAndRun(widget.onOpenSales),
-                          ),
-                        ] else ...[
-                          _item(
-                            label: 'رجوع إلى القائمة الرئيسية',
-                            icon: 'drawer-arrow-right',
-                            onTap: () => setState(() => _showSetup = false),
-                          ),
-                          for (var index = 0;
-                              index < AccountType.all.length;
-                              index++)
-                            Builder(
-                              builder: (context) {
-                                final type = AccountType.all[index];
-                                return _item(
-                                  label: _names[type.table] ?? type.label,
-                                  icon: _icons[type.table] ?? 'drawer-boxes',
-                                  onTap: () => _closeAndRun(
-                                    () => widget.onOpenAccount(type),
-                                  ),
-                                );
-                              },
+                        _item(
+                          label: 'تهيئة الحسابات والأصناف',
+                          icon: 'drawer-settings',
+                          expandable: true,
+                          expanded: _showSetup,
+                          onTap: () => setState(() => _showSetup = !_showSetup),
+                        ),
+                        if (_showSetup)
+                          for (final type in AccountType.all)
+                            _item(
+                              label: _names[type.table] ?? type.label,
+                              icon: _icons[type.table] ?? 'drawer-boxes',
+                              subItem: true,
+                              onTap: () => _closeAndRun(
+                                () => widget.onOpenAccount(type),
+                              ),
                             ),
-                        ],
+                        _item(
+                          label: 'تسجيل مركبة',
+                          icon: 'drawer-truck',
+                          onTap: () => _closeAndRun(widget.onOpenVehicle),
+                        ),
+                        _item(
+                          label: 'تسجيل المبيعات',
+                          icon: 'drawer-boxes',
+                          onTap: () => _closeAndRun(widget.onOpenSales),
+                        ),
                       ],
                     ),
                   ),
                 ),
-                const Divider(height: 1, color: Color(0xFFE8ECE9)),
+                const Divider(height: 1, color: Color(0xFFE5EAE7)),
                 _item(
                   label: 'الإعدادات',
                   icon: 'drawer-settings',
                   onTap: () => _closeAndRun(widget.onOpenSettings),
                 ),
                 _item(
-                  label: 'الخروج',
+                  label: 'تسجيل الخروج',
                   icon: 'drawer-logout',
-                  color: AppColors.error,
+                  destructive: true,
                   onTap: () => _closeAndRun(widget.onLogout),
                 ),
               ],
