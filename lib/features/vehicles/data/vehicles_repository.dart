@@ -83,7 +83,14 @@ class VehiclesRepository {
       final vehicleId = id ?? _uuid();
       final institutionRows = await txn.query('institutions', columns: ['currency_name', 'currency_symbol'], limit: 1);
       if (institutionRows.isEmpty) throw StateError('بيانات العملة غير مسجلة');
-      final institutionCurrency = institutionRows.first;
+      final existingCurrency = id == null
+          ? <Map<String, Object?>>[]
+          : await txn.query('vehicles',
+              columns: ['currency_name', 'currency_symbol'],
+              where: 'id = ?', whereArgs: [vehicleId], limit: 1);
+      final institutionCurrency = existingCurrency.isNotEmpty
+          ? existingCurrency.first
+          : institutionRows.first;
       final values = <String, Object?>{
         'id': vehicleId,
         'code': nextCode,
@@ -386,7 +393,15 @@ class VehiclesRepository {
       final vehicleId = _uuid();
       final institutionRows = await txn.query('institutions', columns: ['currency_name', 'currency_symbol'], limit: 1);
       if (institutionRows.isEmpty) throw StateError('بيانات العملة غير مسجلة');
-      final institutionCurrency = institutionRows.first;
+      final draftRows = await txn.query(
+        'vehicle_drafts',
+        columns: ['currency_name', 'currency_symbol'],
+        where: 'id = ?', whereArgs: [draftId], limit: 1,
+      );
+      final draftCurrency = draftRows.isEmpty ? <String, Object?>{} : draftRows.first;
+      final institutionCurrency = draftCurrency['currency_name'] == null
+          ? institutionRows.first
+          : draftCurrency;
       await txn.insert('vehicles', {
         'id': vehicleId,
         'code': codeRows.first['n'],
