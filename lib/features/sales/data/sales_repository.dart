@@ -47,6 +47,8 @@ class SalesRepository {
   /// يحسب الرصيد السابق للحساب بالعملة المحددة قبل تاريخ ورقم الفاتورة.
   Future<List<Map<String, Object?>>> accountsWithBalances({
     required String saleType,
+    required String currencyName,
+    required String currencySymbol,
     required DateTime date,
     required int code,
     String? excludeSaleId,
@@ -73,8 +75,8 @@ class SalesRepository {
                FROM sales s
                WHERE s.account_id = a.id
                  AND s.sale_type = ?
-                 AND s.currency_name = (SELECT currency_name FROM institutions LIMIT 1)
-                 AND s.currency_symbol = (SELECT currency_symbol FROM institutions LIMIT 1)
+                 AND s.currency_name = ?
+                 AND s.currency_symbol = ?
                  AND (substr(s.date, 1, 10) < ?
                       OR (substr(s.date, 1, 10) = ? AND s.code < ?))
                  AND (? IS NULL OR s.id <> ?)
@@ -82,13 +84,13 @@ class SalesRepository {
       FROM $accountTable a
       LEFT JOIN $balanceTable ob
         ON ob.$ownerColumn = a.id
-       AND ob.currency_name = (SELECT currency_name FROM institutions LIMIT 1)
-       AND ob.currency_symbol = (SELECT currency_symbol FROM institutions LIMIT 1)
+       AND ob.currency_name = ?
+       AND ob.currency_symbol = ?
       WHERE a.status = 'active'
       ORDER BY a.code
     ''', [
-      saleType, dateText, dateText, code,
-      excludeSaleId, excludeSaleId,
+      saleType, currencyName, currencySymbol, dateText, dateText, code,
+      excludeSaleId, excludeSaleId, currencyName, currencySymbol,
     ]);
     return rows.map((row) {
       final opening = (row['opening_amount'] as num).toDouble();
