@@ -68,8 +68,7 @@ class SalesRepository {
         '${date.day.toString().padLeft(2, '0')}';
     final rows = await db.rawQuery('''
       SELECT a.id, a.code, a.name, ${isDeferred ? 'a.phone' : 'NULL AS phone'},
-             COALESCE(ob.amount, 0) AS opening_amount,
-             COALESCE(ob.balance_side, 'debit') AS opening_side,
+             COALESCE(ob.opening_signed, 0) AS opening_signed,
              COALESCE((
                SELECT SUM(s.total_amount)
                FROM sales s
@@ -82,10 +81,13 @@ class SalesRepository {
                  AND (? IS NULL OR s.id <> ?)
              ), 0) AS sales_amount
       FROM $accountTable a
-      LEFT JOIN $balanceTable ob
-        ON ob.$ownerColumn = a.id
-       AND ob.currency_name = ?
-       AND ob.currency_symbol = ?
+      LEFT JOIN (
+        SELECT $ownerColumn,
+               SUM(CASE WHEN balance_side = 'credit' THEN -amount ELSE amount END) AS opening_signed
+        FROM $balanceTable
+        WHERE currency_name = ? AND currency_symbol = ?
+        GROUP BY $ownerColumn
+      ) ob ON ob.$ownerColumn = a.id
       WHERE a.status = 'active'
       ORDER BY a.code
     ''', [
@@ -93,9 +95,8 @@ class SalesRepository {
       excludeSaleId, excludeSaleId, currencyName, currencySymbol,
     ]);
     return rows.map((row) {
-      final opening = (row['opening_amount'] as num).toDouble();
+      final openingSigned = (row['opening_signed'] as num).toDouble();
       final sales = (row['sales_amount'] as num).toDouble();
-      final openingSigned = row['opening_side'] == 'credit' ? -opening : opening;
       final balance = openingSigned + sales;
       return {
         ...row,
