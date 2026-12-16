@@ -244,7 +244,7 @@ class VehiclesRepository {
                          WHEN vi.quantity = CAST(vi.quantity AS INTEGER)
                          THEN CAST(CAST(vi.quantity AS INTEGER) AS TEXT)
                          ELSE CAST(vi.quantity AS TEXT)
-                       END) || ' ' || i.name,
+                       END) || i.name,
                        '، '
                      )
                 FROM vehicle_items vi JOIN items i ON i.id = vi.item_id
