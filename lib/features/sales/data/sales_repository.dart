@@ -17,6 +17,7 @@ class SalesRepository {
       db.query('employees', where: "status = 'active'", orderBy: 'name COLLATE NOCASE'),
       db.query('customers', where: "status = 'active'", orderBy: 'name COLLATE NOCASE'),
       db.query('cash_boxes', where: "status = 'active'", orderBy: 'name COLLATE NOCASE'),
+      db.query('institutions', columns: ['currency_name', 'currency_symbol'], limit: 1),
       db.rawQuery('''
         SELECT v.id, v.code, v.vehicle_number, v.driver_name, v.date,
                v.statement, v.currency_name, v.currency_symbol,
@@ -38,7 +39,8 @@ class SalesRepository {
       'employees': results[0],
       'customers': results[1],
       'cash_boxes': results[2],
-      'vehicles': results[3],
+      'currency': results[3],
+      'vehicles': results[4],
     };
   }
 
