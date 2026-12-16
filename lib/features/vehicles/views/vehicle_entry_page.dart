@@ -48,6 +48,8 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   String? _supplierId;
   String? _warehouseId;
   String? _itemId;
+  String? _recordCurrencyName;
+  String? _recordCurrencySymbol;
   String? _recordId;
   String? _draftId;
   String? _baselineSnapshot;
@@ -94,6 +96,8 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       final saved = results[2] as Map<String, Object?>;
       setState(() {
         _lookups = lookups;
+        _recordCurrencyName = lookups['currency']?.isEmpty == true ? null : lookups['currency']?.first['currency_name']?.toString();
+        _recordCurrencySymbol = lookups['currency']?.isEmpty == true ? null : lookups['currency']?.first['currency_symbol']?.toString();
         _code = results[1] as int;
         _warehouseId = _validSelection(lookups['warehouses']!, saved['vehicle_last_warehouse_id'] as String?);
         _records = results[3] as List<Map<String, Object?>>;
@@ -124,6 +128,8 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     setState(() {
       _recordId = null;
       _draftId = null;
+      _recordCurrencyName = _lookups['currency']?.isEmpty == true ? null : _lookups['currency']?.first['currency_name']?.toString();
+      _recordCurrencySymbol = _lookups['currency']?.isEmpty == true ? null : _lookups['currency']?.first['currency_symbol']?.toString();
       _baselineSnapshot = null;
       _vehicleItems = [];
       _supplierId = null;
@@ -368,6 +374,8 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       setState(() {
         _recordId = null;
         _draftId = id;
+        _recordCurrencyName = record['currency_name']?.toString();
+        _recordCurrencySymbol = record['currency_symbol']?.toString();
         _code = record['code'] as int;
         _supplierId = record['supplier_id'] as String?;
         _supplierSearch.text = _supplierDisplay(_supplierId);
@@ -398,6 +406,8 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       setState(() {
         _recordId = record['id'] as String;
         _draftId = null;
+        _recordCurrencyName = record['currency_name']?.toString();
+        _recordCurrencySymbol = record['currency_symbol']?.toString();
         _code = record['code'] as int;
         _supplierId = record['supplier_id'] as String;
         _supplierSearch.text = _supplierDisplay(_supplierId);
@@ -692,10 +702,9 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   }
 
   String get _currencyText {
-    final rows = _lookups['currency'] ?? const <Map<String, Object?>>[];
-    if (rows.isEmpty) return '';
-    final row = rows.first;
-    return '${row['currency_name'] ?? ''} (${row['currency_symbol'] ?? ''})';
+    final name = _recordCurrencyName ?? '';
+    final symbol = _recordCurrencySymbol ?? '';
+    return '$name ($symbol)';
   }
 
   String _selectedName(String key, String? id) {
