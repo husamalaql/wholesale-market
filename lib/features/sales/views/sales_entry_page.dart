@@ -568,7 +568,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
 
   Future<void> _navigateRecord({required bool forward}) async {
     if (_busy || !_editing) return;
-    if (!await _confirmDiscard() || !mounted) return;
+    if (!await _resolvePendingData() || !mounted) return;
     final index = _currentRecordIndex;
     final targetIndex = index + (forward ? -1 : 1);
     if (index < 0 || targetIndex < 0 || targetIndex >= _records.length) return;
