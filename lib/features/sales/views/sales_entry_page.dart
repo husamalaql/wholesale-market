@@ -12,6 +12,7 @@ import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_dialog_styles.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_input_styles.dart';
+import '../../../core/theme/app_segmented_toggle_styles.dart';
 import '../../../core/theme/app_vehicle_table_styles.dart';
 import '../../../core/utils/app_number_format.dart';
 import '../../../shared/widgets/app_back_button.dart';
@@ -1044,57 +1045,12 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
   /// يبدل نوع البيع ويعكس لونه حسب الحالة: الأحمر للآجل والأخضر للنقد.
   Widget _saleTypeButton() {
     final deferred = _saleType == 'deferred';
-    final color = deferred ? AppColors.error : AppColors.success;
-    return AppControlSpacing.wrap(
-      Padding(
-        padding: const EdgeInsets.all(AppControlSpacing.margin),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: _busy
-                ? null
-                : () => _changeSaleType(deferred ? 'cash' : 'deferred'),
-            child: Container(
-              height: 56,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 42,
-                    height: 24,
-                    padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Align(
-                      alignment: deferred ? Alignment.centerLeft : Alignment.centerRight,
-                      child: const DecoratedBox(
-                        decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                        child: SizedBox(width: 18, height: 18),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      deferred ? 'أجل' : 'نقد',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: color,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+    return AppSegmentedToggleStyles.build(
+      label: deferred ? 'أجل' : 'نقد',
+      color: deferred ? AppColors.error : AppColors.success,
+      selected: deferred,
+      enabled: !_busy,
+      onTap: () => _changeSaleType(deferred ? 'cash' : 'deferred'),
     );
   }
 
