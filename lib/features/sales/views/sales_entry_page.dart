@@ -1206,8 +1206,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                   children: [
                     Expanded(child: _tableHeaderCell('الصنف')),
                     _tableHeaderCell('الكمية', width: 58, withDivider: true),
-                    _tableHeaderCell('البيع', width: 76, withDivider: true),
-                    _tableHeaderCell('المبلغ', width: 82, withDivider: true),
+                    _tableHeaderCell(_salePriceLabel, width: 76, withDivider: true),
+                    _tableHeaderCell(_amountHeader, width: 82, withDivider: true),
                     _tableHeaderCell('حذف', width: 38, withDivider: true),
                   ],
                 ),
@@ -1531,6 +1531,14 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     }
   }
 
+  String get _salePriceLabel => _recordCurrencySymbol?.isNotEmpty == true
+      ? 'البيع ($_recordCurrencySymbol)'
+      : 'البيع';
+
+  String get _amountHeader => _recordCurrencySymbol?.isNotEmpty == true
+      ? 'المبلغ ($_recordCurrencySymbol)'
+      : 'المبلغ';
+
   String get _currencyText {
     final name = _recordCurrencyName ?? '';
     final symbol = _recordCurrencySymbol ?? '';
@@ -1760,7 +1768,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                           child: SizedBox(
                             child: _field(
                               _sellingPrice,
-                              'البيع',
+                              _salePriceLabel,
                               keyboardType:
                                   const TextInputType.numberWithOptions(
                                 decimal: true,
