@@ -15,7 +15,6 @@ class AccountType {
     this.reference = false,
     this.unit = false,
     this.expenseType = false,
-    this.currency = false,
   });
 
   final String table;
@@ -26,7 +25,6 @@ class AccountType {
   final bool reference;
   final bool unit;
   final bool expenseType;
-  final bool currency;
 
   static const all = <AccountType>[
     AccountType(table: 'customers', label: 'عميل', nameLabel: 'اسم العميل', phone: true, address: true),
@@ -37,7 +35,6 @@ class AccountType {
     AccountType(table: 'revenues', label: 'إيراد', nameLabel: 'اسم الإيراد'),
     AccountType(table: 'expenses', label: 'مصروف', nameLabel: 'اسم المصروف', expenseType: true),
     AccountType(table: 'warehouses', label: 'مخزن', nameLabel: 'اسم المخزن'),
-    AccountType(table: 'currencies', label: 'عملة', nameLabel: 'اسم العملة', currency: true),
   ];
 }
 
@@ -64,8 +61,6 @@ class AccountsRepository {
     String? reference,
     String? unit,
     String? expenseType,
-    String? symbol,
-    double? exchangeRate,
     required bool active,
     List<Map<String, Object?>> openingBalances = const [],
   }) async {
@@ -74,15 +69,6 @@ class AccountsRepository {
       final next = code ?? ((await txn.rawQuery(
         'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM ${type.table}',
       )).first['n'] as int);
-      if (type.currency) {
-        final currencies = await txn.query('currencies', orderBy: 'code ASC', limit: 1);
-        if (currencies.isEmpty && next == 1 && (exchangeRate ?? 1) != 1) {
-          throw StateError('سعر صرف العملة الأولى يجب أن يساوي 1');
-        }
-        if (currencies.isNotEmpty && next == 1 && (exchangeRate ?? 1) != 1) {
-          throw StateError('سعر صرف العملة الأولى يجب أن يساوي 1');
-        }
-      }
       final values = <String, Object?>{
         'id': id ?? _uuid(),
         'code': next,
@@ -94,10 +80,6 @@ class AccountsRepository {
       if (type.reference) values['reference'] = _clean(reference);
       if (type.unit) values['unit'] = _clean(unit);
       if (type.expenseType) values['expense_type'] = expenseType;
-      if (type.currency) {
-        values['symbol'] = _clean(symbol);
-        values['exchange_rate'] = next == 1 ? 1.0 : exchangeRate;
-      }
       if (id == null) {
         await txn.insert(type.table, values, conflictAlgorithm: ConflictAlgorithm.abort);
       } else {
@@ -115,24 +97,37 @@ class AccountsRepository {
         );
         final seenCurrencies = <String>{};
         for (final balance in openingBalances) {
-          final currencyId = balance['currency_id'] as String?;
+          final currencyName = balance['currency_name'] as String?;
+          final currencySymbol = balance['currency_symbol'] as String?;
           final amount = (balance['amount'] as num?)?.toDouble();
           final side = balance['balance_side'] as String?;
-          if (currencyId == null || amount == null || amount < 0 ||
+          final currencyKey = '${currencyName ?? ''}|${currencySymbol ?? ''}';
+          if (currencyName == null || currencySymbol == null || amount == null || amount < 0 ||
               (side != 'debit' && side != 'credit') ||
-              !seenCurrencies.add(currencyId)) {
+              !seenCurrencies.add(currencyKey)) {
             throw StateError('تحقق من الأرصدة الافتتاحية والعملات المحددة');
           }
           await txn.insert(balanceTable, {
             'id': _uuid(),
             ownerColumn: savedId,
-            'currency_id': currencyId,
+            'currency_name': currencyName,
+            'currency_symbol': currencySymbol,
             'amount': amount,
             'balance_side': side,
           });
         }
       }
     });
+  }
+
+  Future<Map<String, Object?>?> institutionCurrency() async {
+    final db = await _database.database;
+    final rows = await db.query(
+      'institutions',
+      columns: ['currency_name', 'currency_symbol'],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first;
   }
 
   Future<List<Map<String, Object?>>> all(AccountType type) async {
@@ -150,10 +145,8 @@ class AccountsRepository {
     final ownerColumn = type.table == 'customers' ? 'customer_id' : 'cash_box_id';
     final db = await _database.database;
     return db.rawQuery('''
-      SELECT ob.currency_id, ob.amount, ob.balance_side,
-             c.name AS currency_name, c.symbol AS currency_symbol
+      SELECT ob.currency_name, ob.currency_symbol, ob.amount, ob.balance_side
       FROM $table ob
-      JOIN currencies c ON c.id = ob.currency_id
       WHERE ob.$ownerColumn = ?
       ORDER BY c.code
     ''', [accountId]);
