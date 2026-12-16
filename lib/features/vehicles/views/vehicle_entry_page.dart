@@ -782,10 +782,11 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                         Expanded(flex: 9, child: _dropdown(
                           label: 'العملة', value: _currencyId,
                           rows: _lookups['currencies'] ?? [], currency: true,
-                          columnHeaders: const ['العملة', 'الرمز'],
+                          columnHeaders: const ['اسم العملة', 'الرمز', 'سعر الصرف'],
                           cellValues: (row) => [
-                            (row['name'] ?? '').toString(),
+                            (row['name'] ?? '—').toString(),
                             (row['symbol'] ?? '—').toString(),
+                            AppNumberFormat.format(row['exchange_rate']),
                           ],
                           onChanged: (v) => setState(() => _currencyId = v),
                         )),
@@ -831,10 +832,13 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                 children: [
                   Expanded(flex: 4, child: _dropdown(
                     label: 'الصنف', value: _itemId, rows: _lookups['items'] ?? [],
-                    columnHeaders: const ['الصنف', 'الوحدة'],
+                    columnHeaders: const ['اسم الصنف', 'الوحدة', 'الكمية', 'المباع', 'المتبقي'],
                     cellValues: (row) => [
-                      (row['name'] ?? '').toString(),
+                      (row['name'] ?? '—').toString(),
                       (row['unit'] ?? '—').toString(),
+                      AppNumberFormat.format(row['total_quantity']),
+                      AppNumberFormat.format(row['sold_quantity']),
+                      AppNumberFormat.format(row['remaining_quantity']),
                     ],
                     onChanged: (v) => setState(() => _itemId = v),
                   )),
