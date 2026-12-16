@@ -121,6 +121,11 @@ class SalesRepository {
       SELECT vi.id AS vehicle_item_id, vi.item_id, i.name AS item_name,
              i.unit AS item_unit, vi.quantity AS original_quantity,
              vi.selling_price AS source_selling_price,
+             COALESCE((
+               SELECT SUM(si.quantity)
+               FROM sales_items si
+               WHERE si.vehicle_item_id = vi.id
+             ), 0) AS sold_quantity,
              vi.quantity - COALESCE((
                SELECT SUM(si.quantity)
                FROM sales_items si
