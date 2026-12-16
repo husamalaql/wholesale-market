@@ -141,6 +141,43 @@ class AuthRepository {
     });
   }
 
+
+  /// يحفظ بيانات المستخدم القابل تعديلها ويعيد الصف بعد الحفظ.
+  Future<Map<String, Object?>> updateUser({
+    required String id,
+    required String username,
+    required String job,
+    required String fullName,
+    String? phone,
+    String? address,
+    List<int>? photo,
+  }) async {
+    final db = await _database.database;
+    await db.update(
+      'users',
+      {
+        'username': username.trim(),
+        'job': job.trim(),
+        'full_name': fullName.trim(),
+        'phone': _nullable(phone),
+        'address': _nullable(address),
+        'photo': photo,
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    final rows = await db.query(
+      'users',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      throw StateError('تعذر العثور على المستخدم بعد الحفظ');
+    }
+    return rows.first;
+  }
+
   String? _nullable(String? value) {
     final cleaned = value?.trim();
     return cleaned == null || cleaned.isEmpty ? null : cleaned;
