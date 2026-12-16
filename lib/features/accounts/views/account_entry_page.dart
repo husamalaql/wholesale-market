@@ -519,11 +519,10 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                           value: currency['id'] as String,
                           label: '${currency['name']} - ${currency['symbol']}',
                         )).toList(),
-                        onChanged: _busy
-                            ? (_) {}
-                            : (value) => setState(
-                                () => _openingBalances[index].currencyId = value,
-                              ),
+                        enabled: !_busy,
+                        onChanged: (value) => setState(
+                          () => _openingBalances[index].currencyId = value,
+                        ),
                         decoration: AppInputStyles.decoration(label: 'العملة'),
                       ),
                     ),
@@ -546,13 +545,12 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                           AppSelectionOption(value: 'debit', label: 'مدين'),
                           AppSelectionOption(value: 'credit', label: 'دائن'),
                         ],
-                        onChanged: _busy
-                            ? (_) {}
-                            : (value) {
-                                if (value != null) {
-                                  setState(() => _openingBalances[index].side = value);
-                                }
-                              },
+                        enabled: !_busy,
+                        onChanged: (value) {
+                          if (value != null) {
+                            setState(() => _openingBalances[index].side = value);
+                          }
+                        },
                         decoration: AppInputStyles.decoration(label: 'النوع'),
                       ),
                     ),
