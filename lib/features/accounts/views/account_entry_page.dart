@@ -23,7 +23,6 @@ class AccountsPage extends StatelessWidget {
   static const _icons = <String, String>{
     'customers': 'people',
     'suppliers': 'truck',
-    'currencies': 'coins',
     'items': 'package',
     'cash_boxes': 'landmark',
     'employees': 'user',
@@ -35,7 +34,6 @@ class AccountsPage extends StatelessWidget {
   static const _names = <String, String>{
     'customers': 'العملاء',
     'suppliers': 'الموردون',
-    'currencies': 'العملات',
     'items': 'الأصناف',
     'cash_boxes': 'الصناديق',
     'employees': 'الموظفون',
