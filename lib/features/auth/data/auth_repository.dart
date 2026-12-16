@@ -155,18 +155,26 @@ class AuthRepository {
     String? phone,
     String? address,
     List<int>? photo,
+    PasswordDigest? password,
+    String? passwordType,
   }) async {
     final db = await _database.database;
-    await db.update(
-      'users',
-      {
+    final values = <String, Object?>{
         'username': username.trim(),
         'job': job.trim(),
         'full_name': fullName.trim(),
         'phone': _nullable(phone),
         'address': _nullable(address),
         'photo': photo,
-      },
+      };
+    if (password != null) {
+      values['password_hash'] = password.hash;
+      values['password_salt'] = password.salt;
+      values['password_type'] = passwordType;
+    }
+    await db.update(
+      'users',
+      values,
       where: 'id = ?',
       whereArgs: [id],
     );
