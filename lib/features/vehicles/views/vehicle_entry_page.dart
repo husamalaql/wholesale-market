@@ -16,6 +16,7 @@ import '../../../core/theme/app_vehicle_table_styles.dart';
 import '../../../core/utils/app_number_format.dart';
 import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/widgets/app_message_dialog.dart';
+import '../../../shared/widgets/app_selection_dialog.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../data/vehicles_repository.dart';
@@ -598,6 +599,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     ),
   );
 
+  /// يحول بيانات القائمة إلى خيارات في نافذة الاختيار المشتركة.
   Widget _dropdown({
     required String label,
     required String? value,
@@ -606,34 +608,25 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     bool currency = false,
   }) => Padding(
         padding: const EdgeInsets.all(AppControlSpacing.margin),
-        child: SizedBox(
-        child: DropdownButtonFormField<String>(
-          initialValue: rows.any((row) => row['id'] == value) ? value : null,
-          isExpanded: true,
-          icon: const SizedBox.shrink(),
-          iconSize: 0,
-          dropdownColor: Colors.white,
-          borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
-          elevation: 8,
-          menuMaxHeight: 260,
-          decoration: _compactDecoration(label),
-          style: const TextStyle(color: Color(0xFF202824), fontSize: 18, fontWeight: FontWeight.w700),
-          items: rows.map((row) => DropdownMenuItem<String>(
+        child: AppSelectionField(
+          label: label,
+          selectedValue: value,
+          options: rows.map((row) => AppSelectionOption(
             value: row['id'] as String,
-            child: _SuffixOverflowText(
-              text: currency ? '${row['name']} - ${row['symbol'] ?? ''}' : row['name'] as String,
-              style: const TextStyle(color: Color(0xFF202824), fontSize: 18, fontWeight: FontWeight.w700),
-            ),
+            label: currency
+                ? '${row['name']} - ${row['symbol'] ?? ''}'
+                : (row['name'] ?? '').toString(),
           )).toList(),
-          selectedItemBuilder: (context) => rows.map((row) => Align(
-                alignment: Alignment.centerRight,
-                child: _SuffixOverflowText(
-                  text: currency ? (row['symbol'] ?? '').toString() : (row['name'] ?? '').toString(),
-                  style: const TextStyle(color: Color(0xFF202824), fontSize: 18, fontWeight: FontWeight.w700),
-                ),
-              )).toList(),
+          selectedText: currency
+              ? rows.where((row) => row['id'] == value).isEmpty
+                  ? null
+                  : (rows.firstWhere((row) => row['id'] == value)['symbol'] ?? '').toString()
+              : null,
           onChanged: onChanged,
-        ),
+          decoration: _compactDecoration(label),
+          textStyle: const TextStyle(
+            color: Color(0xFF202824), fontSize: 18, fontWeight: FontWeight.w700,
+          ),
         ),
       );
 
