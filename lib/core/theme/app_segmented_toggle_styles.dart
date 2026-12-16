@@ -24,7 +24,7 @@ class AppSegmentedToggleStyles {
                 Container(
                   width: 42,
                   height: 24,
-                  padding: const EdgeInsets.all(3),
+                  padding: const EdgeInsets.all(1),
                   decoration: BoxDecoration(
                     color: color,
                     borderRadius: BorderRadius.circular(20),
@@ -42,7 +42,7 @@ class AppSegmentedToggleStyles {
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 2),
                 Flexible(
                   child: Text(
                     label,
