@@ -24,10 +24,9 @@ class SalesRepository {
                c.name AS currency_name, c.symbol AS currency_symbol,
                sp.name AS supplier_name,
                (SELECT GROUP_CONCAT(
-                         i.name || '-' ||
                          CASE WHEN vi.quantity = CAST(vi.quantity AS INTEGER)
                               THEN CAST(CAST(vi.quantity AS INTEGER) AS TEXT)
-                              ELSE CAST(vi.quantity AS TEXT) END,
+                              ELSE CAST(vi.quantity AS TEXT) END || i.name,
                          '، ')
                   FROM vehicle_items vi
                   JOIN items i ON i.id = vi.item_id
@@ -318,10 +317,10 @@ class SalesRepository {
              e.name AS employee_name, v.code AS vehicle_code,
              v.vehicle_number, sp.name AS supplier_name,
              c.name AS currency_name, c.symbol AS currency_symbol,
-             (SELECT GROUP_CONCAT(i.name || '-' ||
+             (SELECT GROUP_CONCAT(
                        CASE WHEN si.quantity = CAST(si.quantity AS INTEGER)
                             THEN CAST(CAST(si.quantity AS INTEGER) AS TEXT)
-                            ELSE CAST(si.quantity AS TEXT) END, '، ')
+                            ELSE CAST(si.quantity AS TEXT) END || i.name, '، ')
                 FROM sales_items si JOIN items i ON i.id = si.item_id
                WHERE si.sales_id = s.id) AS item_names
       FROM sales s
