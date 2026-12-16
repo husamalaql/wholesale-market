@@ -239,6 +239,7 @@ class SalesRepository {
         'reference': _clean(reference),
         'statement': _clean(statement),
         'date': date.toIso8601String(),
+        if (id == null) 'created_at': DateTime.now().toIso8601String(),
         'total_quantity': totalQuantity,
         'total_amount': totalAmount,
       };
@@ -355,7 +356,9 @@ class SalesRepository {
         'reference': _clean(reference),
         'statement': _clean(statement),
         'date': date.toIso8601String(),
-        if (existing.isNotEmpty) 'created_at': existing.first['created_at'],
+        'created_at': existing.isNotEmpty
+            ? existing.first['created_at']
+            : DateTime.now().toIso8601String(),
       }, conflictAlgorithm: ConflictAlgorithm.replace);
       await txn.delete('sales_draft_items', where: 'draft_id = ?', whereArgs: [draftId]);
       for (var index = 0; index < items.length; index++) {
