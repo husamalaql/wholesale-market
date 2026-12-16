@@ -664,7 +664,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       draw('المرجع: ${_reference.text}');
       draw('البيان: ${_statement.text}');
       draw('المخزن: ${_selectedName('warehouses', _warehouseId)}');
-      draw('العملة: $1');
+      draw('العملة: $_currencyText');
       y += 8;
       draw('الأصناف', fontSize: 16, bold: true);
       for (var i = 0; i < _vehicleItems.length; i++) {
