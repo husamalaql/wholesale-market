@@ -45,6 +45,8 @@ class _HomePageState extends State<HomePage> {
   final _institutionPhone = TextEditingController();
   final _institutionAddress = TextEditingController();
   final _owner = TextEditingController();
+  final _currencyName = TextEditingController();
+  final _currencySymbol = TextEditingController();
 
   final _username = TextEditingController();
   final _password = TextEditingController();
@@ -81,6 +83,8 @@ class _HomePageState extends State<HomePage> {
       _institutionPhone,
       _institutionAddress,
       _owner,
+      _currencyName,
+      _currencySymbol,
       _username,
       _password,
       _job,
@@ -137,6 +141,8 @@ class _HomePageState extends State<HomePage> {
       final saved = await _auth.registerInstitution(
         name: _institutionName.text,
         latinName: _latinName.text,
+        currencyName: _currencyName.text,
+        currencySymbol: _currencySymbol.text,
         phone: _institutionPhone.text,
         address: _institutionAddress.text,
         owner: _owner.text,
@@ -365,6 +371,22 @@ class _HomePageState extends State<HomePage> {
                       controller: _owner,
                       label: 'المالك',
                       textCapitalization: TextCapitalization.words,
+                    ),
+                    const SizedBox(height: 0),
+                    AuthTextField(
+                      controller: _currencyName,
+                      label: 'اسم العملة',
+                      validator: (value) => value == null || value.trim().isEmpty
+                          ? 'أدخل اسم العملة'
+                          : null,
+                    ),
+                    const SizedBox(height: 0),
+                    AuthTextField(
+                      controller: _currencySymbol,
+                      label: 'رمز العملة',
+                      validator: (value) => value == null || value.trim().isEmpty
+                          ? 'أدخل رمز العملة'
+                          : null,
                     ),
                     const SizedBox(height: 0),
                     _submitButton('تسجيل المؤسسة', _registerInstitution),
