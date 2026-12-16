@@ -1375,7 +1375,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
       drawText('التاريخ: ${_date.year}/${_date.month}/${_date.day}');
       drawText('البائع: ${_nameFor('employees', _employeeId)}');
       drawText('رقم تسجيل المركبة: ${_vehicleCodeText()}');
-      drawText('العملة: $1');
+      drawText('العملة: $_currencyText');
       drawText('نوع البيع: ${_saleType == 'deferred' ? 'أجل معلق' : 'نقد مفتوح'}');
       drawText('الحساب: ${_accountSearch.text}');
       drawText('المرجع: ${_reference.text}');
