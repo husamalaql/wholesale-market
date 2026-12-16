@@ -141,6 +141,8 @@ class AuthViewModel extends ChangeNotifier {
   Future<bool> registerInstitution({
     required String name,
     required String latinName,
+    required String currencyName,
+    required String currencySymbol,
     String? phone,
     String? address,
     String? owner,
@@ -153,6 +155,8 @@ class AuthViewModel extends ChangeNotifier {
       await _repository.createInstitution(
         name: name,
         latinName: latinName,
+        currencyName: currencyName,
+        currencySymbol: currencySymbol,
         phone: phone,
         address: address,
         owner: owner,
