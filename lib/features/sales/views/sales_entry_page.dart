@@ -403,10 +403,14 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
 
     final confirmed = await AppMessageDialog.show(
       context: context,
-      title: _editing ? 'تأكيد تعديل المبيعات' : 'تأكيد حفظ المبيعات',
-      message: _editing
-          ? 'هل تريد حفظ التعديلات على تسجيل المبيعات؟'
-          : 'هل تريد حفظ تسجيل المبيعات؟',
+      title: _isDraft
+          ? 'تأكيد حفظ المسودة'
+          : (_editing ? 'تأكيد تعديل المبيعات' : 'تأكيد حفظ المبيعات'),
+      message: _isDraft
+          ? 'هل تريد تحويل المسودة إلى تسجيل مبيعات محفوظ؟'
+          : (_editing
+              ? 'هل تريد حفظ التعديلات على تسجيل المبيعات؟'
+              : 'هل تريد حفظ تسجيل المبيعات؟'),
       confirmText: 'حفظ',
       cancelText: 'إلغاء',
     );
