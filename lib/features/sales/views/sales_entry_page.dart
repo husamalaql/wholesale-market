@@ -179,8 +179,10 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
       if (update) {
         try {
           await _saveCurrentAsDraft(id: _draftId);
+          if (!mounted) return false;
           AppToast.show(context, message: 'تم تحديث المسودة');
         } catch (_) {
+          if (!mounted) return false;
           AppToast.show(context, message: 'تعذر تحديث المسودة');
           return false;
         }
@@ -199,8 +201,10 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
       if (saveDraft) {
         try {
           await _saveCurrentAsDraft();
+          if (!mounted) return false;
           AppToast.show(context, message: 'تم حفظ المسودة');
         } catch (_) {
+          if (!mounted) return false;
           AppToast.show(context, message: 'تعذر حفظ المسودة');
           return false;
         }
