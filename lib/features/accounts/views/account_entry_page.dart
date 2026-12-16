@@ -177,8 +177,6 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
   final _address = TextEditingController();
   final _reference = TextEditingController();
   final _unit = TextEditingController();
-  final _symbol = TextEditingController();
-  final _rate = TextEditingController(text: '1');
 
   int? _code;
   String? _id;
@@ -188,7 +186,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
   bool _loading = true;
   bool _settingValues = false;
   Map<String, Object?>? _original;
-  List<Map<String, Object?>> _currencies = [];
+  Map<String, Object?>? _institutionCurrency;
   final List<_OpeningBalanceEditor> _openingBalances = [];
   String _openingBalancesBaseline = '[]';
 
@@ -225,15 +223,16 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
   /// يجلب الكود التسلسلي التالي مرة واحدة عند فتح نموذج جديد.
   Future<void> _loadNextCode() async {
     final code = await _repo.nextCode(widget.type);
-    final currencies = _supportsOpeningBalances
-        ? await _repo.all(AccountType.all.firstWhere((type) => type.currency))
-        : <Map<String, Object?>>[];
+    final currency = _supportsOpeningBalances ? await _repo.institutionCurrency() : null;
     if (!mounted) return;
     setState(() {
       _code = code;
-      _currencies = currencies;
+      _institutionCurrency = currency;
       _loading = false;
     });
+    if (_supportsOpeningBalances && _openingBalances.isEmpty && currency != null) {
+      _addOpeningBalance();
+    }
   }
 
   /// يفرغ النموذج ويعيده إلى وضع إنشاء سجل جديد.
@@ -242,7 +241,6 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
     for (final controller in _controllers) {
       controller.clear();
     }
-    _rate.text = '1';
     _clearOpeningBalanceEditors();
     _openingBalancesBaseline = '[]';
     _settingValues = false;
@@ -261,12 +259,13 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
   /// يحول الأرصدة المدخلة إلى تمثيل ثابت لمقارنة التغييرات.
   String _openingBalanceSnapshot() {
     final rows = _openingBalances.map((row) => {
-      'currency_id': row.currencyId,
+      'currency_name': row.currencyName,
+      'currency_symbol': row.currencySymbol,
       'amount': AppNumberFormat.parse(row.amount.text) ?? 0,
       'balance_side': row.side,
     }).toList()
-      ..sort((a, b) => (a['currency_id'] ?? '').toString()
-          .compareTo((b['currency_id'] ?? '').toString()));
+      ..sort((a, b) => (a['currency_name'] ?? '').toString()
+          .compareTo((b['currency_name'] ?? '').toString()));
     return jsonEncode(rows);
   }
 
@@ -279,13 +278,13 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
     _openingBalances.clear();
   }
 
-  /// يضيف صف رصيد افتتاحي بعملة لم تستخدم في صف آخر.
+  /// يضيف رصيداً افتتاحياً واحداً بعملة المؤسسة المعتمدة.
   void _addOpeningBalance() {
-    final used = _openingBalances.map((row) => row.currencyId).toSet();
-    final available = _currencies.where((row) => !used.contains(row['id']));
-    if (available.isEmpty) return;
+    final currency = _institutionCurrency;
+    if (currency == null || _openingBalances.isNotEmpty) return;
     final editor = _OpeningBalanceEditor(
-      currencyId: available.first['id'] as String,
+      currencyName: (currency['currency_name'] ?? '').toString(),
+      currencySymbol: (currency['currency_symbol'] ?? '').toString(),
     );
     editor.amount.addListener(_onFieldChanged);
     setState(() => _openingBalances.add(editor));
@@ -302,8 +301,6 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
         changed('address', _address) ||
         changed('reference', _reference) ||
         changed('unit', _unit) ||
-        changed('symbol', _symbol) ||
-        _number(old['exchange_rate']) != _number(_rate.text) ||
         (old['expense_type'] ?? 'truck') != _expenseType ||
         (old['status'] == 'active') != _active ||
         (_supportsOpeningBalances &&
@@ -326,11 +323,10 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
         reference: _reference.text,
         unit: _unit.text,
         expenseType: widget.type.expenseType ? _expenseType : null,
-        symbol: _symbol.text,
-        exchangeRate: widget.type.currency ? _number(_rate.text) : null,
         openingBalances: _supportsOpeningBalances
             ? _openingBalances.map((row) => {
-                'currency_id': row.currencyId,
+                'currency_name': row.currencyName,
+                'currency_symbol': row.currencySymbol,
                 'amount': AppNumberFormat.parse(row.amount.text) ?? 0,
                 'balance_side': row.side,
               }).toList()
@@ -383,7 +379,8 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
     _clearOpeningBalanceEditors();
     for (final balance in balances) {
       final editor = _OpeningBalanceEditor(
-        currencyId: balance['currency_id'] as String,
+        currencyName: (balance['currency_name'] ?? '').toString(),
+        currencySymbol: (balance['currency_symbol'] ?? '').toString(),
         side: balance['balance_side'] as String? ?? 'debit',
         amount: TextEditingController(
           text: AppNumberFormat.format(balance['amount']),
@@ -401,8 +398,6 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
       _reference.text = row['reference'] as String? ?? '';
       _unit.text = row['unit'] as String? ?? '';
       _expenseType = row['expense_type'] as String? ?? 'truck';
-      _symbol.text = row['symbol'] as String? ?? '';
-      _rate.text = AppNumberFormat.format(row['exchange_rate'] ?? 1);
       _active = row['status'] == 'active';
       _original = Map<String, Object?>.from(row);
     });
@@ -458,7 +453,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
           validator: validator,
         ));
 
-  /// يعرض الأرصدة الافتتاحية مع عملة واتجاه مستقلين لكل صف.
+  /// يعرض الأرصدة الافتتاحية مع اسم العملة الثابت واتجاه الرصيد.
   Widget _openingBalancesSection() => Container(
         margin: const EdgeInsets.symmetric(vertical: 8),
         padding: const EdgeInsets.all(10),
@@ -481,19 +476,15 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                     ),
                   ),
                 ),
-                IconButton(
-                  tooltip: 'إضافة عملة',
-                  onPressed: _busy || _openingBalances.length >= _currencies.length
-                      ? null
-                      : _addOpeningBalance,
-                  icon: const AppSvgIcon(name: 'circle-plus', size: 22, color: AppColors.primary),
-                  color: AppColors.primary,
-                ),
+                if (_openingBalances.isEmpty)
+                  IconButton(
+                    tooltip: 'إضافة رصيد افتتاحي',
+                    onPressed: _busy ? null : _addOpeningBalance,
+                    icon: const AppSvgIcon(name: 'circle-plus', size: 22, color: AppColors.primary),
+                  ),
               ],
             ),
-            if (_currencies.isEmpty)
-              const Text('أضف العملات أولاً لتسجيل الأرصدة')
-            else if (_openingBalances.isEmpty)
+            if (_openingBalances.isEmpty)
               const Text(
                 'لا توجد أرصدة افتتاحية',
                 textAlign: TextAlign.center,
@@ -506,24 +497,14 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                   children: [
                     Expanded(
                       flex: 3,
-                      child: AppSelectionField(
-                        label: 'العملة',
-                        selectedValue: _openingBalances[index].currencyId,
-                        options: _currencies.where((currency) {
-                          final id = currency['id'];
-                          return id == _openingBalances[index].currencyId ||
-                              !_openingBalances.any((other) =>
-                                  other != _openingBalances[index] &&
-                                  other.currencyId == id);
-                        }).map((currency) => AppSelectionOption(
-                          value: currency['id'] as String,
-                          label: '${currency['name']} - ${currency['symbol']}',
-                        )).toList(),
-                        enabled: !_busy,
-                        onChanged: (value) => setState(
-                          () => _openingBalances[index].currencyId = value,
-                        ),
+                      child: InputDecorator(
                         decoration: AppInputStyles.decoration(label: 'العملة'),
+                        child: Text(
+                          '${_openingBalances[index].currencyName} (${_openingBalances[index].currencySymbol})',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppInputStyles.inputText,
+                        ),
                       ),
                     ),
                     Expanded(
@@ -655,21 +636,6 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                                 setState(() => _expenseType = value ?? 'truck'),
                             decoration: AppInputStyles.decoration(label: 'نوع المصروف'),
                           )),
-                        if (widget.type.currency) ...[
-                          _field(_symbol, 'رمز العملة',
-                              validator: (v) => v == null || v.trim().isEmpty
-                                  ? 'أدخل رمز العملة'
-                                  : null),
-                          _field(_rate, 'سعر الصرف',
-                              keyboard: const TextInputType.numberWithOptions(decimal: true),
-                              inputFormatters: [ThousandsDecimalInputFormatter()],
-                              validator: (v) {
-                                final rate = AppNumberFormat.parse(v);
-                                return rate == null || rate <= 0
-                                    ? 'أدخل سعر صرف صحيحاً'
-                                    : null;
-                              }),
-                        ],
                         if (_supportsOpeningBalances)
                           _openingBalancesSection(),
                         Container(
@@ -761,12 +727,14 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
 /// يحتفظ بقيم صف رصيد افتتاحي واحد أثناء تحرير الحساب.
 class _OpeningBalanceEditor {
   _OpeningBalanceEditor({
-    required this.currencyId,
+    required this.currencyName,
+    required this.currencySymbol,
     this.side = 'debit',
     TextEditingController? amount,
   }) : amount = amount ?? TextEditingController();
 
-  String? currencyId;
+  final String currencyName;
+  final String currencySymbol;
   String side;
   final TextEditingController amount;
 }
