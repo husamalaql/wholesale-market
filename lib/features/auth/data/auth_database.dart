@@ -50,8 +50,10 @@ class AuthDatabase {
           await _createOpeningBalanceTables(db);
         }
         if (oldVersion < 8) {
-          await db.execute("ALTER TABLE sales ADD COLUMN created_at TEXT NOT NULL DEFAULT ''");
-          await db.execute("UPDATE sales SET created_at = date WHERE created_at = ''");
+          if (oldVersion >= 6) {
+            await db.execute("ALTER TABLE sales ADD COLUMN created_at TEXT NOT NULL DEFAULT ''");
+            await db.execute("UPDATE sales SET created_at = date WHERE created_at = ''");
+          }
           await _createSalesDraftTables(db);
         }
       },
