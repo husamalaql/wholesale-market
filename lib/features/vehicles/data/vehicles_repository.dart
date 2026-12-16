@@ -40,13 +40,13 @@ class VehiclesRepository {
         GROUP BY i.id, i.code, i.name, i.unit
         ORDER BY i.name COLLATE NOCASE
       '''),
-      db.query('currencies', where: "status = 'active'", orderBy: 'code ASC'),
+      db.query('institutions', columns: ['currency_name', 'currency_symbol'], limit: 1),
       db.query('warehouses', where: "status = 'active'", orderBy: 'name COLLATE NOCASE'),
     ]);
     return {
       'suppliers': results[0],
       'items': results[1],
-      'currencies': results[2],
+      'currency': results[2],
       'warehouses': results[3],
     };
   }
@@ -55,8 +55,8 @@ class VehiclesRepository {
     final db = await _database.database;
     final rows = await db.query(
       'app_settings',
-      where: 'setting_key IN (?, ?)',
-      whereArgs: ['vehicle_last_currency_id', 'vehicle_last_warehouse_id'],
+      where: 'setting_key = ?',
+      whereArgs: ['vehicle_last_warehouse_id'],
     );
     return {for (final row in rows) row['setting_key'] as String: row['setting_value']};
   }
@@ -70,7 +70,6 @@ class VehiclesRepository {
     String? reference,
     String? statement,
     required DateTime date,
-    required String currencyId,
     required String warehouseId,
     required List<Map<String, Object?>> items,
   }) async {
@@ -82,6 +81,9 @@ class VehiclesRepository {
             'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM vehicles',
           )).first['n'] as int);
       final vehicleId = id ?? _uuid();
+      final institutionRows = await txn.query('institutions', columns: ['currency_name', 'currency_symbol'], limit: 1);
+      if (institutionRows.isEmpty) throw StateError('بيانات العملة غير مسجلة');
+      final institutionCurrency = institutionRows.first;
       final values = <String, Object?>{
         'id': vehicleId,
         'code': nextCode,
@@ -91,7 +93,8 @@ class VehiclesRepository {
         'reference': _clean(reference),
         'statement': _clean(statement),
         'date': date.toIso8601String(),
-        'currency_id': currencyId,
+        'currency_name': institutionCurrency['currency_name'],
+        'currency_symbol': institutionCurrency['currency_symbol'],
         'warehouse_id': warehouseId,
       };
       if (id == null) {
@@ -171,10 +174,6 @@ class VehiclesRepository {
       }
 
       await txn.insert('app_settings', {
-        'setting_key': 'vehicle_last_currency_id',
-        'setting_value': currencyId,
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
-      await txn.insert('app_settings', {
         'setting_key': 'vehicle_last_warehouse_id',
         'setting_value': warehouseId,
       }, conflictAlgorithm: ConflictAlgorithm.replace);
@@ -207,11 +206,9 @@ class VehiclesRepository {
     final db = await _database.database;
     final rows = await db.rawQuery('''
       SELECT v.*, s.name AS supplier_name, s.phone AS supplier_phone,
-             c.name AS currency_name, c.symbol AS currency_symbol,
              w.name AS warehouse_name
       FROM vehicles v
       JOIN suppliers s ON s.id = v.supplier_id
-      JOIN currencies c ON c.id = v.currency_id
       JOIN warehouses w ON w.id = v.warehouse_id
       WHERE v.id = ?
     ''', [id]);
@@ -237,7 +234,7 @@ class VehiclesRepository {
     return db.rawQuery('''
       SELECT v.id, v.code, v.vehicle_number, v.driver_name, v.reference,
              v.statement, v.date, s.name AS supplier_name, s.phone AS supplier_phone,
-             c.name AS currency_name, c.symbol AS currency_symbol,
+             v.currency_name, v.currency_symbol,
              w.name AS warehouse_name,
              (SELECT GROUP_CONCAT(
                        (CASE
@@ -251,7 +248,6 @@ class VehiclesRepository {
                WHERE vi.vehicle_id = v.id) AS item_names
       FROM vehicles v
       JOIN suppliers s ON s.id = v.supplier_id
-      JOIN currencies c ON c.id = v.currency_id
       JOIN warehouses w ON w.id = v.warehouse_id
       ORDER BY v.code DESC
     ''');
@@ -267,7 +263,6 @@ class VehiclesRepository {
     String? reference,
     String? statement,
     required DateTime date,
-    String? currencyId,
     String? warehouseId,
     required List<Map<String, Object?>> items,
   }) async {
@@ -280,6 +275,8 @@ class VehiclesRepository {
       final codeRows = await txn.rawQuery(
         'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM vehicle_drafts',
       );
+      final institutionRows = await txn.query('institutions', columns: ['currency_name', 'currency_symbol'], limit: 1);
+      final institutionCurrency = institutionRows.isEmpty ? <String, Object?>{} : institutionRows.first;
       await txn.insert('vehicle_drafts', {
         'id': draftId,
         'code': existing.isEmpty ? codeRows.first['n'] : existing.first['code'],
@@ -289,7 +286,8 @@ class VehiclesRepository {
         'reference': _clean(reference),
         'statement': _clean(statement),
         'date': date.toIso8601String(),
-        'currency_id': currencyId,
+        'currency_name': institutionCurrency['currency_name'],
+        'currency_symbol': institutionCurrency['currency_symbol'],
         'warehouse_id': warehouseId,
       }, conflictAlgorithm: ConflictAlgorithm.replace);
       await txn.delete('vehicle_draft_items', where: 'draft_id = ?', whereArgs: [draftId]);
@@ -319,11 +317,10 @@ class VehiclesRepository {
     final db = await _database.database;
     final rows = await db.rawQuery('''
       SELECT d.*, s.name AS supplier_name, s.phone AS supplier_phone,
-             c.name AS currency_name, c.symbol AS currency_symbol,
+             d.currency_name, d.currency_symbol,
              w.name AS warehouse_name
       FROM vehicle_drafts d
       LEFT JOIN suppliers s ON s.id = d.supplier_id
-      LEFT JOIN currencies c ON c.id = d.currency_id
       LEFT JOIN warehouses w ON w.id = d.warehouse_id
       WHERE d.id = ?
     ''', [id]);
@@ -359,7 +356,6 @@ class VehiclesRepository {
                WHERE vi.draft_id = d.id) AS item_names
       FROM vehicle_drafts d
       LEFT JOIN suppliers s ON s.id = d.supplier_id
-      LEFT JOIN currencies c ON c.id = d.currency_id
       LEFT JOIN warehouses w ON w.id = d.warehouse_id
       ORDER BY d.code DESC
     ''');
@@ -389,6 +385,9 @@ class VehiclesRepository {
         'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM vehicles',
       );
       final vehicleId = _uuid();
+      final institutionRows = await txn.query('institutions', columns: ['currency_name', 'currency_symbol'], limit: 1);
+      if (institutionRows.isEmpty) throw StateError('بيانات العملة غير مسجلة');
+      final institutionCurrency = institutionRows.first;
       await txn.insert('vehicles', {
         'id': vehicleId,
         'code': codeRows.first['n'],
@@ -398,7 +397,8 @@ class VehiclesRepository {
         'reference': _clean(reference),
         'statement': _clean(statement),
         'date': date.toIso8601String(),
-        'currency_id': currencyId,
+        'currency_name': institutionCurrency['currency_name'],
+        'currency_symbol': institutionCurrency['currency_symbol'],
         'warehouse_id': warehouseId,
       });
       for (final item in items) {
@@ -412,10 +412,6 @@ class VehiclesRepository {
         });
       }
       await txn.delete('vehicle_drafts', where: 'id = ?', whereArgs: [draftId]);
-      await txn.insert('app_settings', {
-        'setting_key': 'vehicle_last_currency_id',
-        'setting_value': currencyId,
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
       await txn.insert('app_settings', {
         'setting_key': 'vehicle_last_warehouse_id',
         'setting_value': warehouseId,
