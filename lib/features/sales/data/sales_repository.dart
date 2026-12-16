@@ -369,7 +369,14 @@ class SalesRepository {
     final draftId = id ?? _uuid();
     await db.transaction((txn) async {
       final institutionRows = await txn.query('institutions', columns: ['currency_name', 'currency_symbol'], limit: 1);
-      final institutionCurrency = institutionRows.isEmpty ? <String, Object?>{} : institutionRows.first;
+      final existingCurrency = id == null
+          ? <Map<String, Object?>>[]
+          : await txn.query('sales_drafts',
+              columns: ['currency_name', 'currency_symbol'],
+              where: 'id = ?', whereArgs: [draftId], limit: 1);
+      final institutionCurrency = existingCurrency.isNotEmpty
+          ? existingCurrency.first
+          : (institutionRows.isEmpty ? <String, Object?>{} : institutionRows.first);
       final existing = id == null ? <Map<String, Object?>>[] : await txn.query(
         'sales_drafts', columns: ['code', 'created_at'],
         where: 'id = ?', whereArgs: [draftId],
