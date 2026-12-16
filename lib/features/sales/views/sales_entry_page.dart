@@ -759,7 +759,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     required List<(String, String)> columns,
     required List<String> searchKeys,
     required String Function(Map<String, Object?> row, String key) cellText,
-    bool useAccountBackground = false,
   }) async {
     final search = TextEditingController();
     try {
@@ -1009,7 +1008,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
           ('الرصيد السابق', 'previous_balance'),
         ],
         searchKeys: ['code', 'name', 'phone'],
-        useAccountBackground: true,
         cellText: (row, key) {
           if (key != 'previous_balance') return (row[key] ?? '—').toString();
           final amount = AppNumberFormat.format(row[key]);
