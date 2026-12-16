@@ -365,7 +365,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
         _code = results[0] as int;
         _records = results[1] as List<Map<String, Object?>>;
         _employeeId = _firstId(_lookups['employees'] ?? []);
-        _currencyId = _firstId(_lookups['currencies'] ?? []);
         _loading = false;
       });
       _captureBaseline();
