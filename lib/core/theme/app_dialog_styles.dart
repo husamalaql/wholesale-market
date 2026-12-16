@@ -63,10 +63,11 @@ class AppDialogStyles {
   static const Color selectionCloseForeground = Colors.white;
   static const double selectionTableBorderWidth = 1.8;
   static const double selectionTableRadius = 12;
+  static const double selectionPanelRadius = 12;
 
   static BoxDecoration get selectionPanelDecoration => BoxDecoration(
         color: selectionPanelBackground,
-        borderRadius: BorderRadius.circular(panelRadius),
+        borderRadius: BorderRadius.circular(selectionPanelRadius),
       );
 
   static TextStyle get title => const TextStyle(
