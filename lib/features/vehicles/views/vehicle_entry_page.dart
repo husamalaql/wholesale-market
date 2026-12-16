@@ -204,8 +204,10 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       if (update) {
         try {
           await _saveCurrentAsDraft(id: _draftId);
+          if (!mounted) return false;
           AppToast.show(context, message: 'تم تحديث المسودة', type: ToastType.success);
         } catch (_) {
+          if (!mounted) return false;
           AppToast.show(context, message: 'تعذر تحديث المسودة', type: ToastType.error);
           return false;
         }
@@ -225,8 +227,10 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       if (saveDraft) {
         try {
           await _saveCurrentAsDraft();
+          if (!mounted) return false;
           AppToast.show(context, message: 'تم حفظ المسودة', type: ToastType.success);
         } catch (_) {
+          if (!mounted) return false;
           AppToast.show(context, message: 'تعذر حفظ المسودة', type: ToastType.error);
           return false;
         }
@@ -318,7 +322,9 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         if (!mounted) return;
         _draftId = null;
         final rows = await _repository.all();
+        if (!mounted) return;
         if (rows.isNotEmpty) await _loadRecord(rows.first['id'] as String);
+        if (!mounted) return;
         AppToast.show(context, message: 'تم حفظ تسجيل المركبة بنجاح', type: ToastType.success);
         return;
       }
