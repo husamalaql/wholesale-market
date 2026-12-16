@@ -553,8 +553,10 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
             return AppSelectionOption(
               value: row['id'] as String,
               label: phone.isEmpty ? name : '$name - $phone',
+              cells: [name, phone.isEmpty ? '—' : phone],
             );
           }).toList(),
+          columnHeaders: const ['المورد', 'الهاتف'],
           onChanged: (id) => setState(() => _supplierId = id),
           decoration: _compactDecoration('المورد'),
           textStyle: AppInputStyles.inputText.copyWith(fontSize: 18),
@@ -568,6 +570,8 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     required List<Map<String, Object?>> rows,
     required ValueChanged<String?> onChanged,
     bool currency = false,
+    List<String>? columnHeaders,
+    List<String> Function(Map<String, Object?> row)? cellValues,
   }) => Padding(
         padding: const EdgeInsets.all(AppControlSpacing.margin),
         child: AppSelectionField(
@@ -578,7 +582,9 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
             label: currency
                 ? '${row['name']} - ${row['symbol'] ?? ''}'
                 : (row['name'] ?? '').toString(),
+            cells: cellValues?.call(row) ?? [(row['name'] ?? '').toString()],
           )).toList(),
+          columnHeaders: columnHeaders,
           selectedText: currency
               ? rows.where((row) => row['id'] == value).isEmpty
                   ? null
@@ -798,6 +804,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                         Expanded(flex: 12, child: _dropdown(
                           label: 'المخزن', value: _warehouseId,
                           rows: _lookups['warehouses'] ?? [],
+                          columnHeaders: const ['المخزن'],
                           onChanged: (v) => setState(() => _warehouseId = v),
                         )),
                       ],
@@ -819,6 +826,11 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                 children: [
                   Expanded(flex: 4, child: _dropdown(
                     label: 'الصنف', value: _itemId, rows: _lookups['items'] ?? [],
+                    columnHeaders: const ['الصنف', 'الوحدة'],
+                    cellValues: (row) => [
+                      (row['name'] ?? '').toString(),
+                      (row['unit'] ?? '—').toString(),
+                    ],
                     onChanged: (v) => setState(() => _itemId = v),
                   )),
                   const SizedBox(width: 0),
