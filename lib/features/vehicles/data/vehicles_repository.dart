@@ -343,7 +343,7 @@ class VehiclesRepository {
     return db.rawQuery('''
       SELECT d.id, d.code, d.vehicle_number, d.driver_name, d.reference,
              d.statement, d.date, s.name AS supplier_name, s.phone AS supplier_phone,
-             c.name AS currency_name, c.symbol AS currency_symbol,
+             d.currency_name, d.currency_symbol,
              w.name AS warehouse_name,
              (SELECT GROUP_CONCAT(
                        (CASE
@@ -374,7 +374,6 @@ class VehiclesRepository {
     String? reference,
     String? statement,
     required DateTime date,
-    required String currencyId,
     required String warehouseId,
     required List<Map<String, Object?>> items,
   }) async {
@@ -385,6 +384,9 @@ class VehiclesRepository {
         'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM vehicles',
       );
       final vehicleId = _uuid();
+      final institutionRows = await txn.query('institutions', columns: ['currency_name', 'currency_symbol'], limit: 1);
+      if (institutionRows.isEmpty) throw StateError('بيانات العملة غير مسجلة');
+      final institutionCurrency = institutionRows.first;
       final institutionRows = await txn.query('institutions', columns: ['currency_name', 'currency_symbol'], limit: 1);
       if (institutionRows.isEmpty) throw StateError('بيانات العملة غير مسجلة');
       final institutionCurrency = institutionRows.first;
