@@ -9,12 +9,14 @@ import 'package:printing/printing.dart';
 
 import '../../../core/theme/app_button_styles.dart';
 import '../../../core/theme/app_control_spacing.dart';
+import '../../../core/theme/app_dialog_styles.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_vehicle_table_styles.dart';
 import '../../../core/utils/app_number_format.dart';
 import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/widgets/app_message_dialog.dart';
+import '../../../shared/widgets/app_selection_dialog.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../data/sales_repository.dart';
@@ -766,7 +768,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
         barrierDismissible: false,
         builder: (dialogContext) {
           final media = MediaQuery.of(dialogContext);
-          final maxDialogHeight = media.size.height * .6;
+          final maxDialogHeight = media.size.height * AppDialogStyles.selectionMaxHeightFactor;
           // يترك مساحة ثابتة لصف البحث والفاصل قبل الجدول ضمن الحد الأقصى للنافذة.
           final maxTableHeight = maxDialogHeight - 61;
           return StatefulBuilder(
@@ -789,8 +791,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                 backgroundColor: Colors.transparent,
                 elevation: 0,
                 insetPadding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 12,
+                  horizontal: AppDialogStyles.selectionHorizontalInset,
+                  vertical: AppDialogStyles.selectionVerticalInset,
                 ),
                 child: SizedBox(
                   width: double.infinity,
@@ -801,17 +803,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                     child: Directionality(
                       textDirection: TextDirection.rtl,
                       child: Container(
-                        decoration: useAccountBackground
-                            ? BoxDecoration(
-                                color: const Color(0xFFF1F6F3),
-                                borderRadius: BorderRadius.circular(
-                                  AppVehicleTableStyles.borderRadius,
-                                ),
-                              )
-                            : null,
-                        padding: useAccountBackground
-                            ? const EdgeInsets.all(5)
-                            : EdgeInsets.zero,
+                        decoration: AppDialogStyles.selectionPanelDecoration,
+                        padding: AppDialogStyles.selectionPanelPadding,
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -1107,6 +1100,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     );
   }
 
+  /// يحول بيانات القائمة إلى خيارات ويعرضها في نافذة الاختيار المشتركة.
   Widget _dropdown({
     required String label,
     required String? value,
@@ -1115,55 +1109,23 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     String valueKey = 'id',
     String Function(Map<String, Object?>)? displayText,
     String Function(Map<String, Object?>)? selectedText,
-  }) =>
-      Padding(
+  }) => Padding(
         padding: const EdgeInsets.all(AppControlSpacing.margin),
-        child: DropdownButtonFormField<String>(
-          initialValue: rows.any((row) => row[valueKey] == value) ? value : null,
-          isExpanded: true,
-          icon: const SizedBox.shrink(),
-          iconSize: 0,
-          dropdownColor: Colors.white,
-          borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
-          elevation: 8,
-          menuMaxHeight: 260,
-          decoration: _compactDecoration(label),
-          style: const TextStyle(
-            color: Color(0xFF202824),
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-          ),
-          items: rows.map((row) {
-            final text = displayText?.call(row) ?? (row['name'] ?? '').toString();
-            return DropdownMenuItem<String>(
-              value: row[valueKey] as String,
-              child: _SuffixOverflowText(
-                text: text,
-                style: const TextStyle(
-                  color: Color(0xFF202824),
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            );
-          }).toList(),
-          selectedItemBuilder: (context) => rows.map((row) {
-            final text = selectedText?.call(row) ??
-                displayText?.call(row) ??
-                (row['name'] ?? '').toString();
-            return Align(
-              alignment: Alignment.centerRight,
-              child: _SuffixOverflowText(
-                text: text,
-                style: const TextStyle(
-                  color: Color(0xFF202824),
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            );
-          }).toList(),
+        child: AppSelectionField(
+          label: label,
+          selectedValue: value,
+          options: rows.map((row) => AppSelectionOption(
+            value: row[valueKey] as String,
+            label: displayText?.call(row) ?? (row['name'] ?? '').toString(),
+          )).toList(),
+          selectedText: rows.where((row) => row[valueKey] == value).isEmpty
+              ? null
+              : selectedText?.call(rows.firstWhere((row) => row[valueKey] == value)),
           onChanged: onChanged,
+          decoration: _compactDecoration(label),
+          textStyle: const TextStyle(
+            color: Color(0xFF202824), fontSize: 18, fontWeight: FontWeight.w700,
+          ),
         ),
       );
 
