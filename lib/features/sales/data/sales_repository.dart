@@ -171,7 +171,24 @@ class SalesRepository {
     await db.transaction((txn) async {
       final institutionRows = await txn.query('institutions', columns: ['currency_name', 'currency_symbol'], limit: 1);
       if (institutionRows.isEmpty) throw StateError('بيانات العملة غير مسجلة');
-      final institutionCurrency = institutionRows.first;
+      final existingCurrency = id == null
+          ? <Map<String, Object?>>[]
+          : await txn.query('sales',
+              columns: ['currency_name', 'currency_symbol'],
+              where: 'id = ?', whereArgs: [saleId], limit: 1);
+      final draftCurrencyRows = id == null && draftId != null
+          ? await txn.query('sales_drafts',
+              columns: ['currency_name', 'currency_symbol'],
+              where: 'id = ?', whereArgs: [draftId], limit: 1)
+          : <Map<String, Object?>>[];
+      final draftCurrency = draftCurrencyRows.isEmpty
+          ? <String, Object?>{}
+          : draftCurrencyRows.first;
+      final institutionCurrency = existingCurrency.isNotEmpty
+          ? existingCurrency.first
+          : (draftCurrency['currency_name'] != null
+              ? draftCurrency
+              : institutionRows.first);
       final nextCode = code ??
           ((await txn.rawQuery(
             'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM sales',
