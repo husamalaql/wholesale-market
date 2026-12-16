@@ -302,6 +302,7 @@ class AuthDatabase {
     ''');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_customer_opening_currency ON customer_opening_balances(currency_name, currency_symbol)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_cash_box_opening_currency ON cash_box_opening_balances(currency_name, currency_symbol)');
+    await db.execute('PRAGMA defer_foreign_keys = OFF');
   }
 
   /// يرحّل مراجع العملات القديمة إلى لقطات نصية ثم يعيد بناء الجداول التابعة.
