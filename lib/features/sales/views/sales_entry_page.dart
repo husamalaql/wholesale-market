@@ -971,15 +971,17 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     try {
       final rows = await _repository.accountsWithBalances(
         saleType: _saleType,
+        currencyName: _recordCurrencyName ?? '',
+        currencySymbol: _recordCurrencySymbol ?? '',
         date: _date,
         code: _code ?? 0,
         excludeSaleId: _recordId,
       );
       if (!mounted) return;
       final currencyRows = _lookups['currency'] ?? const <Map<String, Object?>>[];
-      final symbol = currencyRows.isEmpty
+      final symbol = _recordCurrencySymbol ?? (currencyRows.isEmpty
           ? ''
-          : (currencyRows.first['currency_symbol'] ?? '').toString();
+          : (currencyRows.first['currency_symbol'] ?? '').toString());
       final selected = await _showSearchTableDialog(
         rows: rows,
         columns: const [
