@@ -593,7 +593,7 @@ class _HomePageState extends State<HomePage> {
             Builder(
               builder: (context) => IconButton(
                 tooltip: 'القائمة',
-                onPressed: () => Scaffold.of(context).openDrawer(),
+                onPressed: () => Scaffold.of(context).openEndDrawer(),
                 icon: const AppSvgIcon(
                   name: 'drawer-menu',
                   size: 25,
@@ -603,7 +603,7 @@ class _HomePageState extends State<HomePage> {
             ),
           ],
         ),
-        drawer: DashboardDrawer(
+        endDrawer: DashboardDrawer(
           user: _auth.currentUser,
           onEditProfile: () {
             Navigator.of(context).push(
