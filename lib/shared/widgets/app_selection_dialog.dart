@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_dialog_styles.dart';
@@ -164,36 +162,47 @@ class AppSelectionDialog {
                             ),
                             child: filtered.isEmpty
                                 ? const Center(child: Text('لا توجد نتائج'))
-                                : SingleChildScrollView(
-                                    child: DataTable(
-                                      showCheckboxColumn: false,
-                                      headingRowHeight: AppVehicleTableStyles.headerHeight,
-                                      dataRowMinHeight: AppVehicleTableStyles.rowHeight,
-                                      dataRowMaxHeight: AppVehicleTableStyles.rowHeight,
-                                      horizontalMargin: AppVehicleTableStyles.horizontalMargin,
-                                      columnSpacing: AppVehicleTableStyles.columnSpacing,
-                                      headingTextStyle: AppVehicleTableStyles.headerText,
-                                      dataTextStyle: AppVehicleTableStyles.cellText,
-                                      headingRowColor: const WidgetStatePropertyAll(
-                                        AppVehicleTableStyles.headerBackground,
-                                      ),
-                                      dividerThickness: .6,
-                                      border: AppVehicleTableStyles.dataTableBorder,
-                                      columns: [DataColumn(label: Text(title))],
-                                      rows: filtered.asMap().entries.map((entry) => DataRow(
-                                        color: WidgetStatePropertyAll(
-                                          entry.key.isEven
-                                              ? AppVehicleTableStyles.rowBackground
-                                              : AppVehicleTableStyles.alternateRowBackground,
+                                : LayoutBuilder(
+                                    builder: (context, constraints) =>
+                                        SingleChildScrollView(
+                                      child: SingleChildScrollView(
+                                        scrollDirection: Axis.horizontal,
+                                        child: ConstrainedBox(
+                                          constraints: BoxConstraints(
+                                            minWidth: constraints.maxWidth,
+                                          ),
+                                          child: DataTable(
+                                            showCheckboxColumn: false,
+                                            headingRowHeight: AppVehicleTableStyles.headerHeight,
+                                            dataRowMinHeight: AppVehicleTableStyles.rowHeight,
+                                            dataRowMaxHeight: AppVehicleTableStyles.rowHeight,
+                                            horizontalMargin: AppVehicleTableStyles.horizontalMargin,
+                                            columnSpacing: AppVehicleTableStyles.columnSpacing,
+                                            headingTextStyle: AppVehicleTableStyles.headerText,
+                                            dataTextStyle: AppVehicleTableStyles.cellText,
+                                            headingRowColor: const WidgetStatePropertyAll(
+                                              AppVehicleTableStyles.headerBackground,
+                                            ),
+                                            dividerThickness: .6,
+                                            border: AppVehicleTableStyles.dataTableBorder,
+                                            columns: [DataColumn(label: Text(title))],
+                                            rows: filtered.asMap().entries.map((entry) => DataRow(
+                                              color: WidgetStatePropertyAll(
+                                                entry.key.isEven
+                                                    ? AppVehicleTableStyles.rowBackground
+                                                    : AppVehicleTableStyles.alternateRowBackground,
+                                              ),
+                                              onSelectChanged: (_) =>
+                                                  Navigator.of(dialogContext).pop(entry.value.value),
+                                              cells: [DataCell(Text(
+                                                entry.value.label,
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                              ))],
+                                            )).toList(),
+                                          ),
                                         ),
-                                        onSelectChanged: (_) => Navigator.of(dialogContext)
-                                            .pop(entry.value.value),
-                                        cells: [DataCell(Text(
-                                          entry.value.label,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                        ))],
-                                      )).toList(),
+                                      ),
                                     ),
                                   ),
                           ),
