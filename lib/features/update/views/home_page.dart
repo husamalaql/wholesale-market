@@ -547,7 +547,12 @@ class _HomePageState extends State<HomePage> {
 
   /// يعرض هوية المؤسسة في الشريط العلوي ويوفر التنقل عبر القائمة الجانبية.
   Widget _dashboard() => Scaffold(
+        backgroundColor: Colors.white,
         appBar: AppBar(
+          backgroundColor: AppColors.dashboardBar,
+          foregroundColor: AppColors.dashboardBarIcon,
+          surfaceTintColor: AppColors.dashboardBar,
+          elevation: 0,
           automaticallyImplyLeading: false,
           title: Row(
             mainAxisSize: MainAxisSize.min,
@@ -576,7 +581,7 @@ class _HomePageState extends State<HomePage> {
                   (_auth.currentInstitution?['name'] ?? 'سوق الجملة').toString(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  style: const TextStyle(\n                    color: Colors.white,\n                    fontWeight: FontWeight.w700,\n                  ),
                 ),
               ),
             ],
@@ -586,7 +591,7 @@ class _HomePageState extends State<HomePage> {
               builder: (context) => IconButton(
                 tooltip: 'القائمة',
                 onPressed: () => Scaffold.of(context).openDrawer(),
-                icon: const Icon(Icons.menu_rounded),
+                icon: const AppSvgIcon(\n                  name: 'drawer-menu',\n                  size: 25,\n                  color: AppColors.dashboardBarIcon,\n                ),
               ),
             ),
           ],
@@ -627,7 +632,7 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
         ),
-        body: const SafeArea(child: SizedBox.expand()),
+        body: const SafeArea(\n          child: ColoredBox(color: Colors.white, child: SizedBox.expand()),\n        ),
       );
 
   Widget _content() {
