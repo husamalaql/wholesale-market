@@ -89,14 +89,19 @@ class _UserProfilePageState extends State<UserProfilePage> {
     }
   }
 
-  Widget _field(TextEditingController controller, String label) =>
+  Widget _field(
+    TextEditingController controller,
+    String label, {
+    bool requiredField = false,
+  }) =>
       AppControlSpacing.wrap(
         TextFormField(
           controller: controller,
           style: AppInputStyles.inputText,
           decoration: AppInputStyles.decoration(label: label),
-          validator: (value) => value == null || value.trim().isEmpty
-              ? 'هذا الحقل مطلوب'
+          validator: requiredField &&
+                  (controller.text.trim().isEmpty)
+              ? (_) => 'هذا الحقل مطلوب'
               : null,
         ),
       );
@@ -152,9 +157,9 @@ class _UserProfilePageState extends State<UserProfilePage> {
                   const SizedBox(height: 8),
                   const Text('تغيير الصورة', textAlign: TextAlign.center),
                   const SizedBox(height: 16),
-                  _field(_username, 'اسم المستخدم'),
-                  _field(_job, 'الوظيفة'),
-                  _field(_fullName, 'الاسم الكامل'),
+                  _field(_username, 'اسم المستخدم', requiredField: true),
+                  _field(_job, 'الوظيفة', requiredField: true),
+                  _field(_fullName, 'الاسم الكامل', requiredField: true),
                   _field(_phone, 'الهاتف'),
                   _field(_address, 'العنوان'),
                   AppControlSpacing.wrap(
