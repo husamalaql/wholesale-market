@@ -19,7 +19,6 @@ import '../../auth/viewmodels/auth_view_model.dart';
 import '../../auth/views/auth_widgets.dart';
 import '../viewmodels/update_view_model.dart';
 import 'settings_page.dart';
-import '../../accounts/data/accounts_repository.dart';
 import '../../accounts/views/account_entry_page.dart';
 import '../../dashboard/views/dashboard_drawer.dart';
 import '../../auth/views/user_profile_page.dart';
