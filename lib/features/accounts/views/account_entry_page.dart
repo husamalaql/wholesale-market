@@ -194,7 +194,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
   bool get _supportsOpeningBalances =>
       widget.type.table == 'customers' || widget.type.table == 'cash_boxes';
   List<TextEditingController> get _controllers =>
-      [_name, _phone, _address, _reference, _unit, _symbol, _rate];
+      [_name, _phone, _address, _reference, _unit];
 
   @override
   void initState() {
@@ -253,8 +253,6 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
     });
     await _loadNextCode();
   }
-
-  double _number(Object? value) => AppNumberFormat.parse(value) ?? 1;
 
   /// يحول الأرصدة المدخلة إلى تمثيل ثابت لمقارنة التغييرات.
   String _openingBalanceSnapshot() {
