@@ -581,7 +581,10 @@ class _HomePageState extends State<HomePage> {
                   (_auth.currentInstitution?['name'] ?? 'سوق الجملة').toString(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(\n                    color: Colors.white,\n                    fontWeight: FontWeight.w700,\n                  ),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -591,7 +594,11 @@ class _HomePageState extends State<HomePage> {
               builder: (context) => IconButton(
                 tooltip: 'القائمة',
                 onPressed: () => Scaffold.of(context).openDrawer(),
-                icon: const AppSvgIcon(\n                  name: 'drawer-menu',\n                  size: 25,\n                  color: AppColors.dashboardBarIcon,\n                ),
+                icon: const AppSvgIcon(
+                  name: 'drawer-menu',
+                  size: 25,
+                  color: AppColors.dashboardBarIcon,
+                ),
               ),
             ),
           ],
@@ -632,7 +639,9 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
         ),
-        body: const SafeArea(\n          child: ColoredBox(color: Colors.white, child: SizedBox.expand()),\n        ),
+        body: const SafeArea(
+          child: ColoredBox(color: Colors.white, child: SizedBox.expand()),
+        ),
       );
 
   Widget _content() {
