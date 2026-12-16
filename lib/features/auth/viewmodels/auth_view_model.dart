@@ -32,6 +32,7 @@ class AuthViewModel extends ChangeNotifier {
   String? errorMessage;
   String? _androidId;
   Map<String, Object?>? currentUser;
+  Map<String, Object?>? currentInstitution;
 
   PasswordType get passwordType => PasswordType.fromStorage(
         currentUser?['password_type'] as String?,
@@ -41,6 +42,7 @@ class AuthViewModel extends ChangeNotifier {
     try {
       _androidId = await _deviceService.readAndroidId();
       final institution = await _repository.getInstitution();
+      currentInstitution = institution;
       if (institution == null) {
         status = AuthStatus.institutionRegistration;
       } else if (!await _repository.hasUsers()) {
@@ -227,6 +229,41 @@ class AuthViewModel extends ChangeNotifier {
       return true;
     } catch (error) {
       errorMessage = error.toString();
+      return false;
+    } finally {
+      isBusy = false;
+      notifyListeners();
+    }
+  }
+
+
+  /// يحفظ بيانات المستخدم الحالية دون المساس بكلمة المرور أو ربط الجهاز.
+  Future<bool> updateCurrentUser({
+    required String username,
+    required String job,
+    required String fullName,
+    String? phone,
+    String? address,
+    List<int>? photo,
+  }) async {
+    final userId = currentUser?['id'] as String?;
+    if (userId == null || isBusy) return false;
+    isBusy = true;
+    errorMessage = null;
+    notifyListeners();
+    try {
+      currentUser = await _repository.updateUser(
+        id: userId,
+        username: username,
+        job: job,
+        fullName: fullName,
+        phone: phone,
+        address: address,
+        photo: photo,
+      );
+      return true;
+    } catch (error) {
+      errorMessage = error.toString().replaceFirst('Bad state: ', '');
       return false;
     } finally {
       isBusy = false;
