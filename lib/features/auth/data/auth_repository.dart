@@ -68,6 +68,8 @@ class AuthRepository {
   Future<void> createInstitution({
     required String name,
     required String latinName,
+    required String currencyName,
+    required String currencySymbol,
     String? phone,
     String? address,
     String? owner,
@@ -83,6 +85,8 @@ class AuthRepository {
         'id': _newUuid(),
         'name': name.trim(),
         'latin_name': latinName.trim(),
+        'currency_name': currencyName.trim(),
+        'currency_symbol': currencySymbol.trim(),
         'phone': _nullable(phone),
         'address': _nullable(address),
         'owner': _nullable(owner),
