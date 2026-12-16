@@ -49,6 +49,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
   String? _vehicleId;
   String? _accountId;
   String? _vehicleItemId;
+  String? _recordCurrencyName;
+  String? _recordCurrencySymbol;
   String? _recordId;
   String? _draftId;
   String? _baselineSnapshot;
@@ -339,6 +341,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     setState(() {
       _recordId = null;
       _draftId = null;
+      _recordCurrencyName = _lookups['currency']?.isEmpty == true ? null : _lookups['currency']?.first['currency_name']?.toString();
+      _recordCurrencySymbol = _lookups['currency']?.isEmpty == true ? null : _lookups['currency']?.first['currency_symbol']?.toString();
       _baselineSnapshot = null;
       _salesItems = [];
       _availableItems = [];
@@ -474,6 +478,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
       setState(() {
         _recordId = null;
         _draftId = id;
+        _recordCurrencyName = record['currency_name']?.toString();
+        _recordCurrencySymbol = record['currency_symbol']?.toString();
         _code = record['code'] as int;
         _employeeId = record['employee_id'] as String?;
         _vehicleId = vehicleId;
@@ -517,6 +523,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
       setState(() {
         _recordId = id;
         _draftId = null;
+        _recordCurrencyName = record['currency_name']?.toString();
+        _recordCurrencySymbol = record['currency_symbol']?.toString();
         _code = record['code'] as int;
         _employeeId = record['employee_id'] as String;
         _vehicleId = vehicleId;
@@ -1522,10 +1530,9 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
   }
 
   String get _currencyText {
-    final rows = _lookups['currency'] ?? const <Map<String, Object?>>[];
-    if (rows.isEmpty) return '';
-    final row = rows.first;
-    return '${row['currency_name'] ?? ''} (${row['currency_symbol'] ?? ''})';
+    final name = _recordCurrencyName ?? '';
+    final symbol = _recordCurrencySymbol ?? '';
+    return '$name ($symbol)';
   }
 
   String _nameFor(String key, String? id) {
