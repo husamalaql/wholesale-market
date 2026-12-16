@@ -16,7 +16,7 @@ class AuthDatabase {
     );
     _database = await openDatabase(
       databasePath,
-      version: 7,
+      version: 8,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -27,6 +27,7 @@ class AuthDatabase {
         await _createVehicleTables(db);
         await _createVehicleDraftTables(db);
         await _createSalesTables(db);
+        await _createSalesDraftTables(db);
         await _createOpeningBalanceTables(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
@@ -47,6 +48,11 @@ class AuthDatabase {
         }
         if (oldVersion < 7) {
           await _createOpeningBalanceTables(db);
+        }
+        if (oldVersion < 8) {
+          await db.execute("ALTER TABLE sales ADD COLUMN created_at TEXT NOT NULL DEFAULT ''");
+          await db.execute("UPDATE sales SET created_at = date WHERE created_at = ''");
+          await _createSalesDraftTables(db);
         }
       },
     );
@@ -218,6 +224,7 @@ class AuthDatabase {
         reference TEXT,
         statement TEXT,
         date TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
         total_quantity REAL NOT NULL DEFAULT 0,
         total_amount REAL NOT NULL DEFAULT 0,
         FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE RESTRICT,
@@ -242,6 +249,43 @@ class AuthDatabase {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_date ON sales(date)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_vehicle ON sales(vehicle_id)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_items_source ON sales_items(vehicle_item_id)');
+  }
+
+  /// ينشئ جداول مسودات المبيعات منفصلة عن التسجيلات المعتمدة.
+  Future<void> _createSalesDraftTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS sales_drafts (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL,
+        employee_id TEXT,
+        vehicle_id TEXT,
+        currency_id TEXT,
+        sale_type TEXT NOT NULL DEFAULT 'deferred'
+          CHECK (sale_type IN ('deferred', 'cash')),
+        account_id TEXT,
+        account_name TEXT NOT NULL DEFAULT '',
+        reference TEXT,
+        statement TEXT,
+        date TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS sales_draft_items (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL,
+        draft_id TEXT NOT NULL,
+        vehicle_item_id TEXT,
+        item_id TEXT NOT NULL,
+        quantity REAL NOT NULL CHECK (quantity > 0),
+        selling_price REAL NOT NULL CHECK (selling_price >= 0),
+        FOREIGN KEY (draft_id) REFERENCES sales_drafts(id) ON DELETE CASCADE,
+        FOREIGN KEY (vehicle_item_id) REFERENCES vehicle_items(id) ON DELETE RESTRICT,
+        FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_drafts_date ON sales_drafts(date)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_draft_items_draft ON sales_draft_items(draft_id)');
   }
 
   /// ينشئ أرصدة افتتاحية مستقلة لكل حساب وعملة مع حماية العلاقات.
