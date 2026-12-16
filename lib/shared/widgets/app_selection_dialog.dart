@@ -7,10 +7,11 @@ import 'app_svg_icon.dart';
 
 /// يمثل خياراً واحداً في قائمة الاختيار المنبثقة.
 class AppSelectionOption {
-  const AppSelectionOption({required this.value, required this.label});
+  const AppSelectionOption({required this.value, required this.label, this.cells = const []});
 
   final String value;
   final String label;
+  final List<String> cells;
 }
 
 /// حقل اختيار موحد يعرض الخيارات في نافذة بحث وجدول بدلاً من القائمة المنسدلة.
@@ -23,6 +24,7 @@ class AppSelectionField extends StatelessWidget {
     required this.onChanged,
     required this.decoration,
     this.selectedText,
+    this.columnHeaders,
     this.enabled = true,
     this.textStyle = AppInputStyles.inputText,
   });
@@ -33,6 +35,7 @@ class AppSelectionField extends StatelessWidget {
   final ValueChanged<String?> onChanged;
   final InputDecoration decoration;
   final String? selectedText;
+  final List<String>? columnHeaders;
   final bool enabled;
   final TextStyle textStyle;
 
@@ -47,15 +50,14 @@ class AppSelectionField extends StatelessWidget {
                 context: context,
                 title: label,
                 options: options,
+                columnHeaders: columnHeaders,
               );
               if (value != null) onChanged(value);
             }
           : null,
       borderRadius: BorderRadius.circular(AppDialogStyles.panelRadius),
       child: InputDecorator(
-        decoration: decoration.copyWith(
-          suffixIcon: const Icon(Icons.arrow_drop_down_rounded),
-        ),
+        decoration: decoration.copyWith(suffixIcon: null),
         child: Text(
           display.isEmpty ? 'اختر' : display,
           maxLines: 1,
@@ -75,6 +77,7 @@ class AppSelectionDialog {
     required BuildContext context,
     required String title,
     required List<AppSelectionOption> options,
+    List<String>? columnHeaders,
   }) async {
     final search = TextEditingController();
     try {
@@ -88,8 +91,9 @@ class AppSelectionDialog {
           return StatefulBuilder(
             builder: (context, setDialogState) {
               final query = search.text.trim().toLowerCase();
-              final filtered = options.where((option) =>
-                  query.isEmpty || option.label.toLowerCase().contains(query)).toList();
+              final filtered = options.where((option) => query.isEmpty ||
+                  option.label.toLowerCase().contains(query) ||
+                  option.cells.any((cell) => cell.toLowerCase().contains(query))).toList();
               final rowHeight = AppVehicleTableStyles.headerHeight +
                   AppVehicleTableStyles.rowHeight * filtered.length;
               // يخصم ارتفاع البحث والفواصل والحشو حتى تبقى النافذة ضمن حدها الأقصى.
@@ -186,7 +190,7 @@ class AppSelectionDialog {
                                             ),
                                             dividerThickness: .6,
                                             border: AppVehicleTableStyles.dataTableBorder,
-                                            columns: [DataColumn(label: Text(title))],
+                                            columns: (columnHeaders ?? [title]).map((header) => DataColumn(label: Text(header))).toList(),
                                             rows: filtered.asMap().entries.map((entry) => DataRow(
                                               color: WidgetStatePropertyAll(
                                                 entry.key.isEven
@@ -195,11 +199,13 @@ class AppSelectionDialog {
                                               ),
                                               onSelectChanged: (_) =>
                                                   Navigator.of(dialogContext).pop(entry.value.value),
-                                              cells: [DataCell(Text(
-                                                entry.value.label,
+                                              cells: (entry.value.cells.isEmpty
+                                                  ? [entry.value.label]
+                                                  : entry.value.cells).map((cell) => DataCell(Text(
+                                                cell,
                                                 maxLines: 2,
                                                 overflow: TextOverflow.ellipsis,
-                                              ))],
+                                              ))).toList(),
                                             )).toList(),
                                           ),
                                         ),
