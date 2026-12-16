@@ -158,6 +158,7 @@ class AuthViewModel extends ChangeNotifier {
         owner: owner,
         logoWebp: logoWebp,
       );
+      currentInstitution = await _repository.getInstitution();
       status = AuthStatus.firstUserRegistration;
       return true;
     } catch (error) {
