@@ -19,7 +19,10 @@ import '../../auth/viewmodels/auth_view_model.dart';
 import '../../auth/views/auth_widgets.dart';
 import '../viewmodels/update_view_model.dart';
 import 'settings_page.dart';
-import '../../accounts/views/accounts_page.dart';
+import '../../accounts/data/accounts_repository.dart';
+import '../../accounts/views/account_entry_page.dart';
+import '../../dashboard/views/dashboard_drawer.dart';
+import '../../auth/views/user_profile_page.dart';
 import '../../vehicles/views/vehicle_entry_page.dart';
 import '../../sales/views/sales_entry_page.dart';
 
@@ -543,122 +546,89 @@ class _HomePageState extends State<HomePage> {
         ),
       );
 
+  /// يعرض هوية المؤسسة في الشريط العلوي ويوفر التنقل عبر القائمة الجانبية.
   Widget _dashboard() => Scaffold(
         appBar: AppBar(
-          title: Text(
-            'مرحبا ${_auth.currentUser?['job'] ?? ''} ${_auth.currentUser?['username'] ?? ''}',
-          ),
-          actions: [
-            IconButton(
-              tooltip: 'الإعدادات',
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => SettingsPage(
-                      viewModel: widget.viewModel,
-                      authViewModel: _auth,
+          automaticallyImplyLeading: false,
+          title: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_auth.currentInstitution?['logo_webp'] is List)
+                ClipOval(
+                  child: SizedBox(
+                    width: 46,
+                    height: 46,
+                    child: Image.memory(
+                      Uint8List.fromList(
+                        (_auth.currentInstitution!['logo_webp'] as List).cast<int>(),
+                      ),
+                      fit: BoxFit.contain,
                     ),
                   ),
-                );
-              },
-              icon: const Icon(Icons.settings_rounded),
-            ),
-            TextButton.icon(
-              onPressed: _auth.logout,
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.error,
+                )
+              else
+                const CircleAvatar(
+                  radius: 23,
+                  child: AppSvgIcon(name: 'store', size: 24),
+                ),
+              const SizedBox(width: 9),
+              Flexible(
+                child: Text(
+                  (_auth.currentInstitution?['name'] ?? 'سوق الجملة').toString(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
-              iconAlignment: IconAlignment.end,
-              label: const Text('خروج'),
-              icon: Transform.flip(
-                flipX: true,
-                child: const AppSvgIcon(name: 'logout', color: AppColors.error),
+            ],
+          ),
+          actions: [
+            Builder(
+              builder: (context) => IconButton(
+                tooltip: 'القائمة',
+                onPressed: () => Scaffold.of(context).openDrawer(),
+                icon: const Icon(Icons.menu_rounded),
               ),
             ),
           ],
         ),
-        body: SafeArea(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: Column(
-                  children: [
-                    AppControlSpacing.wrap(SizedBox(
-                  width: double.infinity,
-                  height: 66,
-                  child: ElevatedButton(
-                    style: AppButtonStyles.homePrimary(AppColors.primary).copyWith(
-                      elevation: const WidgetStatePropertyAll(2),
-                      shape: WidgetStatePropertyAll(
-                        RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(15),
-                        ),
-                      ),
-                    ),
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const AccountsPage(),
-                        ),
-                      );
-                    },
-                    child: const Text(
-                      'تهيئة الحسابات والأصناف',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                )),
-                const SizedBox(height: 0),
-                AppControlSpacing.wrap(SizedBox(
-                  width: double.infinity,
-                  height: 66,
-                  child: ElevatedButton(
-                    style: AppButtonStyles.homePrimary(const Color(0xFF286A91)).copyWith(
-                      elevation: const WidgetStatePropertyAll(2),
-                      shape: WidgetStatePropertyAll(
-                        RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-                      ),
-                    ),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const VehicleEntryPage(),
-                      ),
-                    ),
-                    child: const Text(
-                      'تسجيل مركبة',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-                    ),
-                  ))),
-                const SizedBox(height: 0),
-                AppControlSpacing.wrap(SizedBox(
-                  width: double.infinity,
-                  height: 66,
-                  child: ElevatedButton(
-                    style: AppButtonStyles.homePrimary(const Color(0xFF27734F)).copyWith(
-                      elevation: const WidgetStatePropertyAll(2),
-                      shape: WidgetStatePropertyAll(
-                        RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-                      ),
-                    ),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const SalesEntryPage(),
-                      ),
-                    ),
-                    child: const Text(
-                      'تسجيل المبيعات',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-                    ),
-                  ))), 
-                  ],
+        drawer: DashboardDrawer(
+          user: _auth.currentUser,
+          onEditProfile: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => UserProfilePage(authViewModel: _auth),
+              ),
+            );
+          },
+          onOpenSettings: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => SettingsPage(
+                  viewModel: widget.viewModel,
+                  authViewModel: _auth,
                 ),
               ),
+            );
+          },
+          onLogout: _auth.logout,
+          onOpenVehicle: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const VehicleEntryPage(),
+            ),
+          ),
+          onOpenSales: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const SalesEntryPage(),
+            ),
+          ),
+          onOpenAccount: (type) => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => AccountEntryPage(type: type),
             ),
           ),
         ),
+        body: const SafeArea(child: SizedBox.expand()),
       );
 
   Widget _content() {
