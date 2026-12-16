@@ -705,6 +705,10 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       ? 'سعر البيع ($_recordCurrencySymbol)'
       : 'سعر البيع';
 
+  String get _amountLabel => _recordCurrencySymbol?.isNotEmpty == true
+      ? 'المبلغ ($_recordCurrencySymbol)'
+      : 'المبلغ';
+
   String get _currencyText {
     final name = _recordCurrencyName ?? '';
     final symbol = _recordCurrencySymbol ?? '';
@@ -883,7 +887,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                             Expanded(child: _tableHeaderCell('الصنف')),
                             _tableHeaderCell('الكمية', width: 58, withDivider: true),
                             _tableHeaderCell(_priceLabel, width: 76, withDivider: true),
-                            _tableHeaderCell('المبلغ', width: 82, withDivider: true),
+                            _tableHeaderCell(_amountLabel, width: 82, withDivider: true),
                             _tableHeaderCell('حذف', width: 38, withDivider: true),
                           ],
                         ),
