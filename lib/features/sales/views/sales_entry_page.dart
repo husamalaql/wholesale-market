@@ -1107,6 +1107,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     String valueKey = 'id',
     String Function(Map<String, Object?>)? displayText,
     String Function(Map<String, Object?>)? selectedText,
+    List<String>? columnHeaders,
+    List<String> Function(Map<String, Object?> row)? cellValues,
   }) => Padding(
         padding: const EdgeInsets.all(AppControlSpacing.margin),
         child: AppSelectionField(
@@ -1115,7 +1117,9 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
           options: rows.map((row) => AppSelectionOption(
             value: row[valueKey] as String,
             label: displayText?.call(row) ?? (row['name'] ?? '').toString(),
+            cells: cellValues?.call(row) ?? [(row['name'] ?? '—').toString()],
           )).toList(),
+          columnHeaders: columnHeaders,
           selectedText: rows.where((row) => row[valueKey] == value).isEmpty
               ? null
               : selectedText?.call(rows.firstWhere((row) => row[valueKey] == value)),
@@ -1698,6 +1702,11 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                             label: 'اسم البائع',
                             value: _employeeId,
                             rows: _lookups['employees'] ?? [],
+                            columnHeaders: const ['اسم البائع', 'رقم البائع'],
+                            cellValues: (row) => [
+                              (row['name'] ?? '—').toString(),
+                              (row['code'] ?? '—').toString(),
+                            ],
                             onChanged: (value) =>
                                 setState(() => _employeeId = value),
                           ),
@@ -1716,6 +1725,12 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                             label: 'العملة',
                             value: _currencyId,
                             rows: _lookups['currencies'] ?? [],
+                            columnHeaders: const ['اسم العملة', 'الرمز', 'سعر الصرف'],
+                            cellValues: (row) => [
+                              (row['name'] ?? '—').toString(),
+                              (row['symbol'] ?? '—').toString(),
+                              AppNumberFormat.format(row['exchange_rate']),
+                            ],
                             displayText: (row) =>
                                 '${row['name']} - ${row['symbol']}',
                             selectedText: (row) => (row['symbol'] ?? '').toString(),
@@ -1774,6 +1789,18 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                                   '${row['item_name']} - ${AppNumberFormat.format((row['remaining_quantity'] as num).toDouble() - _quantityAlreadyAdded(row['vehicle_item_id'] as String))}',
                               selectedText: (row) =>
                                   row['item_name'].toString(),
+                              columnHeaders: const ['اسم الصنف', 'الوحدة', 'الكمية', 'المباع', 'المتبقي'],
+                              cellValues: (row) {
+                                final original = (row['original_quantity'] as num).toDouble();
+                                final remaining = (row['remaining_quantity'] as num).toDouble();
+                                return [
+                                  (row['item_name'] ?? '—').toString(),
+                                  (row['item_unit'] ?? '—').toString(),
+                                  AppNumberFormat.format(original),
+                                  AppNumberFormat.format(original - remaining),
+                                  AppNumberFormat.format(remaining - _quantityAlreadyAdded(row['vehicle_item_id'] as String)),
+                                ];
+                              },
                               onChanged: (value) => setState(() {
                                 _vehicleItemId = value;
                                 _quantity.clear();
