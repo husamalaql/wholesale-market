@@ -539,65 +539,27 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     ));
   }
 
+  /// يعرض الموردين في نافذة الاختيار المشتركة مع دعم البحث بالاسم والهاتف.
   Widget _supplierAutocomplete() => Padding(
-    padding: const EdgeInsets.all(AppControlSpacing.margin),
-    child: SizedBox(
-    child: Autocomplete<String>(
-      key: ValueKey(_supplierId),
-      initialValue: TextEditingValue(text: _supplierDisplay(_supplierId)),
-      displayStringForOption: _supplierDisplay,
-      optionsBuilder: (value) {
-        final query = value.text.trim().toLowerCase();
-        if (query.isEmpty) return const Iterable<String>.empty();
-        return (_lookups['suppliers'] ?? const <Map<String, Object?>>[])
-            .where((row) {
-              final name = (row['name'] ?? '').toString().toLowerCase();
-              final phone = (row['phone'] ?? '').toString().toLowerCase();
-              return name.contains(query) || phone.contains(query);
-            })
-            .map((row) => row['id'] as String);
-      },
-      onSelected: (id) => setState(() => _supplierId = id),
-      fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
-        return TextFormField(
-          controller: controller,
-          focusNode: focusNode,
+        padding: const EdgeInsets.all(AppControlSpacing.margin),
+        child: AppSelectionField(
+          label: 'المورد',
+          selectedValue: _supplierId,
+          selectedText: _supplierDisplay(_supplierId),
+          options: (_lookups['suppliers'] ?? const <Map<String, Object?>>[])
+              .map((row) {
+            final phone = (row['phone'] ?? '').toString().trim();
+            final name = (row['name'] ?? '').toString();
+            return AppSelectionOption(
+              value: row['id'] as String,
+              label: phone.isEmpty ? name : '$name - $phone',
+            );
+          }).toList(),
+          onChanged: (id) => setState(() => _supplierId = id),
           decoration: _compactDecoration('المورد'),
-          style: AppInputStyles.inputText.copyWith(fontSize: 18),
-          onChanged: (_) {
-            if (_supplierId != null) _supplierId = null;
-          },
-        );
-      },
-      optionsViewBuilder: (context, onSelected, options) => Align(
-        alignment: Alignment.topRight,
-        child: Material(
-          color: Colors.white,
-          elevation: 8,
-          borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
-          clipBehavior: Clip.antiAlias,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 220),
-            child: ListView(
-              padding: EdgeInsets.zero,
-              shrinkWrap: true,
-              children: options.map((id) => ListTile(
-                dense: true,
-                visualDensity: VisualDensity.compact,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                hoverColor: AppColors.primary.withValues(alpha: .08),
-                title: Text(_supplierDisplay(id), style: const TextStyle(
-                  color: Color(0xFF202824), fontSize: 18, fontWeight: FontWeight.w600,
-                )),
-                onTap: () => onSelected(id),
-              )).toList(),
-            ),
-          ),
+          textStyle: AppInputStyles.inputText.copyWith(fontSize: 18),
         ),
-      ),
-    ),
-    ),
-  );
+      );
 
   /// يحول بيانات القائمة إلى خيارات في نافذة الاختيار المشتركة.
   Widget _dropdown({
