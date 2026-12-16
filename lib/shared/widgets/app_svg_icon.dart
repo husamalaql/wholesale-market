@@ -19,6 +19,21 @@ class AppSvgIcon extends StatelessWidget {
   final bool useColorFilter;
 
   static const Map<String, String> _paths = {
+    'drawer-menu': '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    'drawer-users': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+    'drawer-truck': '<path d="M10 17H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9v13h-2"/><path d="M14 9h4l4 4v4h-2"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+    'drawer-coins': '<circle cx="8" cy="8" r="5"/><path d="M8 5v6m-2-4h3m-3 2h4"/><path d="M13 5.5a5 5 0 1 1-5.5 7.9M16 13a5 5 0 0 1 5 5"/>',
+    'drawer-boxes': '<path d="m12 3 8 4.5-8 4.5-8-4.5L12 3Z"/><path d="M4 7.5V16l8 5 8-5V7.5M12 12v9"/><path d="m3 12-1 6 7 4m12-10 1 6-7 4"/>',
+    'drawer-bank': '<path d="m3 10 9-7 9 7M4 10h16M5 10v9m4-9v9m6-9v9m4-9v9M3 21h18"/>',
+    'drawer-user': '<circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
+    'drawer-chart': '<path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 6-7"/>',
+    'drawer-wallet': '<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 8h18m-5 6h5"/><circle cx="16" cy="14" r=".7"/>',
+    'drawer-warehouse': '<path d="m3 9 9-6 9 6v12H3V9Z"/><path d="M7 21v-7h10v7M7 10h.01M12 10h.01M17 10h.01"/>',
+    'drawer-settings': '<path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4L7 15a8 8 0 0 1 0-2l-1.4-1.1L7 9.5l1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 .2 2Z"/>',
+    'drawer-chevron-left': '<path d="m15 18-6-6 6-6"/>',
+    'drawer-edit': '<path d="m16 4 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z"/>',
+    'drawer-logout': '<path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>',
+    'drawer-arrow-right': '<path d="M19 12H5m7 7-7-7 7-7"/>',
     'people': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
     'truck': '<path d="M10 17h4V5H2v12h3"/><path d="M14 9h4l4 4v4h-2"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
     'coins': '<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.37 18.09"/><path d="M7 6h2v4H7zM16 14h2v4h-2z"/>',
