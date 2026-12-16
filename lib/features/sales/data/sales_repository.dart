@@ -138,6 +138,7 @@ class SalesRepository {
   /// يحفظ رأس البيع وتفاصيله في معاملة واحدة بعد التحقق من الرصيد المتاح.
   Future<String> save({
     String? id,
+    String? draftId,
     int? code,
     required String employeeId,
     required String vehicleId,
@@ -262,6 +263,9 @@ class SalesRepository {
               (item['selling_price'] as num).toDouble(),
         });
       }
+      if (draftId != null) {
+        await txn.delete('sales_drafts', where: 'id = ?', whereArgs: [draftId]);
+      }
     });
     return saleId;
   }
@@ -270,10 +274,12 @@ class SalesRepository {
     final db = await _database.database;
     final rows = await db.rawQuery('''
       SELECT s.*, e.name AS employee_name, v.code AS vehicle_code,
-             v.vehicle_number, c.name AS currency_name, c.symbol AS currency_symbol
+             v.vehicle_number, sp.name AS supplier_name,
+             c.name AS currency_name, c.symbol AS currency_symbol
       FROM sales s
       JOIN employees e ON e.id = s.employee_id
       JOIN vehicles v ON v.id = s.vehicle_id
+      JOIN suppliers sp ON sp.id = v.supplier_id
       JOIN currencies c ON c.id = s.currency_id
       WHERE s.id = ?
     ''', [id]);
@@ -293,16 +299,139 @@ class SalesRepository {
   Future<List<Map<String, Object?>>> all() async {
     final db = await _database.database;
     return db.rawQuery('''
-      SELECT s.id, s.code, s.date, s.sale_type, s.account_name,
+      SELECT s.id, s.code, s.date, s.created_at, s.sale_type, s.account_name,
              s.total_quantity, s.total_amount, s.reference,
              e.name AS employee_name, v.code AS vehicle_code,
-             v.vehicle_number, c.name AS currency_name, c.symbol AS currency_symbol
+             v.vehicle_number, sp.name AS supplier_name,
+             c.name AS currency_name, c.symbol AS currency_symbol,
+             (SELECT GROUP_CONCAT(i.name || '-' ||
+                       CASE WHEN si.quantity = CAST(si.quantity AS INTEGER)
+                            THEN CAST(CAST(si.quantity AS INTEGER) AS TEXT)
+                            ELSE CAST(si.quantity AS TEXT) END, '، ')
+                FROM sales_items si JOIN items i ON i.id = si.item_id
+               WHERE si.sales_id = s.id) AS item_names
       FROM sales s
       JOIN employees e ON e.id = s.employee_id
       JOIN vehicles v ON v.id = s.vehicle_id
+      JOIN suppliers sp ON sp.id = v.supplier_id
       JOIN currencies c ON c.id = s.currency_id
       ORDER BY s.code DESC
     ''');
+  }
+
+  /// يحفظ بيانات التسجيل غير المكتمل وأصنافه كمسودة مستقلة.
+  Future<String> saveDraft({
+    String? id,
+    String? employeeId,
+    String? vehicleId,
+    String? currencyId,
+    required String saleType,
+    String? accountId,
+    required String accountName,
+    String? reference,
+    String? statement,
+    required DateTime date,
+    required List<Map<String, Object?>> items,
+  }) async {
+    final db = await _database.database;
+    final draftId = id ?? _uuid();
+    await db.transaction((txn) async {
+      final existing = id == null ? <Map<String, Object?>>[] : await txn.query(
+        'sales_drafts', columns: ['code', 'created_at'],
+        where: 'id = ?', whereArgs: [draftId],
+      );
+      final next = await txn.rawQuery(
+        'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM sales_drafts',
+      );
+      await txn.insert('sales_drafts', {
+        'id': draftId,
+        'code': existing.isEmpty ? next.first['n'] : existing.first['code'],
+        'employee_id': employeeId,
+        'vehicle_id': vehicleId,
+        'currency_id': currencyId,
+        'sale_type': saleType,
+        'account_id': accountId,
+        'account_name': accountName.trim(),
+        'reference': _clean(reference),
+        'statement': _clean(statement),
+        'date': date.toIso8601String(),
+        if (existing.isNotEmpty) 'created_at': existing.first['created_at'],
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      await txn.delete('sales_draft_items', where: 'draft_id = ?', whereArgs: [draftId]);
+      for (var index = 0; index < items.length; index++) {
+        final item = items[index];
+        await txn.insert('sales_draft_items', {
+          'id': _uuid(),
+          'code': index + 1,
+          'draft_id': draftId,
+          'vehicle_item_id': item['vehicle_item_id'],
+          'item_id': item['item_id'],
+          'quantity': item['quantity'],
+          'selling_price': item['selling_price'],
+        });
+      }
+    });
+    return draftId;
+  }
+
+  /// يجلب مسودة واحدة مع بيانات البائع والمركبة والحساب وأصنافها.
+  Future<Map<String, Object?>?> draftById(String id) async {
+    final db = await _database.database;
+    final rows = await db.rawQuery('''
+      SELECT d.*, e.name AS employee_name, v.code AS vehicle_code,
+             v.vehicle_number, sp.name AS supplier_name,
+             c.name AS currency_name, c.symbol AS currency_symbol
+      FROM sales_drafts d
+      LEFT JOIN employees e ON e.id = d.employee_id
+      LEFT JOIN vehicles v ON v.id = d.vehicle_id
+      LEFT JOIN suppliers sp ON sp.id = v.supplier_id
+      LEFT JOIN currencies c ON c.id = d.currency_id
+      WHERE d.id = ?
+    ''', [id]);
+    if (rows.isEmpty) return null;
+    final record = Map<String, Object?>.from(rows.first);
+    record['items'] = await db.rawQuery('''
+      SELECT di.id, di.vehicle_item_id, di.item_id, di.quantity,
+             di.selling_price,
+             di.quantity * di.selling_price AS amount,
+             i.name AS item_name, i.unit AS item_unit
+      FROM sales_draft_items di
+      JOIN items i ON i.id = di.item_id
+      WHERE di.draft_id = ?
+      ORDER BY di.code
+    ''', [id]);
+    return record;
+  }
+
+  /// يعرض قائمة المسودات مع ملخص الأصناف وبيانات السجل.
+  Future<List<Map<String, Object?>>> allDrafts() async {
+    final db = await _database.database;
+    return db.rawQuery('''
+      SELECT d.id, d.code, d.date, d.created_at, d.sale_type, d.account_name,
+             e.name AS employee_name, v.code AS vehicle_code, v.vehicle_number,
+             sp.name AS supplier_name, c.symbol AS currency_symbol,
+             COALESCE((SELECT SUM(di.quantity) FROM sales_draft_items di
+                       WHERE di.draft_id = d.id), 0) AS total_quantity,
+             COALESCE((SELECT SUM(di.quantity * di.selling_price)
+                       FROM sales_draft_items di WHERE di.draft_id = d.id), 0) AS total_amount,
+             (SELECT GROUP_CONCAT(i.name || '-' ||
+                       CASE WHEN di.quantity = CAST(di.quantity AS INTEGER)
+                            THEN CAST(CAST(di.quantity AS INTEGER) AS TEXT)
+                            ELSE CAST(di.quantity AS TEXT) END, '، ')
+                FROM sales_draft_items di JOIN items i ON i.id = di.item_id
+               WHERE di.draft_id = d.id) AS item_names
+      FROM sales_drafts d
+      LEFT JOIN employees e ON e.id = d.employee_id
+      LEFT JOIN vehicles v ON v.id = d.vehicle_id
+      LEFT JOIN suppliers sp ON sp.id = v.supplier_id
+      LEFT JOIN currencies c ON c.id = d.currency_id
+      ORDER BY d.code DESC
+    ''');
+  }
+
+  Future<void> deleteDraft(String id) async {
+    final db = await _database.database;
+    await db.delete('sales_drafts', where: 'id = ?', whereArgs: [id]);
   }
 
   Future<void> delete(String id) async {
