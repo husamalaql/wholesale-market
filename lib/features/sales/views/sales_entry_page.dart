@@ -158,6 +158,16 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
 
   /// يعالج البيانات غير المحفوظة قبل الانتقال أو بدء تسجيل جديد.
   Future<bool> _resolvePendingData() async {
+    if (_editing && _hasChanges) {
+      final discard = await AppMessageDialog.show(
+        context: context,
+        title: 'تجاهل التغييرات',
+        message: 'توجد تعديلات غير محفوظة. هل تريد تجاهلها؟',
+        confirmText: 'تجاهل',
+        cancelText: 'إلغاء',
+      );
+      return discard && mounted;
+    }
     if (_isDraft && _hasChanges) {
       final update = await AppMessageDialog.show(
         context: context,
@@ -322,18 +332,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
 
   void _removeItem(int index) {
     setState(() => _salesItems.removeAt(index));
-  }
-
-  Future<bool> _confirmDiscard() async {
-    if (!_hasChanges) return true;
-    final accepted = await AppMessageDialog.show(
-      context: context,
-      title: 'تجاهل التغييرات',
-      message: 'توجد بيانات غير محفوظة. هل تريد تجاهلها؟',
-      confirmText: 'تجاهل',
-      cancelText: 'إلغاء',
-    );
-    return accepted && mounted;
   }
 
   Future<void> _newRecord() async {
