@@ -46,7 +46,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   // يحتفظ بالسجلات مرتبة حسب رقم التسجيل لتسهيل التنقل بينها.
   List<Map<String, Object?>> _records = [];
   String? _supplierId;
-  String? _currencyId;
   String? _warehouseId;
   String? _itemId;
   String? _recordId;
@@ -96,7 +95,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       setState(() {
         _lookups = lookups;
         _code = results[1] as int;
-        _currencyId = _validSelection(lookups['currencies']!, saved['vehicle_last_currency_id'] as String?);
         _warehouseId = _validSelection(lookups['warehouses']!, saved['vehicle_last_warehouse_id'] as String?);
         _records = results[3] as List<Map<String, Object?>>;
         _loading = false;
@@ -148,7 +146,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       final saved = values[1] as Map<String, Object?>;
       setState(() {
         _code = values[0] as int;
-        _currencyId = _validSelection(_lookups['currencies']!, saved['vehicle_last_currency_id'] as String?);
         _warehouseId = _validSelection(_lookups['warehouses']!, saved['vehicle_last_warehouse_id'] as String?);
         _records = values[2] as List<Map<String, Object?>>;
         _loading = false;
@@ -166,7 +163,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     'reference': _reference.text,
     'statement': _statement.text,
     'date': _date.toIso8601String(),
-    'currency': _currencyId,
     'warehouse': _warehouseId,
     'items': _vehicleItems.map((item) => {
       'item_id': item['item_id'],
@@ -185,7 +181,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     reference: _reference.text,
     statement: _statement.text,
     date: _date,
-    currencyId: _currencyId,
     warehouseId: _warehouseId,
     items: _vehicleItems,
   );
@@ -280,10 +275,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       AppToast.show(context, message: 'أدخل اسم السائق', type: ToastType.error);
       return;
     }
-    if (_currencyId == null) {
-      AppToast.show(context, message: 'اختر العملة', type: ToastType.error);
-      return;
-    }
     if (_warehouseId == null) {
       AppToast.show(context, message: 'اختر المخزن', type: ToastType.error);
       return;
@@ -315,7 +306,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           reference: _reference.text,
           statement: _statement.text,
           date: _date,
-          currencyId: _currencyId!,
           warehouseId: _warehouseId!,
           items: _vehicleItems,
         );
@@ -337,7 +327,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         reference: _reference.text,
         statement: _statement.text,
         date: _date,
-        currencyId: _currencyId!,
         warehouseId: _warehouseId!,
         items: _vehicleItems,
       );
@@ -386,7 +375,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         _driverName.text = record['driver_name'] as String? ?? '';
         _reference.text = record['reference'] as String? ?? '';
         _statement.text = record['statement'] as String? ?? '';
-        _currencyId = record['currency_id'] as String?;
         _warehouseId = record['warehouse_id'] as String?;
         _date = DateTime.tryParse(record['date'] as String? ?? '') ?? DateTime.now();
         _vehicleItems = List<Map<String, Object?>>.from(record['items'] as List);
@@ -417,7 +405,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         _driverName.text = record['driver_name'] as String? ?? '';
         _reference.text = record['reference'] as String? ?? '';
         _statement.text = record['statement'] as String? ?? '';
-        _currencyId = record['currency_id'] as String;
         _warehouseId = record['warehouse_id'] as String;
         _date = DateTime.tryParse(record['date'] as String? ?? '') ?? DateTime.now();
         _vehicleItems = List<Map<String, Object?>>.from(record['items'] as List);
@@ -575,7 +562,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     required String? value,
     required List<Map<String, Object?>> rows,
     required ValueChanged<String?> onChanged,
-    bool currency = false,
     List<String>? columnHeaders,
     List<String> Function(Map<String, Object?> row)? cellValues,
   }) => Padding(
@@ -585,17 +571,10 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           selectedValue: value,
           options: rows.map((row) => AppSelectionOption(
             value: row['id'] as String,
-            label: currency
-                ? '${row['name']} - ${row['symbol'] ?? ''}'
-                : (row['name'] ?? '').toString(),
+            label: (row['name'] ?? '').toString(),
             cells: cellValues?.call(row) ?? [(row['name'] ?? '').toString()],
           )).toList(),
           columnHeaders: columnHeaders,
-          selectedText: currency
-              ? rows.where((row) => row['id'] == value).isEmpty
-                  ? null
-                  : (rows.firstWhere((row) => row['id'] == value)['symbol'] ?? '').toString()
-              : null,
           onChanged: onChanged,
           decoration: _compactDecoration(label),
           textStyle: const TextStyle(
@@ -685,7 +664,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       draw('المرجع: ${_reference.text}');
       draw('البيان: ${_statement.text}');
       draw('المخزن: ${_selectedName('warehouses', _warehouseId)}');
-      draw('العملة: ${_selectedName('currencies', _currencyId)}');
+      draw('العملة: ${_currencyText}');
       y += 8;
       draw('الأصناف', fontSize: 16, bold: true);
       for (var i = 0; i < _vehicleItems.length; i++) {
@@ -710,6 +689,13 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     } finally {
       if (mounted) setState(() => _sharingPdf = false);
     }
+  }
+
+  String get _currencyText {
+    final rows = _lookups['currency'] ?? const <Map<String, Object?>>[];
+    if (rows.isEmpty) return '';
+    final row = rows.first;
+    return '${row['currency_name'] ?? ''} (${row['currency_symbol'] ?? ''})';
   }
 
   String _selectedName(String key, String? id) {
@@ -783,20 +769,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(flex: 41, child: _supplierAutocomplete()),
-                        const SizedBox(width: 0),
-                        Expanded(flex: 9, child: _dropdown(
-                          label: 'العملة', value: _currencyId,
-                          rows: _lookups['currencies'] ?? [], currency: true,
-                          columnHeaders: const ['#', 'اسم العملة', 'الرمز', 'سعر الصرف'],
-                          cellValues: (row) => [
-                            (row['code'] ?? '—').toString(),
-                            (row['name'] ?? '—').toString(),
-                            (row['symbol'] ?? '—').toString(),
-                            AppNumberFormat.format(row['exchange_rate']),
-                          ],
-                          onChanged: (v) => setState(() => _currencyId = v),
-                        )),
+                        Expanded(child: _supplierAutocomplete()),
                       ],
                     ),
                     Row(
