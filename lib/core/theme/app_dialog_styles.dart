@@ -49,6 +49,26 @@ class AppDialogStyles {
         bottomLeft: Radius.circular(panelRadius),
       );
 
+
+  // تنسيقات نافذة الاختيار المشتركة لقوائم ComboBox وجداول الاختيار.
+  static const double selectionMaxHeightFactor = 0.60;
+  static const double selectionHorizontalInset = 8;
+  static const double selectionVerticalInset = 12;
+  static const double selectionSearchGap = 5;
+  static const double selectionCloseHeight = 48;
+  static const EdgeInsets selectionPanelPadding = EdgeInsets.all(5);
+  static const Color selectionPanelBackground = Color(0xFFF1F6F3);
+  static const Color selectionTableBorder = Color(0xFF2E7D32);
+  static const Color selectionCloseBackground = Color(0xFFbd3549);
+  static const Color selectionCloseForeground = Colors.white;
+  static const double selectionTableBorderWidth = 1.8;
+  static const double selectionTableRadius = 12;
+
+  static BoxDecoration get selectionPanelDecoration => BoxDecoration(
+        color: selectionPanelBackground,
+        borderRadius: BorderRadius.circular(panelRadius),
+      );
+
   static TextStyle get title => const TextStyle(
         color: Color(0xFF1d2b42),
         fontSize: AppTextSizes.dialogTitle,
