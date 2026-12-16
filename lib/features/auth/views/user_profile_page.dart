@@ -99,9 +99,10 @@ class _UserProfilePageState extends State<UserProfilePage> {
           controller: controller,
           style: AppInputStyles.inputText,
           decoration: AppInputStyles.decoration(label: label),
-          validator: requiredField &&
-                  (controller.text.trim().isEmpty)
-              ? (_) => 'هذا الحقل مطلوب'
+          validator: requiredField
+              ? (value) => value == null || value.trim().isEmpty
+                  ? 'هذا الحقل مطلوب'
+                  : null
               : null,
         ),
       );
