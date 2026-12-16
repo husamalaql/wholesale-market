@@ -23,7 +23,7 @@ class AppVehicleTableStyles {
 
   static const BorderSide outerBorderSide =
       BorderSide(color: Color(0xFF64766C), width: 1.8);
-  static Border get outerBorder => Border.fromBorderSide(outerBorderSide);
+  static Border get outerBorder => const Border.fromBorderSide(outerBorderSide);
 
   static TextStyle get headerText => const TextStyle(
         color: Color(0xFF202824),
