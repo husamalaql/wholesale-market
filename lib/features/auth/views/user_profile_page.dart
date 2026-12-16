@@ -144,93 +144,157 @@ class _UserProfilePageState extends State<UserProfilePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Center(
-                    child: InkWell(
-                      onTap: _pickPhoto,
-                      borderRadius: BorderRadius.circular(48),
-                      child: CircleAvatar(
-                        radius: 48,
-                        backgroundColor:
-                            AppColors.primary.withValues(alpha: .10),
-                        backgroundImage:
-                            _photo == null ? null : MemoryImage(_photo!),
-                        child: _photo == null
-                            ? const AppSvgIcon(
-                                name: 'user',
-                                size: 40,
-                                color: AppColors.primary,
-                              )
-                            : null,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: _field(
+                          _username,
+                          'اسم المستخدم',
+                          requiredField: true,
+                        ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _field(_username, 'اسم المستخدم', requiredField: true),
-                  _field(_job, 'الوظيفة', requiredField: true),
-                  _field(_fullName, 'الاسم الكامل', requiredField: true),
-                  _field(_phone, 'الهاتف'),
-                  _field(_address, 'العنوان'),
-                  AppControlSpacing.wrap(AppSelectionField(
-                    label: 'نوع كلمة المرور',
-                    selectedValue: _passwordType.name,
-                    options: const [
-                      AppSelectionOption(value: 'text', label: 'نصية'),
-                      AppSelectionOption(value: 'fourDigits', label: '4 أرقام'),
-                      AppSelectionOption(value: 'sixDigits', label: '6 أرقام'),
+                      AppControlSpacing.wrap(
+                        InkWell(
+                          onTap: _pickPhoto,
+                          borderRadius: BorderRadius.circular(42),
+                          child: CircleAvatar(
+                            radius: 42,
+                            backgroundColor:
+                                AppColors.primary.withValues(alpha: .10),
+                            backgroundImage:
+                                _photo == null ? null : MemoryImage(_photo!),
+                            child: _photo == null
+                                ? const AppSvgIcon(
+                                    name: 'user',
+                                    size: 36,
+                                    color: AppColors.primary,
+                                  )
+                                : null,
+                          ),
+                        ),
+                      ),
                     ],
-                    onChanged: (value) {
-                      if (value == null) return;
-                      setState(() {
-                        _passwordType = PasswordType.values.byName(value);
-                        _password.clear();
-                        _confirmPassword.clear();
-                      });
-                    },
-                    decoration: AppInputStyles.decoration(label: 'نوع كلمة المرور'),
-                  )),
-                  AppControlSpacing.wrap(TextFormField(
-                    controller: _password,
-                    obscureText: !_showPassword,
-                    keyboardType: _passwordType.digitCount == null
-                        ? TextInputType.visiblePassword
-                        : TextInputType.number,
-                    inputFormatters: _passwordType.digitCount == null
-                        ? const []
-                        : [FilteringTextInputFormatter.digitsOnly],
-                    maxLength: _passwordType.digitCount,
-                    style: AppInputStyles.inputText,
-                    decoration: AppInputStyles.decoration(label: 'كلمة المرور الجديدة').copyWith(
-                      counterText: '',
-                      suffixIcon: IconButton(
-                        onPressed: () => setState(() => _showPassword = !_showPassword),
-                        icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _field(
+                          _fullName,
+                          'الاسم الكامل',
+                          requiredField: true,
+                        ),
                       ),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) return null;
-                      final length = _passwordType.digitCount;
-                      if (length != null && value.length != length) {
-                        return 'كلمة المرور يجب أن تتكون من $length أرقام';
-                      }
-                      return null;
-                    },
-                  )),
-                  AppControlSpacing.wrap(TextFormField(
-                    controller: _confirmPassword,
-                    obscureText: !_showConfirmPassword,
-                    style: AppInputStyles.inputText,
-                    decoration: AppInputStyles.decoration(label: 'تأكيد كلمة المرور').copyWith(
-                      suffixIcon: IconButton(
-                        onPressed: () => setState(() => _showConfirmPassword = !_showConfirmPassword),
-                        icon: Icon(_showConfirmPassword ? Icons.visibility_off : Icons.visibility),
+                      Expanded(
+                        child: _field(
+                          _job,
+                          'الوظيفة',
+                          requiredField: true,
+                        ),
                       ),
-                    ),
-                    validator: (value) {
-                      if (_password.text.isEmpty && (value == null || value.isEmpty)) return null;
-                      if (value != _password.text) return 'كلمتا المرور غير متطابقتين';
-                      return null;
-                    },
-                  )),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      Expanded(child: _field(_phone, 'الهاتف')),
+                      Expanded(child: _field(_address, 'العنوان')),
+                    ],
+                  ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: AppControlSpacing.wrap(AppSelectionField(
+                          label: 'نوع كلمة المرور',
+                          selectedValue: _passwordType.name,
+                          options: const [
+                            AppSelectionOption(value: 'text', label: 'نصية'),
+                            AppSelectionOption(value: 'fourDigits', label: '4 أرقام'),
+                            AppSelectionOption(value: 'sixDigits', label: '6 أرقام'),
+                          ],
+                          onChanged: (value) {
+                            if (value == null) return;
+                            setState(() {
+                              _passwordType = PasswordType.values.byName(value);
+                              _password.clear();
+                              _confirmPassword.clear();
+                            });
+                          },
+                          decoration: AppInputStyles.decoration(
+                            label: 'نوع كلمة المرور',
+                          ),
+                        )),
+                      ),
+                      Expanded(
+                        child: AppControlSpacing.wrap(TextFormField(
+                          controller: _password,
+                          obscureText: !_showPassword,
+                          keyboardType: _passwordType.digitCount == null
+                              ? TextInputType.visiblePassword
+                              : TextInputType.number,
+                          inputFormatters: _passwordType.digitCount == null
+                              ? const []
+                              : [FilteringTextInputFormatter.digitsOnly],
+                          maxLength: _passwordType.digitCount,
+                          style: AppInputStyles.inputText,
+                          decoration: AppInputStyles.decoration(
+                            label: 'كلمة المرور الجديدة',
+                          ).copyWith(
+                            counterText: '',
+                            suffixIcon: IconButton(
+                              onPressed: () => setState(
+                                () => _showPassword = !_showPassword,
+                              ),
+                              icon: Icon(
+                                _showPassword
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                              ),
+                            ),
+                          ),
+                          validator: (value) {
+                            if (value == null || value.isEmpty) return null;
+                            final length = _passwordType.digitCount;
+                            if (length != null && value.length != length) {
+                              return 'كلمة المرور يجب أن تتكون من $length أرقام';
+                            }
+                            return null;
+                          },
+                        )),
+                      ),
+                      Expanded(
+                        child: AppControlSpacing.wrap(TextFormField(
+                          controller: _confirmPassword,
+                          obscureText: !_showConfirmPassword,
+                          style: AppInputStyles.inputText,
+                          decoration: AppInputStyles.decoration(
+                            label: 'تأكيد كلمة المرور',
+                          ).copyWith(
+                            suffixIcon: IconButton(
+                              onPressed: () => setState(
+                                () => _showConfirmPassword = !_showConfirmPassword,
+                              ),
+                              icon: Icon(
+                                _showConfirmPassword
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                              ),
+                            ),
+                          ),
+                          validator: (value) {
+                            if (_password.text.isEmpty &&
+                                (value == null || value.isEmpty)) {
+                              return null;
+                            }
+                            if (value != _password.text) {
+                              return 'كلمتا المرور غير متطابقتين';
+                            }
+                            return null;
+                          },
+                        )),
+                      ),
+                    ],
+                  ),
                   AppControlSpacing.wrap(
                     ElevatedButton(
                       style: AppButtonStyles.primary(AppColors.primary),
