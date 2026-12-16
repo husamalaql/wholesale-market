@@ -49,6 +49,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
   String? _accountId;
   String? _vehicleItemId;
   String? _recordId;
+  String? _draftId;
   String? _baselineSnapshot;
   int? _code;
   DateTime _date = DateTime.now();
@@ -58,8 +59,10 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
   bool _sharingPdf = false;
 
   bool get _editing => _recordId != null;
+  bool get _isDraft => _draftId != null;
   bool get _hasChanges =>
       _baselineSnapshot != null && _snapshot() != _baselineSnapshot;
+  bool get _hasNewData => !_editing && !_isDraft && _hasChanges;
   double get _totalQuantity => _salesItems.fold<double>(
         0,
         (sum, item) => sum + (item['quantity'] as num).toDouble(),
@@ -137,6 +140,65 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
       });
 
   void _captureBaseline() => _baselineSnapshot = _snapshot();
+
+  /// يحفظ بيانات نموذج البيع الحالية كمسودة مستقلة عن المبيعات المعتمدة.
+  Future<String> _saveCurrentAsDraft({String? id}) => _repository.saveDraft(
+        id: id,
+        employeeId: _employeeId,
+        vehicleId: _vehicleId,
+        currencyId: _currencyId,
+        saleType: _saleType,
+        accountId: _accountId,
+        accountName: _accountSearch.text,
+        reference: _reference.text,
+        statement: _statement.text,
+        date: _date,
+        items: _salesItems,
+      );
+
+  /// يعالج البيانات غير المحفوظة قبل الانتقال أو بدء تسجيل جديد.
+  Future<bool> _resolvePendingData() async {
+    if (_isDraft && _hasChanges) {
+      final update = await AppMessageDialog.show(
+        context: context,
+        title: 'تعديل المسودة',
+        message: 'هل تريد تعديل المسودة الحالية؟',
+        confirmText: 'نعم',
+        cancelText: 'لا',
+      );
+      if (!mounted) return false;
+      if (update) {
+        try {
+          await _saveCurrentAsDraft(id: _draftId);
+          AppToast.show(context, message: 'تم تحديث المسودة');
+        } catch (_) {
+          AppToast.show(context, message: 'تعذر تحديث المسودة');
+          return false;
+        }
+      }
+      return true;
+    }
+    if (!_editing && !_isDraft && _hasNewData) {
+      final saveDraft = await AppMessageDialog.show(
+        context: context,
+        title: 'حفظ كمسودة',
+        message: 'هل تريد حفظ البيانات الحالية كمسودة؟',
+        confirmText: 'نعم',
+        cancelText: 'لا',
+      );
+      if (!mounted) return false;
+      if (saveDraft) {
+        try {
+          await _saveCurrentAsDraft();
+          AppToast.show(context, message: 'تم حفظ المسودة');
+        } catch (_) {
+          AppToast.show(context, message: 'تعذر حفظ المسودة');
+          return false;
+        }
+      }
+    }
+    return true;
+  }
 
   Future<void> _loadVehicleItems(String vehicleId, {String? excludeSaleId}) async {
     final rows = await _repository.availableItems(
@@ -276,13 +338,14 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
 
   Future<void> _newRecord() async {
     if (_busy) return;
-    if (!await _confirmDiscard() || !mounted) return;
+    if (!await _resolvePendingData() || !mounted) return;
     await _resetRecord();
   }
 
   Future<void> _resetRecord() async {
     setState(() {
       _recordId = null;
+      _draftId = null;
       _baselineSnapshot = null;
       _salesItems = [];
       _availableItems = [];
@@ -354,9 +417,11 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     setState(() => _busy = true);
     try {
       final wasEditing = _editing;
+      final draftId = _draftId;
       final id = await _repository.save(
         id: _recordId,
-        code: _code,
+        draftId: draftId,
+        code: draftId == null ? _code : null,
         employeeId: _employeeId!,
         vehicleId: _vehicleId!,
         currencyId: _currencyId!,
@@ -369,6 +434,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
         items: _salesItems,
       );
       if (!mounted) return;
+      _draftId = null;
       await _loadRecord(id);
       if (!mounted) return;
       AppToast.show(
@@ -388,14 +454,59 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
 
   Future<void> _openHistory() async {
     if (_busy) return;
-    if (!await _confirmDiscard() || !mounted) return;
-    final selected = await Navigator.of(context).push<String>(
-      MaterialPageRoute<String>(
+    if (!await _resolvePendingData() || !mounted) return;
+    final selected = await Navigator.of(context).push<Map<String, Object?>>(
+      MaterialPageRoute<Map<String, Object?>>(
         builder: (_) => const SalesTablePage(),
       ),
     );
     if (!mounted || selected == null) return;
-    await _loadRecord(selected);
+    final id = selected['id'] as String;
+    if (selected['is_draft'] == true) {
+      await _loadDraft(id);
+    } else {
+      await _loadRecord(id);
+    }
+  }
+
+  /// يعيد تحميل المسودة المختارة مع الكميات المتاحة من المركبة المرتبطة بها.
+  Future<void> _loadDraft(String id) async {
+    setState(() => _loading = true);
+    try {
+      final record = await _repository.draftById(id);
+      if (!mounted || record == null) return;
+      final vehicleId = record['vehicle_id'] as String?;
+      final available = vehicleId == null
+          ? <Map<String, Object?>>[]
+          : await _repository.availableItems(vehicleId);
+      if (!mounted) return;
+      setState(() {
+        _recordId = null;
+        _draftId = id;
+        _code = record['code'] as int;
+        _employeeId = record['employee_id'] as String?;
+        _vehicleId = vehicleId;
+        _currencyId = record['currency_id'] as String?;
+        _saleType = record['sale_type'] as String? ?? 'deferred';
+        _accountId = record['account_id'] as String?;
+        _accountSearch.text = record['account_name'] as String? ?? '';
+        _reference.text = record['reference'] as String? ?? '';
+        _statement.text = record['statement'] as String? ?? '';
+        _date = DateTime.tryParse(record['date'] as String? ?? '') ?? DateTime.now();
+        _availableItems = available;
+        _salesItems = List<Map<String, Object?>>.from(record['items'] as List);
+        _vehicleItemId = null;
+        _quantity.clear();
+        _sellingPrice.clear();
+        _loading = false;
+      });
+      _captureBaseline();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _loading = false);
+        AppToast.show(context, message: 'تعذر تحميل المسودة');
+      }
+    }
   }
 
   Future<void> _loadRecord(String id) async {
@@ -415,6 +526,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
       if (!mounted) return;
       setState(() {
         _recordId = id;
+        _draftId = null;
         _code = record['code'] as int;
         _employeeId = record['employee_id'] as String;
         _vehicleId = vehicleId;
@@ -463,11 +575,12 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
 
   Future<void> _delete() async {
     final id = _recordId;
-    if (id == null || _busy) return;
+    final draftId = _draftId;
+    if ((id == null && draftId == null) || _busy) return;
     final accepted = await AppMessageDialog.show(
       context: context,
-      title: 'حذف تسجيل المبيعات',
-      message: 'هل تريد حذف تسجيل المبيعات وأصنافه؟',
+      title: draftId != null ? 'حذف المسودة' : 'حذف تسجيل المبيعات',
+      message: draftId != null ? 'هل تريد حذف هذه المسودة؟' : 'هل تريد حذف تسجيل المبيعات وأصنافه؟',
       confirmText: 'حذف',
       cancelText: 'إلغاء',
       type: MessageDialogType.danger,
@@ -475,12 +588,16 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     if (!accepted || !mounted) return;
     setState(() => _busy = true);
     try {
-      await _repository.delete(id);
+      if (draftId != null) {
+        await _repository.deleteDraft(draftId);
+      } else {
+        await _repository.delete(id!);
+      }
       if (!mounted) return;
-      AppToast.show(context, message: 'تم حذف تسجيل المبيعات');
+      AppToast.show(context, message: draftId != null ? 'تم حذف المسودة' : 'تم حذف تسجيل المبيعات');
       await _resetRecord();
     } catch (_) {
-      if (mounted) AppToast.show(context, message: 'تعذر حذف تسجيل المبيعات');
+      if (mounted) AppToast.show(context, message: draftId != null ? 'تعذر حذف المسودة' : 'تعذر حذف تسجيل المبيعات');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -1359,7 +1476,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
 
       drawText('تسجيل المبيعات رقم ${_code ?? ''}', fontSize: 19, bold: true);
       drawText('التاريخ: ${_date.year}/${_date.month}/${_date.day}');
-      drawText('الموظف: ${_nameFor('employees', _employeeId)}');
+      drawText('البائع: ${_nameFor('employees', _employeeId)}');
       drawText('رقم تسجيل المركبة: ${_vehicleCodeText()}');
       drawText('العملة: ${_nameFor('currencies', _currencyId)}');
       drawText('نوع البيع: ${_saleType == 'deferred' ? 'أجل معلق' : 'نقد مفتوح'}');
@@ -1575,7 +1692,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                             'حذف',
                             'trash',
                             AppColors.error,
-                            _busy || !_editing ? null : _delete,
+                            _busy || (!_editing && !_isDraft) ? null : _delete,
                           ),
                         ),
                         Expanded(
@@ -1613,7 +1730,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                         Expanded(
                           flex: 3,
                           child: _dropdown(
-                            label: 'اسم المبيعات',
+                            label: 'اسم البائع',
                             value: _employeeId,
                             rows: _lookups['employees'] ?? [],
                             onChanged: (value) =>
