@@ -25,7 +25,7 @@ class AppBackButton extends StatelessWidget {
       );
 }
 
-/// يرسم سهماً متجهاً إلى اليمين دون استخدام محارف أو ملفات أيقونات.
+/// يرسم سهماً متجهاً إلى اليسار دون استخدام محارف أو ملفات أيقونات.
 class _BackArrowPainter extends CustomPainter {
   const _BackArrowPainter({required this.color});
 
@@ -42,11 +42,11 @@ class _BackArrowPainter extends CustomPainter {
 
     final centerY = size.height / 2;
     final path = Path()
-      ..moveTo(3, centerY)
-      ..lineTo(size.width - 3, centerY)
-      ..moveTo(size.width - 9, centerY - 6)
-      ..lineTo(size.width - 3, centerY)
-      ..lineTo(size.width - 9, centerY + 6);
+      ..moveTo(size.width - 3, centerY)
+      ..lineTo(3, centerY)
+      ..moveTo(9, centerY - 6)
+      ..lineTo(3, centerY)
+      ..lineTo(9, centerY + 6);
 
     canvas.drawPath(path, paint);
   }
