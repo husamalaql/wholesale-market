@@ -119,7 +119,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
               ),
               if (expandable)
                 AppSvgIcon(
-                  name: expanded ? 'drawer-chevron-down' : 'drawer-chevron-left',
+                  name: expanded ? 'drawer-chevron-down' : 'drawer-chevron-right',
                   size: 19,
                   color: iconColor,
                 ),
