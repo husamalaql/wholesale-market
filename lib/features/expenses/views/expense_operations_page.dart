@@ -1,3 +1,5 @@
+// ignore_for_file: prefer_interpolation_to_compose_strings, curly_braces_in_flow_control_structures
+
 import 'dart:convert';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -158,7 +160,7 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
       message:'هل تريد حفظ البيانات الحالية كمسودة قبل الانتقال؟',
       confirmText:'حفظ مسودة',cancelText:'تجاهل',type:MessageDialogType.information);
     if(!mounted)return false;
-    if(yes){try{await _saveDraft();AppToast.show(context,message:'تم حفظ المسودة',type:ToastType.success);}
+    if(yes){try{await _saveDraft();if(!mounted)return false;AppToast.show(context,message:'تم حفظ المسودة',type:ToastType.success);}
       catch(e){AppToast.show(context,message:e.toString(),type:ToastType.error);return false;}}
     return true;
   }
