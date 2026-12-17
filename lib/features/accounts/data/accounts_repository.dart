@@ -149,6 +149,31 @@ class AccountsRepository {
 
   Future<List<Map<String, Object?>>> all(AccountType type) async {
     final db = await _database.database;
+    if (type.table == 'cash_boxes') {
+      return db.rawQuery('''
+        SELECT cb.*,
+          COALESCE((
+            SELECT SUM(CASE WHEN ob.balance_side = 'credit' THEN -ob.amount ELSE ob.amount END)
+            FROM cash_box_opening_balances ob WHERE ob.cash_box_id = cb.id
+          ), 0)
+          + COALESCE((
+            SELECT SUM(s.total_amount) FROM sales s
+            WHERE s.sale_type = 'cash' AND s.account_id = cb.id
+          ), 0)
+          - COALESCE((
+            SELECT SUM(sr.total_amount)
+            FROM sales_returns sr JOIN sales s ON s.id = sr.sales_id
+            WHERE s.sale_type = 'cash' AND s.account_id = cb.id
+          ), 0)
+          - COALESCE((
+            SELECT SUM(eo.total_amount) FROM expense_operations eo
+            WHERE eo.expense_type = 'general' AND eo.cash_box_id = cb.id
+          ), 0) AS current_balance,
+          (SELECT currency_symbol FROM institutions LIMIT 1) AS currency_symbol
+        FROM cash_boxes cb
+        ORDER BY cb.code ASC
+      ''');
+    }
     return db.query(type.table, orderBy: 'code ASC');
   }
 
