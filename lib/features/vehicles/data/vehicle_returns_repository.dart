@@ -63,7 +63,11 @@ class VehicleReturnsRepository {
              i.name AS item_name, i.unit AS item_unit,
              vi.quantity AS original_quantity,
              COALESCE((
-               SELECT SUM(si.quantity)
+               SELECT SUM(si.quantity - COALESCE((
+                 SELECT SUM(sri.quantity)
+                 FROM sales_return_items sri
+                 WHERE sri.sales_item_id = si.id
+               ), 0))
                FROM sales_items si
                JOIN sales s ON s.id = si.sales_id
                WHERE si.vehicle_item_id = vi.id
@@ -77,7 +81,11 @@ class VehicleReturnsRepository {
              ), 0) AS returned_quantity,
              vi.quantity
                - COALESCE((
-                   SELECT SUM(si.quantity)
+                   SELECT SUM(si.quantity - COALESCE((
+                 SELECT SUM(sri.quantity)
+                 FROM sales_return_items sri
+                 WHERE sri.sales_item_id = si.id
+               ), 0))
                    FROM sales_items si
                    WHERE si.vehicle_item_id = vi.id
                  ), 0)
@@ -140,7 +148,11 @@ class VehicleReturnsRepository {
       for (final entry in sourceTotals.entries) {
         final rows = await txn.rawQuery('''
           SELECT vi.quantity
-            - COALESCE((SELECT SUM(si.quantity) FROM sales_items si
+            - COALESCE((SELECT SUM(si.quantity - COALESCE((
+                 SELECT SUM(sri.quantity)
+                 FROM sales_return_items sri
+                 WHERE sri.sales_item_id = si.id
+               ), 0)) FROM sales_items si
                         WHERE si.vehicle_item_id = vi.id), 0)
             - COALESCE((SELECT SUM(ri.quantity) FROM vehicle_return_items ri
                         JOIN vehicle_returns r ON r.id = ri.return_id
