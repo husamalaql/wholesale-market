@@ -13,7 +13,7 @@ class AuthDatabase {
     final databasePath = path.join(await getDatabasesPath(), 'wholesale_market.db');
     _database = await openDatabase(
       databasePath,
-      version: 14,
+      version: 15,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -27,6 +27,8 @@ class AuthDatabase {
         await _createSalesDraftTables(db);
         await _createVehicleReturnTables(db);
         await _createVehicleReturnDraftTables(db);
+        await _createSalesReturnTables(db);
+        await _createSalesReturnDraftTables(db);
         await _createOpeningBalanceTables(db);
         await _createInstitutionCurrencyLockTrigger(db);
       },
@@ -61,6 +63,10 @@ class AuthDatabase {
         if (oldVersion < 14) {
           await _createVehicleReturnTables(db);
           await _createVehicleReturnDraftTables(db);
+        }
+        if (oldVersion < 15) {
+          await _createSalesReturnTables(db);
+          await _createSalesReturnDraftTables(db);
         }
       },
     );
@@ -393,6 +399,74 @@ class AuthDatabase {
     ''');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_return_drafts_date ON vehicle_return_drafts(date)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_return_draft_items_draft ON vehicle_return_draft_items(draft_id)');
+  }
+
+  /// ينشئ مرتجعات المبيعات ويربط كل كمية بسطر الفاتورة الأصلي.
+  Future<void> _createSalesReturnTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS sales_returns (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL UNIQUE,
+        sales_id TEXT NOT NULL,
+        reference TEXT,
+        statement TEXT,
+        date TEXT NOT NULL,
+        time TEXT NOT NULL,
+        total_quantity REAL NOT NULL DEFAULT 0,
+        total_amount REAL NOT NULL DEFAULT 0,
+        FOREIGN KEY (sales_id) REFERENCES sales(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS sales_return_items (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL UNIQUE,
+        return_id TEXT NOT NULL,
+        sales_item_id TEXT NOT NULL,
+        item_id TEXT NOT NULL,
+        quantity REAL NOT NULL CHECK (quantity > 0),
+        selling_price REAL NOT NULL CHECK (selling_price >= 0),
+        amount REAL NOT NULL CHECK (amount >= 0),
+        FOREIGN KEY (return_id) REFERENCES sales_returns(id) ON DELETE CASCADE,
+        FOREIGN KEY (sales_item_id) REFERENCES sales_items(id) ON DELETE RESTRICT,
+        FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_returns_invoice ON sales_returns(sales_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_returns_date ON sales_returns(date)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_return_items_source ON sales_return_items(sales_item_id)');
+  }
+
+  /// ينشئ مسودات مرتجعات المبيعات وتفاصيلها.
+  Future<void> _createSalesReturnDraftTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS sales_return_drafts (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL,
+        sales_id TEXT,
+        reference TEXT,
+        statement TEXT,
+        date TEXT NOT NULL,
+        time TEXT NOT NULL,
+        FOREIGN KEY (sales_id) REFERENCES sales(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS sales_return_draft_items (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL,
+        draft_id TEXT NOT NULL,
+        sales_item_id TEXT,
+        item_id TEXT NOT NULL,
+        quantity REAL NOT NULL CHECK (quantity > 0),
+        selling_price REAL NOT NULL DEFAULT 0 CHECK (selling_price >= 0),
+        FOREIGN KEY (draft_id) REFERENCES sales_return_drafts(id) ON DELETE CASCADE,
+        FOREIGN KEY (sales_item_id) REFERENCES sales_items(id) ON DELETE RESTRICT,
+        FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_return_drafts_date ON sales_return_drafts(date)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_return_draft_items_draft ON sales_return_draft_items(draft_id)');
   }
 
   /// ينشئ الأرصدة الافتتاحية مع لقطة نصية للعملة دون مفاتيح عملات خارجية.
