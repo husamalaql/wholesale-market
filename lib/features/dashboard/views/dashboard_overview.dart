@@ -107,10 +107,11 @@ class _DashboardOverviewState extends State<DashboardOverview>
     final weekday = _weekdays[now.weekday - 1];
     final gregorian =
         '${now.day} ${_gregorianMonths[now.month - 1]} ${now.year}';
+    final hijri = _hijriDate(now);
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topRight,
@@ -132,47 +133,67 @@ class _DashboardOverviewState extends State<DashboardOverview>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'اليوم • $weekday',
-                  style: const TextStyle(
-                    color: Color(0xFFD7EEE2),
-                    fontSize: 15,
+                const Text(
+                  'ميلادي',
+                  style: TextStyle(
+                    color: Color(0xFFB9DCCB),
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 3),
                 Text(
                   gregorian,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 24,
+                    fontSize: 19,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 7),
+                const SizedBox(height: 11),
+                const Text(
+                  'هجري',
+                  style: TextStyle(
+                    color: Color(0xFFB9DCCB),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 3),
                 Text(
-                  _hijriDate(now),
+                  hijri,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Color(0xFFE2F3E9),
                     fontSize: 16,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
             ),
           ),
           Container(
-            width: 62,
-            height: 62,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.13),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
-            ),
-            child: const Icon(
-              Icons.calendar_month_rounded,
-              color: Colors.white,
-              size: 34,
+            width: 1,
+            height: 76,
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            color: Colors.white.withValues(alpha: 0.24),
+          ),
+          Expanded(
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  weekday,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 27,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
             ),
           ),
         ],
@@ -180,7 +201,7 @@ class _DashboardOverviewState extends State<DashboardOverview>
     );
   }
 
-  Widget _sectionTitle(String title, {String? subtitle}) => Padding(
+  Widget _sectionTitle(String title) => Padding(
         padding: const EdgeInsets.only(bottom: 10, top: 20),
         child: Row(
           children: [
@@ -194,28 +215,13 @@ class _DashboardOverviewState extends State<DashboardOverview>
             ),
             const SizedBox(width: 9),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: AppStyles.textPrimary,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        color: AppStyles.textSecondary,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ],
+              child: Text(
+                title,
+                style: const TextStyle(
+                  color: AppStyles.textPrimary,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ],
@@ -596,15 +602,9 @@ class _DashboardOverviewState extends State<DashboardOverview>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _dateCard(now),
-              _sectionTitle(
-                'حركة المركبات',
-                subtitle: 'متابعة المركبات التي لم يتم إقفالها بعد',
-              ),
+              _sectionTitle('حركة المركبات'),
               _vehicleListCard(vehicles, openCount),
-              _sectionTitle(
-                'ملخص اليوم',
-                subtitle: 'إحصائيات المبيعات المسجلة خلال اليوم',
-              ),
+              _sectionTitle('ملخص اليوم'),
               _metrics(stats),
               if (_error != null)
                 Padding(
