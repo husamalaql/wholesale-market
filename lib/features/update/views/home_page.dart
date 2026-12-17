@@ -10,6 +10,7 @@ import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_container_styles.dart';
 import '../../../core/theme/app_input_styles.dart';
+import '../../../core/theme/app_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_selection_dialog.dart';
@@ -249,7 +250,7 @@ class _HomePageState extends State<HomePage> {
 
   Widget _card(String title, Widget child) => Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(AppStyles.authCardPadding),
         decoration: AppContainerStyles.authCard,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -259,11 +260,11 @@ class _HomePageState extends State<HomePage> {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: AppColors.textPrimary,
-                fontSize: 20,
+                fontSize: AppStyles.fontSize,
                 fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: AppStyles.authCardTitleGap),
             child,
           ],
         ),
@@ -294,14 +295,14 @@ class _HomePageState extends State<HomePage> {
   }) =>
       InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppStyles.imagePickerRadius),
         child: Container(
-          width: 96,
-          height: 96,
+          width: AppStyles.imagePickerSize,
+          height: AppStyles.imagePickerSize,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: AppColors.primary.withValues(alpha: 0.09),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppStyles.imagePickerRadius),
             border: Border.all(
               color: AppColors.primary.withValues(alpha: 0.18),
             ),
@@ -311,7 +312,7 @@ class _HomePageState extends State<HomePage> {
               ? AppSvgIcon(
                   name: placeholderIcon,
                   color: AppColors.primary,
-                  size: 38,
+                  size: AppStyles.imagePickerIconSize,
                 )
               : Image.memory(
                   bytes,
