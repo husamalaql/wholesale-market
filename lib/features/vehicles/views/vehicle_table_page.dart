@@ -199,7 +199,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
     final pageCount = (_visible.length / rowsPerPage).ceil();
     final now = DateTime.now();
     final stamp = '${now.year.toString().padLeft(4, '0')}/${now.month.toString().padLeft(2, '0')}/${now.day.toString().padLeft(2, '0')}';
-    const headers = ['الرقم التسلسلي','اسم المورد','هاتف المورد','المركبة','اسم السائق','المرجع','البيان','الأصناف','التاريخ','الوقت'];
+    const headers = ['الرقم التسلسلي','اسم المورد','هاتف المورد','المركبة','اسم السائق','المرجع','البيان','الأصناف','اليوم','التاريخ','الوقت'];
     final document = pw.Document();
 
     for (var pageIndex = 0; pageIndex < pageCount; pageIndex++) {
@@ -259,7 +259,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
         final values = [
           row['code'], row['supplier_name'], row['supplier_phone'], row['vehicle_number'],
           row['driver_name'], row['reference'], row['statement'], row['item_names'],
-          _dateText(row['date']), _timeText(row['time']),
+          _weekdayText(row['date']), _dateText(row['date']), _timeText(row['time']),
         ];
         for (var i = 0; i < values.length; i++) {
           final x = pageWidth - margin - (i + 1) * columnWidth;
