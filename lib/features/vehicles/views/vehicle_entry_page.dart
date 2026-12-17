@@ -20,12 +20,16 @@ import '../../../shared/widgets/app_message_dialog.dart';
 import '../../../shared/widgets/app_selection_dialog.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../accounts/data/accounts_repository.dart';
+import '../../accounts/views/account_entry_page.dart';
 import '../data/vehicles_repository.dart';
 import 'vehicle_table_page.dart';
 
 /// تعرض نموذج تسجيل المركبة وأصنافها، وتدعم الحفظ والتعديل والحذف.
 class VehicleEntryPage extends StatefulWidget {
-  const VehicleEntryPage({super.key});
+  const VehicleEntryPage({super.key, this.returnCreatedOnSave = false});
+
+  final bool returnCreatedOnSave;
 
   @override
   State<VehicleEntryPage> createState() => _VehicleEntryPageState();
@@ -307,7 +311,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         AppToast.show(context, message: 'تم حفظ تسجيل المركبة بنجاح', type: ToastType.success);
         return;
       }
-      await _repository.save(
+      final savedId = await _repository.save(
         id: _recordId,
         code: _code,
         supplierId: _supplierId!,
@@ -322,6 +326,26 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       AppToast.show(context,
         message: _editing ? 'تم تعديل تسجيل المركبة بنجاح' : 'تم حفظ تسجيل المركبة بنجاح',
         type: ToastType.success);
+      if (widget.returnCreatedOnSave && !_editing) {
+        final supplier = (_lookups['suppliers'] ?? const <Map<String, Object?>>[])
+            .where((row) => row['id'] == _supplierId);
+        final supplierName = supplier.isEmpty ? '' : (supplier.first['name'] ?? '').toString();
+        final itemNames = _vehicleItems.map((item) {
+          final quantity = AppNumberFormat.format(item['quantity']);
+          return '$quantity${item['item_name']}';
+        }).join('،');
+        Navigator.of(context).pop(<String, Object?>{
+          'id': savedId,
+          'code': _code,
+          'supplier_name': supplierName,
+          'item_names': itemNames,
+          'statement': _statement.text.trim(),
+          'vehicle_number': _vehicleNumber.text.trim(),
+          'driver_name': _driverName.text.trim(),
+          'date': _date.toIso8601String(),
+        });
+        return;
+      }
       await _resetRecord();
     } catch (error) {
       if (!mounted) return;
@@ -518,6 +542,24 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     ));
   }
 
+  /// يفتح نموذج السجل الأساسي ويعيد تحميل الخيارات بعد حفظ سجل جديد.
+  Future<String?> _addLookupRecord(String table) async {
+    final type = AccountType.all.firstWhere((item) => item.table == table);
+    final created = await Navigator.of(context).push<Map<String, Object?>>(
+      MaterialPageRoute<Map<String, Object?>>(
+        builder: (_) => AccountEntryPage(
+          type: type,
+          returnCreatedOnSave: true,
+        ),
+      ),
+    );
+    if (!mounted || created == null) return null;
+    final lookups = await _repository.lookups();
+    if (!mounted) return null;
+    setState(() => _lookups = lookups);
+    return created['id'] as String?;
+  }
+
   /// يعرض الموردين في نافذة الاختيار المشتركة مع دعم البحث بالاسم والهاتف.
   Widget _supplierAutocomplete() => Padding(
         padding: const EdgeInsets.all(AppControlSpacing.margin),
@@ -536,6 +578,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
             );
           }).toList(),
           columnHeaders: const ['المورد', 'الهاتف'],
+          onAdd: (_) => _addLookupRecord('suppliers'),
           onChanged: (id) => setState(() => _supplierId = id),
           decoration: _compactDecoration('المورد'),
           textStyle: AppInputStyles.inputText.copyWith(fontSize: 18),
@@ -550,6 +593,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     required ValueChanged<String?> onChanged,
     List<String>? columnHeaders,
     List<String> Function(Map<String, Object?> row)? cellValues,
+    String? addType,
   }) => Padding(
         padding: const EdgeInsets.all(AppControlSpacing.margin),
         child: AppSelectionField(
@@ -561,6 +605,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
             cells: cellValues?.call(row) ?? [(row['name'] ?? '').toString()],
           )).toList(),
           columnHeaders: columnHeaders,
+          onAdd: addType == null ? null : (_) => _addLookupRecord(addType),
           onChanged: onChanged,
           decoration: _compactDecoration(label),
           textStyle: const TextStyle(
@@ -797,6 +842,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                 children: [
                   Expanded(flex: 4, child: _dropdown(
                     label: 'الصنف', value: _itemId, rows: _lookups['items'] ?? [],
+                    addType: 'items',
                     columnHeaders: const ['#', 'اسم الصنف', 'الوحدة', 'الكمية', 'المباع', 'المتبقي'],
                     cellValues: (row) => [
                       (row['code'] ?? '—').toString(),
