@@ -463,14 +463,24 @@ class AuthDatabase {
   Future<void> _migrateToSeparateTimeAndRemoveRecordFields(DatabaseExecutor db) async {
     await db.execute('PRAGMA defer_foreign_keys = ON');
 
-    // تحفظ تفاصيل السجلات التابعة قبل إعادة بناء الجداول الأب ذات علاقات الحذف المتتابع.
+    // تحفظ رؤوس العمليات وتفاصيلها مؤقتاً قبل حذف الجداول القديمة ذات العلاقات المتتابعة.
+    await db.execute('CREATE TABLE vehicles_v10_backup AS SELECT * FROM vehicles');
+    await db.execute('CREATE TABLE vehicle_drafts_v10_backup AS SELECT * FROM vehicle_drafts');
+    await db.execute('CREATE TABLE sales_v10_backup AS SELECT * FROM sales');
+    await db.execute('CREATE TABLE sales_drafts_v10_backup AS SELECT * FROM sales_drafts');
     await db.execute('CREATE TABLE vehicle_items_v10_backup AS SELECT * FROM vehicle_items');
     await db.execute('CREATE TABLE vehicle_draft_items_v10_backup AS SELECT * FROM vehicle_draft_items');
     await db.execute('CREATE TABLE sales_items_v10_backup AS SELECT * FROM sales_items');
     await db.execute('CREATE TABLE sales_draft_items_v10_backup AS SELECT * FROM sales_draft_items');
 
+    // تحذف الجداول القديمة بالترتيب الذي يحافظ على سلامة المفاتيح الخارجية.
+    await db.execute('DROP TABLE sales');
+    await db.execute('DROP TABLE sales_drafts');
+    await db.execute('DROP TABLE vehicles');
+    await db.execute('DROP TABLE vehicle_drafts');
+
     await db.execute('''
-      CREATE TABLE vehicles_v10 (
+      CREATE TABLE vehicles (
         id TEXT PRIMARY KEY,
         code INTEGER NOT NULL UNIQUE,
         supplier_id TEXT NOT NULL,
@@ -484,15 +494,7 @@ class AuthDatabase {
       )
     ''');
     await db.execute('''
-      INSERT INTO vehicles_v10
-      SELECT id, code, supplier_id, vehicle_number, driver_name, reference,
-             statement, date,
-             COALESCE(NULLIF(strftime('%H:%M:%S', date), ''), '00:00:00')
-      FROM vehicles
-    ''');
-
-    await db.execute('''
-      CREATE TABLE vehicle_drafts_v10 (
+      CREATE TABLE vehicle_drafts (
         id TEXT PRIMARY KEY,
         code INTEGER NOT NULL,
         supplier_id TEXT,
@@ -506,15 +508,7 @@ class AuthDatabase {
       )
     ''');
     await db.execute('''
-      INSERT INTO vehicle_drafts_v10
-      SELECT id, code, supplier_id, vehicle_number, driver_name, reference,
-             statement, date,
-             COALESCE(NULLIF(strftime('%H:%M:%S', date), ''), '00:00:00')
-      FROM vehicle_drafts
-    ''');
-
-    await db.execute('''
-      CREATE TABLE sales_v10 (
+      CREATE TABLE sales (
         id TEXT PRIMARY KEY,
         code INTEGER NOT NULL UNIQUE,
         employee_id TEXT NOT NULL,
@@ -533,17 +527,7 @@ class AuthDatabase {
       )
     ''');
     await db.execute('''
-      INSERT INTO sales_v10
-      SELECT id, code, employee_id, vehicle_id, sale_type, account_id,
-             account_name, reference, statement, date,
-             COALESCE(NULLIF(strftime('%H:%M:%S', created_at), ''),
-                      NULLIF(strftime('%H:%M:%S', date), ''), '00:00:00'),
-             total_quantity, total_amount
-      FROM sales
-    ''');
-
-    await db.execute('''
-      CREATE TABLE sales_drafts_v10 (
+      CREATE TABLE sales_drafts (
         id TEXT PRIMARY KEY,
         code INTEGER NOT NULL,
         employee_id TEXT,
@@ -558,30 +542,50 @@ class AuthDatabase {
         time TEXT NOT NULL
       )
     ''');
+
+    // تعيد الرؤوس مع فصل التاريخ عن الوقت وإسقاط حقول العملة والمستودع القديمة.
     await db.execute('''
-      INSERT INTO sales_drafts_v10
+      INSERT INTO vehicles
+      SELECT id, code, supplier_id, vehicle_number, driver_name, reference,
+             statement, date,
+             COALESCE(NULLIF(strftime('%H:%M:%S', date), ''), '00:00:00')
+      FROM vehicles_v10_backup
+    ''');
+    await db.execute('''
+      INSERT INTO vehicle_drafts
+      SELECT id, code, supplier_id, vehicle_number, driver_name, reference,
+             statement, date,
+             COALESCE(NULLIF(strftime('%H:%M:%S', date), ''), '00:00:00')
+      FROM vehicle_drafts_v10_backup
+    ''');
+    await db.execute('''
+      INSERT INTO sales
+      SELECT id, code, employee_id, vehicle_id, sale_type, account_id,
+             account_name, reference, statement, date,
+             COALESCE(NULLIF(strftime('%H:%M:%S', created_at), ''),
+                      NULLIF(strftime('%H:%M:%S', date), ''), '00:00:00'),
+             total_quantity, total_amount
+      FROM sales_v10_backup
+    ''');
+    await db.execute('''
+      INSERT INTO sales_drafts
       SELECT id, code, employee_id, vehicle_id, sale_type, account_id,
              account_name, reference, statement, date,
              COALESCE(NULLIF(strftime('%H:%M:%S', created_at), ''),
                       NULLIF(strftime('%H:%M:%S', date), ''), '00:00:00')
-      FROM sales_drafts
+      FROM sales_drafts_v10_backup
     ''');
 
-    // تحذف الجداول القديمة بعد نسخ التفاصيل، ثم تعاد الأسماء النهائية للجداول الجديدة.
-    await db.execute('DROP TABLE sales');
-    await db.execute('DROP TABLE sales_drafts');
-    await db.execute('DROP TABLE vehicles');
-    await db.execute('DROP TABLE vehicle_drafts');
-    await db.execute('ALTER TABLE vehicles_v10 RENAME TO vehicles');
-    await db.execute('ALTER TABLE vehicle_drafts_v10 RENAME TO vehicle_drafts');
-    await db.execute('ALTER TABLE sales_v10 RENAME TO sales');
-    await db.execute('ALTER TABLE sales_drafts_v10 RENAME TO sales_drafts');
-
-    // تستعاد تفاصيل العمليات بعد إنشاء الجداول الأب الجديدة.
+    // تستعاد تفاصيل الأصناف بعد استعادة رؤوس المركبات والمبيعات والمسودات.
     await db.execute('INSERT INTO vehicle_items SELECT * FROM vehicle_items_v10_backup');
     await db.execute('INSERT INTO vehicle_draft_items SELECT * FROM vehicle_draft_items_v10_backup');
     await db.execute('INSERT INTO sales_items SELECT * FROM sales_items_v10_backup');
     await db.execute('INSERT INTO sales_draft_items SELECT * FROM sales_draft_items_v10_backup');
+
+    await db.execute('DROP TABLE vehicles_v10_backup');
+    await db.execute('DROP TABLE vehicle_drafts_v10_backup');
+    await db.execute('DROP TABLE sales_v10_backup');
+    await db.execute('DROP TABLE sales_drafts_v10_backup');
     await db.execute('DROP TABLE vehicle_items_v10_backup');
     await db.execute('DROP TABLE vehicle_draft_items_v10_backup');
     await db.execute('DROP TABLE sales_items_v10_backup');
