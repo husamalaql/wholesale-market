@@ -50,17 +50,22 @@ class _ExpenseOperationsTablePageState extends State<ExpenseOperationsTablePage>
     final d=DateTime.tryParse(value?.toString()??'');if(d==null)return '—';
     return '${d.year}/${d.month.toString().padLeft(2,'0')}/${d.day.toString().padLeft(2,'0')}';
   }
+  /// يحول تاريخ العملية إلى اسم يوم الأسبوع بصورة مستقلة عن التاريخ.
+  String _weekday(Object? value){
+    final d=DateTime.tryParse(value?.toString()??'');if(d==null)return '—';
+    return const ['الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد'][d.weekday-1];
+  }
   Future<void> _excel() async{
     if(_exporting||_visible.isEmpty)return;
     setState(()=>_exporting=true);
     try{
       final book=xl.Excel.createExcel(),sheet=book['المصروفات'];
-      final headers=_general?['العملية','الصندوق','المصروفات','المبلغ','التاريخ','المرجع','البيان']:
-        ['العملية','المركبة','المورد','البائع','المصروفات','المبلغ','التاريخ','المرجع','البيان'];
+      final headers=_general?['العملية','الصندوق','المصروفات','المبلغ','اليوم','التاريخ','المرجع','البيان']:
+        ['العملية','المركبة','المورد','البائع','المصروفات','المبلغ','اليوم','التاريخ','المرجع','البيان'];
       sheet.appendRow(headers.map((v)=>xl.TextCellValue(v)).toList());
       for(final r in _visible){
-        final vals=_general?[r['code'],r['cash_box_name'],r['expense_names'],r['total_amount'],_date(r['date']),r['reference'],r['statement']]:
-          [r['code'],r['vehicle_number'],r['supplier_name'],r['employee_name'],r['expense_names'],r['total_amount'],_date(r['date']),r['reference'],r['statement']];
+        final vals=_general?[r['code'],r['cash_box_name'],r['expense_names'],r['total_amount'],_weekday(r['date']),_date(r['date']),r['reference'],r['statement']]:
+          [r['code'],r['vehicle_number'],r['supplier_name'],r['employee_name'],r['expense_names'],r['total_amount'],_weekday(r['date']),_date(r['date']),r['reference'],r['statement']];
         sheet.appendRow(vals.map((v)=>xl.TextCellValue((v??'—').toString())).toList());
       }
       final bytes=book.encode();if(bytes==null)throw StateError('Excel');
@@ -105,7 +110,9 @@ class _ExpenseOperationsTablePageState extends State<ExpenseOperationsTablePage>
                   SizedBox(width:52,child:Text('#${r['code']}',textAlign:TextAlign.center)),
                   Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                     Text(title,style:const TextStyle(fontWeight:FontWeight.w700)),
-                    Text('${r['expense_names']??'—'} • ${_date(r['date'])}',
+                    Text('${r['expense_names']??'—'}',
+                      style:const TextStyle(color:Colors.black54)),
+                    Text('${_weekday(r['date'])} • ${_date(r['date'])}',
                       style:const TextStyle(color:Colors.black54)),
                   ])),
                   Text(AppNumberFormat.format(r['total_amount']??0),
