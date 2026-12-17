@@ -125,8 +125,9 @@ class _UserProfilePageState extends State<UserProfilePage> {
   }) {
     final digitCount = _passwordType.digitCount;
     final numeric = digitCount != null;
-    return AppControlSpacing.wrap(TextFormField(
+    return AppTextFormField(
       controller: controller,
+      label: label,
       obscureText: !visible,
       obscuringCharacter: '●',
       keyboardType:
@@ -166,7 +167,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
         }
         return null;
       },
-    ));
+    );
   }
 
   @override
