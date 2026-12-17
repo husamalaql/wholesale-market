@@ -215,7 +215,7 @@ class _SalesTablePageState extends State<SalesTablePage> {
     const headers = [
       '#', 'اسم البائع', 'رقم تسجيل المركبة', 'المورد',
       'الحساب', 'الأصناف', 'الكمية', 'الإجمالي',
-      'العملة', 'النوع', 'التاريخ', 'الوقت',
+      'العملة', 'النوع', 'اليوم', 'التاريخ', 'الوقت',
     ];
     final document = pw.Document();
 
@@ -314,6 +314,7 @@ class _SalesTablePageState extends State<SalesTablePage> {
           AppNumberFormat.format(row['total_amount']),
           row['currency_symbol'],
           deferred ? 'آجل' : 'نقد',
+          _weekdayText(row['date']),
           _dateText(row['date']),
           _timeText(row['time']),
         ];
