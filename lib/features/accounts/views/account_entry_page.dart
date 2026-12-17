@@ -476,7 +476,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
             visualDensity: VisualDensity.compact,
           ),
           child: Transform.flip(
-            flipX: !forward,
+            flipX: forward,
             child: const AppSvgIcon(
               name: 'angle',
               size: 19,
