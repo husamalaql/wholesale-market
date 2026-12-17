@@ -98,7 +98,8 @@ class _DashboardOverviewState extends State<DashboardOverview>
   String _hijriDate(DateTime date) {
     try {
       HijriDate.setLocal('ar');
-      return HijriDate.fromDate(date).fullDate();
+      final hijri = HijriDate.fromDate(date);
+      return '${hijri.hDay} ${hijri.getLongMonthName()} ${hijri.hYear} هـ';
     } catch (_) {
       return 'تعذر تحويل التاريخ الهجري';
     }
@@ -131,7 +132,7 @@ class _DashboardOverviewState extends State<DashboardOverview>
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 18,
+                    fontSize: 20,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -142,7 +143,7 @@ class _DashboardOverviewState extends State<DashboardOverview>
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: const Color(0xFFE2F0E7),
-                    fontSize: 14,
+                    fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -165,7 +166,7 @@ class _DashboardOverviewState extends State<DashboardOverview>
                   weekday,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 25,
+                    fontSize: 28,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
