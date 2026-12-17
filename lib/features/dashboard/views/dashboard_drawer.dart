@@ -16,6 +16,7 @@ class DashboardDrawer extends StatefulWidget {
     required this.onOpenSettings,
     required this.onLogout,
     required this.onOpenVehicle,
+    required this.onOpenVehicleReturn,
     required this.onOpenSales,
     required this.onOpenInstitution,
     required this.onOpenAccount,
@@ -26,6 +27,7 @@ class DashboardDrawer extends StatefulWidget {
   final VoidCallback onOpenSettings;
   final VoidCallback onLogout;
   final VoidCallback onOpenVehicle;
+  final VoidCallback onOpenVehicleReturn;
   final VoidCallback onOpenSales;
   final VoidCallback onOpenInstitution;
   final ValueChanged<AccountType> onOpenAccount;
@@ -36,6 +38,7 @@ class DashboardDrawer extends StatefulWidget {
 
 class _DashboardDrawerState extends State<DashboardDrawer> {
   bool _showSetup = false;
+  bool _showVehicleOperations = false;
 
   static const _icons = <String, String>{
     'customers': 'drawer-users',
@@ -240,10 +243,27 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                               ),
                             ),
                         _item(
-                          label: 'تسجيل مركبة',
+                          label: 'عمليات تسجيل المركبات',
                           icon: 'drawer-truck',
-                          onTap: () => _closeAndRun(widget.onOpenVehicle),
+                          expandable: true,
+                          expanded: _showVehicleOperations,
+                          onTap: () => setState(() =>
+                              _showVehicleOperations = !_showVehicleOperations),
                         ),
+                        if (_showVehicleOperations) ...[
+                          _item(
+                            label: 'تسجيل المركبة',
+                            icon: 'drawer-truck',
+                            subItem: true,
+                            onTap: () => _closeAndRun(widget.onOpenVehicle),
+                          ),
+                          _item(
+                            label: 'مردود المركبة',
+                            icon: 'drawer-boxes',
+                            subItem: true,
+                            onTap: () => _closeAndRun(widget.onOpenVehicleReturn),
+                          ),
+                        ],
                         _item(
                           label: 'تسجيل المبيعات',
                           icon: 'drawer-boxes',
