@@ -137,25 +137,13 @@ class AuthPasswordFieldState extends State<AuthPasswordField>
           if (isNumeric) FilteringTextInputFormatter.digitsOnly,
           if (count != null) LengthLimitingTextInputFormatter(count),
         ],
-        style: AppInputStyles.inputText.copyWith(
-          fontSize: isNumeric ? 25 : AppInputStyles.inputText.fontSize,
-          letterSpacing: isNumeric ? 8 : 0,
-        ),
+        style: AppInputStyles.passwordTextStyle(numeric: isNumeric),
         onChanged: widget.onChanged,
         onSubmitted: widget.onSubmitted,
-        decoration: AppInputStyles.decoration(
+        decoration: AppInputStyles.passwordDecoration(
           label: widget.label,
-          hint: hint,
+          digitCount: count,
           error: _invalid,
-        ).copyWith(
-          counterText: '',
-          hintStyle: isNumeric
-              ? const TextStyle(
-                  color: Color(0xFFB8C2BC),
-                  fontSize: 23,
-                  letterSpacing: 8,
-                )
-              : null,
         ),
       ),
     ));
