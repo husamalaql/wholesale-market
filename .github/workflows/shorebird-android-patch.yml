@@ -28,7 +28,6 @@ concurrency:
 
 jobs:
   patch:
-    if: false
     name: Publish OTA patch for installed 1.0.8 release
     runs-on: ubuntu-latest
     timeout-minutes: 45
