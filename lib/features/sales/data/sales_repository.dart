@@ -134,13 +134,24 @@ class SalesRepository {
                WHERE si.vehicle_item_id = vi.id
                  AND (? IS NULL OR s.id <> ?)
              ), 0) AS sold_quantity,
-             vi.quantity - COALESCE((
-               SELECT SUM(si.quantity)
-               FROM sales_items si
-               JOIN sales s ON s.id = si.sales_id
-               WHERE si.vehicle_item_id = vi.id
-                 AND (? IS NULL OR s.id <> ?)
-             ), 0) AS remaining_quantity
+             COALESCE((
+               SELECT SUM(ri.quantity)
+               FROM vehicle_return_items ri
+               WHERE ri.vehicle_item_id = vi.id
+             ), 0) AS returned_quantity,
+             vi.quantity
+               - COALESCE((
+                   SELECT SUM(si.quantity)
+                   FROM sales_items si
+                   JOIN sales s ON s.id = si.sales_id
+                   WHERE si.vehicle_item_id = vi.id
+                     AND (? IS NULL OR s.id <> ?)
+                 ), 0)
+               - COALESCE((
+                   SELECT SUM(ri.quantity)
+                   FROM vehicle_return_items ri
+                   WHERE ri.vehicle_item_id = vi.id
+                 ), 0) AS remaining_quantity
       FROM vehicle_items vi
       JOIN items i ON i.id = vi.item_id
       WHERE vi.vehicle_id = ?
@@ -220,13 +231,19 @@ class SalesRepository {
 
       for (final entry in totalsBySource.entries) {
         final stockRows = await txn.rawQuery('''
-          SELECT vi.quantity - COALESCE((
-            SELECT SUM(si.quantity)
-            FROM sales_items si
-            JOIN sales s ON s.id = si.sales_id
-            WHERE si.vehicle_item_id = vi.id
-              AND (? IS NULL OR s.id <> ?)
-          ), 0) AS available
+          SELECT vi.quantity
+            - COALESCE((
+                SELECT SUM(si.quantity)
+                FROM sales_items si
+                JOIN sales s ON s.id = si.sales_id
+                WHERE si.vehicle_item_id = vi.id
+                  AND (? IS NULL OR s.id <> ?)
+              ), 0)
+            - COALESCE((
+                SELECT SUM(ri.quantity)
+                FROM vehicle_return_items ri
+                WHERE ri.vehicle_item_id = vi.id
+              ), 0) AS available
           FROM vehicle_items vi
           WHERE vi.id = ? AND vi.vehicle_id = ?
         ''', [id, id, entry.key, vehicleId]);
