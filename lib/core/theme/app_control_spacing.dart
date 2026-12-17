@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 
-/// يحدد الهامش الخارجي الموحد لعناصر الأزرار وحقول الإدخال.
+import 'app_styles.dart';
+
+/// يطبق الهوامش الخارجية الموحدة لعناصر التحكم.
 class AppControlSpacing {
   AppControlSpacing._();
 
-  static const double margin = 4;
-  static const double horizontalMargin = 2;
-  static const double verticalMargin = 4;
+  static const double margin =
+      AppStyles.controlHorizontalMargin + AppStyles.controlVerticalMargin;
+  static const double horizontalMargin = AppStyles.controlHorizontalMargin;
+  static const double verticalMargin = AppStyles.controlVerticalMargin;
 
-  /// يحيط عنصر التحكم بهامش أفقي ورأسي موحد.
+  /// يحيط عنصر التحكم بالمسافات المحددة مركزياً.
   static Widget wrap(Widget child) => Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: horizontalMargin,
