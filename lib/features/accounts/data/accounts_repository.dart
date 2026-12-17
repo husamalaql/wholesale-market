@@ -14,6 +14,7 @@ class AccountType {
     this.address = false,
     this.reference = false,
     this.unit = false,
+    this.commission = false,
     this.expenseType = false,
   });
 
@@ -24,12 +25,13 @@ class AccountType {
   final bool address;
   final bool reference;
   final bool unit;
+  final bool commission;
   final bool expenseType;
 
   static const all = <AccountType>[
     AccountType(table: 'customers', label: 'عميل', nameLabel: 'اسم العميل', phone: true, address: true),
     AccountType(table: 'suppliers', label: 'مورد', nameLabel: 'اسم المورد', phone: true, address: true),
-    AccountType(table: 'items', label: 'صنف', nameLabel: 'اسم الصنف', unit: true),
+    AccountType(table: 'items', label: 'صنف', nameLabel: 'اسم الصنف', unit: true, commission: true),
     AccountType(table: 'cash_boxes', label: 'صندوق', nameLabel: 'اسم الصندوق', reference: true),
     AccountType(table: 'employees', label: 'موظف', nameLabel: 'اسم الموظف', phone: true, address: true),
     AccountType(table: 'revenues', label: 'إيراد', nameLabel: 'اسم الإيراد'),
@@ -60,6 +62,9 @@ class AccountsRepository {
     String? address,
     String? reference,
     String? unit,
+    double? commissionValue,
+    double? commissionPercentage,
+    String? appliedCommission,
     String? expenseType,
     required bool active,
     List<Map<String, Object?>>? openingBalances,
@@ -80,6 +85,11 @@ class AccountsRepository {
       if (type.address) values['address'] = _clean(address);
       if (type.reference) values['reference'] = _clean(reference);
       if (type.unit) values['unit'] = _clean(unit);
+      if (type.commission) {
+        values['commission_value'] = commissionValue ?? 0;
+        values['commission_percentage'] = commissionPercentage ?? 0;
+        values['applied_commission'] = appliedCommission ?? 'value';
+      }
       if (type.expenseType) values['expense_type'] = expenseType;
       if (id == null) {
         await txn.insert(type.table, values, conflictAlgorithm: ConflictAlgorithm.abort);
