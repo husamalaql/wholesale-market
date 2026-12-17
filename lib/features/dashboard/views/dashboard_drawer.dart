@@ -180,9 +180,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                (widget.user?['full_name'] ??
-                                        widget.user?['username'] ??
-                                        '')
+                                (widget.user?['username'] ?? '')
                                     .toString(),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
