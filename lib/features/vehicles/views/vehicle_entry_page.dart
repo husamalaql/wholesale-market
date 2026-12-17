@@ -725,9 +725,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       ? 'سعر البيع ($_recordCurrencySymbol)'
       : 'سعر البيع';
 
-  String get _amountLabel => _recordCurrencySymbol?.isNotEmpty == true
-      ? 'المبلغ ($_recordCurrencySymbol)'
-      : 'المبلغ';
+  String get _amountLabel => 'المبلغ';
 
   String get _currencyText {
     final name = _recordCurrencyName ?? '';
