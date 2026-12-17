@@ -27,8 +27,10 @@ class VehiclesRepository {
         SELECT i.id, i.code, i.name, i.unit,
                COALESCE(SUM(vi.quantity), 0) AS total_quantity,
                COALESCE(SUM(COALESCE(sold.sold_quantity, 0)), 0) AS sold_quantity,
+               COALESCE(SUM(COALESCE(returned.returned_quantity, 0)), 0) AS returned_quantity,
                COALESCE(SUM(vi.quantity), 0) -
-                 COALESCE(SUM(COALESCE(sold.sold_quantity, 0)), 0) AS remaining_quantity
+                 COALESCE(SUM(COALESCE(sold.sold_quantity, 0)), 0) -
+                 COALESCE(SUM(COALESCE(returned.returned_quantity, 0)), 0) AS remaining_quantity
         FROM items i
         LEFT JOIN vehicle_items vi ON vi.item_id = i.id
         LEFT JOIN (
@@ -36,6 +38,11 @@ class VehiclesRepository {
           FROM sales_items
           GROUP BY vehicle_item_id
         ) sold ON sold.vehicle_item_id = vi.id
+        LEFT JOIN (
+          SELECT vehicle_item_id, SUM(quantity) AS returned_quantity
+          FROM vehicle_return_items
+          GROUP BY vehicle_item_id
+        ) returned ON returned.vehicle_item_id = vi.id
         WHERE i.status = 'active'
         GROUP BY i.id, i.code, i.name, i.unit
         ORDER BY i.name COLLATE NOCASE
