@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_styles.dart';
+import '../../../core/theme/app_toast_styles.dart';
 import '../../../core/theme/app_vehicle_table_styles.dart';
 import '../../../core/utils/app_number_format.dart';
 import '../../../shared/widgets/app_back_button.dart';
@@ -74,8 +75,9 @@ class _VehicleReturnEntryPageState extends State<VehicleReturnEntryPage> {
         _repository.lookups(), _repository.nextCode(), _repository.all(),
       ]);
       if (!mounted) return;
+      final lookups = results[0] as Map<String, List<Map<String, Object?>>>;
       setState(() {
-        _vehicles = results[0]['vehicles']!;
+        _vehicles = lookups['vehicles']!;
         _code = results[1] as int;
         _records = results[2] as List<Map<String, Object?>>;
         _loading = false;
@@ -518,7 +520,7 @@ class _VehicleReturnEntryPageState extends State<VehicleReturnEntryPage> {
                         constraints: const BoxConstraints(minWidth: 100, minHeight: 56),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          border: Border.all(color: AppInputStyles.borderColor),
+                          border: Border.all(color: AppStyles.inputBorder),
                           borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
                         ),
                         child: Text('# ${_code ?? '—'} #', style: AppInputStyles.inputText.copyWith(fontSize: 18)),
@@ -540,7 +542,7 @@ class _VehicleReturnEntryPageState extends State<VehicleReturnEntryPage> {
                       cells: [row['vehicle_number']?.toString() ?? '', row['supplier_name']?.toString() ?? '', row['supplier_phone']?.toString() ?? '—'],
                     )).toList(),
                     columnHeaders: const ['رقم المركبة', 'المورد', 'الهاتف'],
-                    onChanged: _busy ? null : _selectVehicle,
+                    onChanged: (value) { if (!_busy) _selectVehicle(value); },
                     decoration: _decoration('رقم تسجيل المركبة'),
                     textStyle: AppInputStyles.inputText.copyWith(fontSize: 18),
                   )),
