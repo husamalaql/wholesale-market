@@ -95,11 +95,11 @@ class _VehicleClosurePageState extends State<VehicleClosurePage> {
       setState(() {
         _vehicleId = id;
         _supplierName = vehicle['supplier_name']?.toString();
-        _sales = values[0];
-        _expenses = values[1];
+        _sales = values[0] as List<Map<String, Object?>>;
+        _expenses = values[1] as List<Map<String, Object?>>;
         _closed = active.isNotEmpty;
         _closureId = active.isEmpty ? null : active.first['id'] as String;
-        _code = active.isEmpty ? values[2] : active.first['code'] as int;
+        _code = active.isEmpty ? values[2] as int : active.first['code'] as int;
         if (active.isNotEmpty) {
           _code = active.first['code'] as int;
           _date = DateTime.tryParse(active.first['date']?.toString() ?? '') ?? DateTime.now();
