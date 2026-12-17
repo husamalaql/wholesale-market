@@ -737,7 +737,9 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                     : null,
               ),
               child: Text(
-                value.isEmpty ? 'اختر $label' : value,
+                value.isEmpty
+                    ? 'اختر ${label.startsWith('رقم ') ? label.substring(4) : label}'
+                    : value,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppInputStyles.inputText.copyWith(
