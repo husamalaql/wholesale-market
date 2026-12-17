@@ -11,6 +11,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_container_styles.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_styles.dart';
+import '../../../core/theme/app_text_sizes.dart';
 import '../../../core/theme/app_toast_styles.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_selection_dialog.dart';
@@ -267,7 +268,7 @@ class _HomePageState extends State<HomePage> {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: AppColors.textPrimary,
-                fontSize: 20,
+                fontSize: AppTextSizes.title,
                 fontWeight: FontWeight.w800,
               ),
             ),
