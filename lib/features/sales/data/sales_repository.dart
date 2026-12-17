@@ -71,7 +71,7 @@ class SalesRepository {
              COALESCE(ob.opening_signed, 0) AS opening_signed,
              COALESCE((
                SELECT SUM(s.total_amount - COALESCE((
-                 SELECT SUM(sr.total_amount) FROM sales_returns sr WHERE sr.sales_id = s.id
+                 SELECT SUM(sr.total_amount) FROM sales_returns sr WHERE sr.sales_id = s.id AND substr(sr.date, 1, 10) <= ?
                ), 0))
                FROM sales s
                WHERE s.account_id = a.id
@@ -91,7 +91,7 @@ class SalesRepository {
       WHERE a.status = 'active'
       ORDER BY a.code
     ''', [
-      saleType, dateText, dateText, code,
+      dateText, saleType, dateText, dateText, code,
       excludeSaleId, excludeSaleId, currencyName, currencySymbol,
     ]);
     return rows.map((row) {
