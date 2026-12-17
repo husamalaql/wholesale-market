@@ -49,7 +49,7 @@ class VehiclesRepository {
     };
   }
 
-  Future<void> save({
+  Future<String> save({
     String? id,
     int? code,
     required String supplierId,
@@ -62,12 +62,12 @@ class VehiclesRepository {
   }) async {
     if (items.isEmpty) throw StateError('أضف صنفاً واحداً على الأقل');
     final db = await _database.database;
+    final vehicleId = id ?? _uuid();
     await db.transaction((txn) async {
       final nextCode = code ??
           ((await txn.rawQuery(
             'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM vehicles',
           )).first['n'] as int);
-      final vehicleId = id ?? _uuid();
       final existingTime = id == null
           ? <Map<String, Object?>>[]
           : await txn.query('vehicles',
@@ -163,6 +163,7 @@ class VehiclesRepository {
       }
 
     });
+    return vehicleId;
   }
 
   Future<int> _nextItemCode(Transaction txn) async {
