@@ -36,6 +36,13 @@ class _VehicleClosureTablePageState extends State<VehicleClosureTablePage> {
     return '${d.year}/${d.month.toString().padLeft(2,'0')}/${d.day.toString().padLeft(2,'0')}';
   }
 
+  /// يعرض اسم يوم الأسبوع منفصلاً عن التاريخ.
+  String _weekday(Object? value) {
+    final d = DateTime.tryParse(value?.toString() ?? '');
+    if (d == null) return '—';
+    return const ['الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد'][d.weekday - 1];
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(automaticallyImplyLeading: false,
@@ -61,7 +68,9 @@ class _VehicleClosureTablePageState extends State<VehicleClosureTablePage> {
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('مركبة ${row['vehicle_number'] ?? '—'}',
                       style: const TextStyle(fontWeight: FontWeight.w800)),
-                    Text('${row['supplier_name'] ?? '—'} • ${_date(row['date'])}',
+                    Text('${row['supplier_name'] ?? '—'}',
+                      style: const TextStyle(color: AppColors.textSecondary)),
+                    Text('${_weekday(row['date'])} • ${_date(row['date'])}',
                       style: const TextStyle(color: AppColors.textSecondary)),
                   ])),
                   Text(active ? 'مقفلة' : 'ملغى',
