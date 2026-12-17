@@ -101,6 +101,13 @@ class _VehicleReturnTablePageState extends State<VehicleReturnTablePage> {
     return '${date.year.toString().padLeft(4, '0')}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}';
   }
 
+  /// يعرض يوم العملية في عمود مستقل عن التاريخ.
+  String _weekdayText(Object? value) {
+    final date = DateTime.tryParse(value?.toString() ?? '');
+    if (date == null) return '—';
+    return const ['الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد'][date.weekday - 1];
+  }
+
   String _timeText(Object? value) {
     final parts = (value ?? '').toString().split(':');
     return parts.length < 2 ? '—' : '${parts[0].padLeft(2, '0')}:${parts[1].padLeft(2, '0')}';
@@ -112,13 +119,13 @@ class _VehicleReturnTablePageState extends State<VehicleReturnTablePage> {
     try {
       final workbook = xl.Excel.createExcel();
       final sheet = workbook[_showDrafts ? 'مسودات مردود المركبات' : 'سجل مردود المركبات'];
-      const headers = ['الرقم التسلسلي', 'رقم المركبة', 'المورد', 'الهاتف', 'المرجع', 'البيان', 'الأصناف', 'إجمالي الكمية', 'التاريخ', 'الوقت'];
+      const headers = ['الرقم التسلسلي', 'رقم المركبة', 'المورد', 'الهاتف', 'المرجع', 'البيان', 'الأصناف', 'إجمالي الكمية', 'اليوم', 'التاريخ', 'الوقت'];
       sheet.appendRow(headers.map((value) => xl.TextCellValue(value)).toList());
       for (final row in _visible) {
         final values = [
           row['code'], row['vehicle_number'], row['supplier_name'], row['supplier_phone'],
           row['reference'], row['statement'], row['item_names'], row['total_quantity'],
-          _dateText(row['date']), _timeText(row['time']),
+          _weekdayText(row['date']), _dateText(row['date']), _timeText(row['time']),
         ];
         sheet.appendRow(values.map((value) => xl.TextCellValue((value ?? '—').toString())).toList());
       }
@@ -144,7 +151,7 @@ class _VehicleReturnTablePageState extends State<VehicleReturnTablePage> {
     const tableTop = 72.0;
     const rowHeight = 25.0;
     const scale = 2.0;
-    const headers = ['#', 'رقم المركبة', 'المورد', 'الهاتف', 'المرجع', 'البيان', 'الأصناف', 'الكمية', 'التاريخ', 'الوقت'];
+    const headers = ['#', 'رقم المركبة', 'المورد', 'الهاتف', 'المرجع', 'البيان', 'الأصناف', 'الكمية', 'اليوم', 'التاريخ', 'الوقت'];
     const width = pageWidth - margin * 2;
     final columnWidth = width / headers.length;
     const rowsPerPage = 18;
@@ -371,6 +378,7 @@ class _VehicleReturnTablePageState extends State<VehicleReturnTablePage> {
                                   DataColumn(label: Text('البيان')),
                                   DataColumn(label: Text('الأصناف')),
                                   DataColumn(label: Text('الكمية')),
+                                  DataColumn(label: Text('اليوم')),
                                   DataColumn(label: Text('التاريخ')),
                                   DataColumn(label: Text('الوقت')),
                                 ],
@@ -392,6 +400,7 @@ class _VehicleReturnTablePageState extends State<VehicleReturnTablePage> {
                                       DataCell(Text((row['statement'] ?? '—').toString())),
                                       DataCell(Text((row['item_names'] ?? '—').toString())),
                                       DataCell(Text((row['total_quantity'] ?? '—').toString())),
+                                      DataCell(Text(_weekdayText(row['date']))),
                                       DataCell(Text(_dateText(row['date']))),
                                       DataCell(Text(_timeText(row['time']))),
                                     ],
