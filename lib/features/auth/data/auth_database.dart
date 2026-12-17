@@ -13,7 +13,7 @@ class AuthDatabase {
     final databasePath = path.join(await getDatabasesPath(), 'wholesale_market.db');
     _database = await openDatabase(
       databasePath,
-      version: 16,
+      version: 17,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -76,6 +76,7 @@ class AuthDatabase {
           await _createExpenseOperationTables(db);
           await _createExpenseDraftTables(db);
         }
+        if (oldVersion < 17) await _migrateExpenseItemDescriptions(db);
       },
     );
     return _database!;
@@ -536,6 +537,7 @@ class AuthDatabase {
         expense_id TEXT NOT NULL,
         amount REAL NOT NULL CHECK (amount > 0),
         statement TEXT,
+        reference TEXT,
         FOREIGN KEY (operation_id) REFERENCES expense_operations(id) ON DELETE CASCADE,
         FOREIGN KEY (expense_id) REFERENCES expenses(id) ON DELETE RESTRICT
       )
@@ -570,12 +572,45 @@ class AuthDatabase {
         expense_id TEXT NOT NULL,
         amount REAL NOT NULL CHECK (amount > 0),
         statement TEXT,
+        reference TEXT,
         FOREIGN KEY (draft_id) REFERENCES expense_drafts(id) ON DELETE CASCADE,
         FOREIGN KEY (expense_id) REFERENCES expenses(id) ON DELETE RESTRICT
       )
     ''');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_expense_drafts_type_date ON expense_drafts(expense_type, date)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_expense_draft_items_draft ON expense_draft_items(draft_id)');
+  }
+
+  /// يضيف حقول البيان والمرجع لكل بند مع نقل بيانات السجلات القديمة دون فقدها.
+  Future<void> _migrateExpenseItemDescriptions(DatabaseExecutor db) async {
+    for (final table in ['expense_operation_items', 'expense_draft_items']) {
+      final columns = await db.rawQuery("PRAGMA table_info('$table')");
+      if (!columns.any((column) => column['name'] == 'reference')) {
+        await db.execute('ALTER TABLE $table ADD COLUMN reference TEXT');
+      }
+    }
+    await db.execute('''
+      UPDATE expense_operation_items
+      SET statement = COALESCE(statement, (
+        SELECT statement FROM expense_operations
+        WHERE expense_operations.id = expense_operation_items.operation_id
+      )),
+      reference = COALESCE(reference, (
+        SELECT reference FROM expense_operations
+        WHERE expense_operations.id = expense_operation_items.operation_id
+      ))
+    ''');
+    await db.execute('''
+      UPDATE expense_draft_items
+      SET statement = COALESCE(statement, (
+        SELECT statement FROM expense_drafts
+        WHERE expense_drafts.id = expense_draft_items.draft_id
+      )),
+      reference = COALESCE(reference, (
+        SELECT reference FROM expense_drafts
+        WHERE expense_drafts.id = expense_draft_items.draft_id
+      ))
+    ''');
   }
 
   /// ينشئ الأرصدة الافتتاحية مع لقطة نصية للعملة دون مفاتيح عملات خارجية.
