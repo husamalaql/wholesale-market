@@ -14,6 +14,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/theme/app_button_styles.dart';
 import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_styles.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
 import '../../../shared/widgets/app_back_button.dart';
@@ -396,7 +397,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: AppColors.textPrimary,
-                fontSize: 12,
+                fontSize: AppStyles.fontSize,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -435,7 +436,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 12,
+                              fontSize: AppStyles.fontSize,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
