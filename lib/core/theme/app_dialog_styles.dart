@@ -37,7 +37,7 @@ class AppDialogStyles {
         ),
       );
 
-  static BorderRadius get singleActionRadius => BorderRadius.vertical(
+  static BorderRadius get singleActionRadius => const BorderRadius.vertical(
         bottom: Radius.circular(panelRadius),
       );
 
