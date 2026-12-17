@@ -13,6 +13,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
+import '../../../core/theme/app_vehicle_table_styles.dart';
 import '../../../core/utils/app_number_format.dart';
 import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/widgets/app_message_dialog.dart';
@@ -131,24 +132,17 @@ class _VehicleClosurePageState extends State<VehicleClosurePage> {
 
   Widget _vehicleField() => AppControlSpacing.wrap(AppSelectionField(
     label: 'تسجيل المركبة', selectedValue: _vehicleId,
-    selectedText: _vehicle == null ? null : '#${_vehicle!['code']} - ${_vehicle!['vehicle_number']}',
+    selectedText: _vehicle == null ? null :
+      '#${_vehicle!['code']} - ${_vehicle!['supplier_name']}',
     options: _vehicles.map((row) => AppSelectionOption(
       value: row['id'].toString(),
-      label: '#${row['code']} - ${row['vehicle_number']}',
+      label: '#${row['code']} - ${row['supplier_name']}',
       cells: ['${row['code']}', '${row['vehicle_number']}', '${row['supplier_name']}'],
     )).toList(),
     columnHeaders: const ['رقم التسجيل', 'رقم المركبة', 'المورد'],
     onChanged: _busy || _closed ? (_) {} : _selectVehicle,
     decoration: _decoration('تسجيل المركبة'),
     textStyle: AppInputStyles.inputText.copyWith(fontSize: 18),
-  ));
-
-  Widget _supplierField() => AppControlSpacing.wrap(InputDecorator(
-    decoration: _decoration('المورد'),
-    child: Text(_supplierName ?? 'يظهر تلقائياً عند اختيار المركبة',
-      maxLines: 1, overflow: TextOverflow.ellipsis,
-      style: AppInputStyles.inputText.copyWith(fontSize: 18,
-        color: _supplierName == null ? Colors.grey : AppColors.textPrimary)),
   ));
 
   String _dateText(Object? value) {
@@ -344,28 +338,47 @@ class _VehicleClosurePageState extends State<VehicleClosurePage> {
     return const ['الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد'][d.weekday-1];
   }
 
+  /// يعرض جداول الإقفال باستخدام أبعاد وألوان الجداول الموحدة.
   Widget _table(List<String> headers, List<List<String>> rows, List<double> widths) =>
     Container(
-      decoration: BoxDecoration(color: Colors.white,
-        border: Border.all(color: const Color(0xFFDCE5DF)),
-        borderRadius: BorderRadius.circular(AppInputStyles.borderRadius)),
-      child: ClipRRect(borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
-        child: SingleChildScrollView(scrollDirection: Axis.horizontal,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: AppVehicleTableStyles.outerBorder,
+        borderRadius: BorderRadius.circular(AppVehicleTableStyles.borderRadius),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppVehicleTableStyles.clipRadius),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Row(children: [for (var i=0;i<headers.length;i++)
-              Container(width: widths[i], height: 40, color: AppColors.primary,
-                alignment: Alignment.center, child: Text(headers[i], textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)))]),
-            if (rows.isEmpty) SizedBox(width: widths.fold<double>(0,(a,b)=>a+b),height:42,
-              child: const Center(child: Text('لا توجد بيانات'))),
-            for (var r=0;r<rows.length;r++) Row(children: [
-              for (var i=0;i<headers.length;i++)
-                Container(width: widths[i], height: 40,
-                  color: r.isEven ? Colors.white : const Color(0xFFF1F6F4),
-                  alignment: Alignment.center, padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Text(rows[r][i], maxLines: 1, overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center, style: const TextStyle(fontSize: 13))),
+            Row(children: [for (var i = 0; i < headers.length; i++)
+              Container(
+                width: widths[i], height: AppVehicleTableStyles.headerHeight,
+                decoration: const BoxDecoration(
+                  color: AppVehicleTableStyles.headerBackground,
+                  border: Border(bottom: BorderSide(color: AppVehicleTableStyles.headerBottomBorder)),
+                ),
+                alignment: Alignment.center,
+                child: Text(headers[i], textAlign: TextAlign.center, style: AppVehicleTableStyles.headerText),
+              ),
             ]),
+            if (rows.isEmpty)
+              SizedBox(width: widths.fold<double>(0, (a, b) => a + b), height: 42,
+                child: const Center(child: Text('لا توجد بيانات'))),
+            for (var r = 0; r < rows.length; r++)
+              Row(children: [for (var i = 0; i < headers.length; i++)
+                Container(
+                  width: widths[i], height: AppVehicleTableStyles.rowHeight,
+                  decoration: BoxDecoration(
+                    color: r.isEven ? AppVehicleTableStyles.rowBackground : AppVehicleTableStyles.alternateRowBackground,
+                    border: const Border(bottom: BorderSide(color: AppVehicleTableStyles.rowDivider, width: .6)),
+                  ),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(rows[r][i], maxLines: 1, overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center, style: AppVehicleTableStyles.cellText),
+                ),
+              ]),
           ]),
         ),
       ),
@@ -445,7 +458,7 @@ class _VehicleClosurePageState extends State<VehicleClosurePage> {
               ),
             ],
           ),
-          _vehicleField(),_supplierField(),
+          _vehicleField(),
           Row(children:[Expanded(flex:3,child:_field(_statement,'البيان')),
             const SizedBox(width:5),Expanded(flex:1,child:_field(_reference,'المرجع'))]),
           if(_closed) const Padding(padding:EdgeInsets.all(4),
@@ -460,17 +473,40 @@ class _VehicleClosurePageState extends State<VehicleClosurePage> {
               style:TextButton.styleFrom(backgroundColor:_tab==1?AppColors.primary:const Color(0xFFE9EFEB),
                 foregroundColor:_tab==1?Colors.white:AppColors.textPrimary),child:const Text('المصروفات'))),
           ]),
-          if(_tab==0) _table(
-            const ['اليوم والتاريخ','الصنف','الوحدة','الكمية','سعر البيع','الإجمالي'],
-            _sales.map((r)=>[
-              '${_weekday(r['sale_date'])} ${_dateText(r['sale_date'])}',
-              '${r['item_name']}','${r['item_unit']}',
-              AppNumberFormat.format(r['quantity']),AppNumberFormat.format(r['selling_price']),
-              AppNumberFormat.format(r['amount']),
-            ]).toList(),const [145,105,60,65,85,85])
-          else _table(const ['التاريخ','إجمالي المصروفات'],
-            _expenses.map((r)=>[_dateText(r['expense_date']),AppNumberFormat.format(r['total_amount'])]).toList(),
-            const [150,170]),
+          if (_tab == 0) _table(
+            const ['اليوم', 'التاريخ', 'الصنف', 'الوحدة', 'الكمية', 'البيع', 'الإجمالي'],
+            [
+              ..._sales.map((r) => [
+                _weekday(r['sale_date']), _dateText(r['sale_date']),
+                '${r['item_name']}', '${r['item_unit']}',
+                AppNumberFormat.format(r['quantity']),
+                AppNumberFormat.format(r['selling_price']),
+                AppNumberFormat.format(r['amount']),
+              ]),
+              [
+                'الإجمالي', '—', '—', '—',
+                AppNumberFormat.format(_sales.fold<double>(0, (sum, row) => sum + (row['quantity'] as num).toDouble())),
+                '—',
+                AppNumberFormat.format(_sales.fold<double>(0, (sum, row) => sum + (row['amount'] as num).toDouble())),
+              ],
+            ],
+            const [82, 95, 110, 58, 72, 78, 88],
+          )
+          else _table(
+            const ['اليوم', 'التاريخ', 'الحساب', 'المبلغ'],
+            [
+              ..._expenses.map((r) => [
+                _weekday(r['expense_date']), _dateText(r['expense_date']),
+                (r['expense_name'] ?? '—').toString(),
+                AppNumberFormat.format(r['total_amount']),
+              ]),
+              [
+                'الإجمالي', '—', '—',
+                AppNumberFormat.format(_expenses.fold<double>(0, (sum, row) => sum + (row['total_amount'] as num).toDouble())),
+              ],
+            ],
+            const [82, 95, 145, 95],
+          ),
         ]),
       ),
   );
