@@ -31,7 +31,7 @@ class AppSvgIcon extends StatelessWidget {
     'drawer-wallet': 'wallet',
     'drawer-warehouse': 'building-warehouse',
     'drawer-settings': 'settings',
-    'drawer-chevron-left': 'chevron-left',
+    'drawer-chevron-right': 'chevron-right',
     'drawer-chevron-down': 'chevron-down',
     'drawer-edit': 'pencil',
     'drawer-logout': 'logout',
