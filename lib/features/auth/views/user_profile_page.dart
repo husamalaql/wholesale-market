@@ -175,20 +175,21 @@ class _UserProfilePageState extends State<UserProfilePage> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          foregroundColor: Theme.of(context).colorScheme.onSurface,
-          surfaceTintColor: Theme.of(context).colorScheme.surface,
+          backgroundColor: AppColors.pageAppBar,
+          foregroundColor: AppColors.pageAppBarForeground,
+          surfaceTintColor: AppColors.pageAppBar,
           title: const Text('بيانات المستخدم'),
           centerTitle: true,
           actions: [
             TextButton(
+              style: TextButton.styleFrom(foregroundColor: AppColors.dashboardBarIcon),
               onPressed: () => Navigator.of(context).maybePop(),
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text('رجوع'),
                   SizedBox(width: 8),
-                  AppSvgIcon(name: 'arrow-right', size: 20),
+                  AppSvgIcon(name: 'arrow-left', size: 20, color: AppColors.dashboardBarIcon),
                 ],
               ),
             ),
