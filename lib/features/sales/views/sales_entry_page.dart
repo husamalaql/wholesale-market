@@ -1005,7 +1005,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
       cellText: (row, key) => key == 'date'
           ? _dateText(row[key])
           : (row[key] ?? '—').toString(),
-      showSearchIcon: false,
       onAdd: (dialogContext) async {
         final created = await Navigator.of(dialogContext).push<Map<String, Object?>>(
           MaterialPageRoute<Map<String, Object?>>(
@@ -1759,6 +1758,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                             label: 'رقم تسجيل المركبة',
                             value: _vehicleId == null ? '' : _vehicleCodeText(),
                             onTap: _openVehicleDialog,
+                            showSearchIcon: false,
                           ),
                         ),
                       ],
