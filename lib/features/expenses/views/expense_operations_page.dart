@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
@@ -35,6 +36,7 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
   List<Map<String,Object?>> _items = [], _records = [];
   String? _vehicleId, _employeeId, _cashBoxId, _expenseId, _recordId, _draftId;
   int? _code;
+  String? _baseline;
   DateTime _date = DateTime.now();
   bool _loading = true, _busy = false, _sharing = false;
   bool get _general => widget.type == 'general';
@@ -100,12 +102,24 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
       _expenseId=null;_amount.clear();_lineStatement.clear();});
   }
 
-  Future<void> _saveDraft({String? id})=>_repo.saveDraft(id:id,type:widget.type,
-    employeeId:_employeeId,vehicleId:_vehicleId,cashBoxId:_cashBoxId,
-    reference:_reference.text,statement:_statement.text,date:_date,items:_items);
+  String _snapshot() => jsonEncode({
+    'vehicle': _vehicleId, 'employee': _employeeId, 'cashBox': _cashBoxId,
+    'reference': _reference.text, 'statement': _statement.text,
+    'date': _date.toIso8601String(),
+    'items': _items.map((row) => [row['expense_id'], row['amount'], row['statement']]).toList(),
+  });
 
-  Future<bool> _resolvePending() async{
-    if (_isDraft) {
+  bool get _hasChanges => _baseline != null && _snapshot() != _baseline;
+
+  Future<void> _saveDraft({String? id}) async {
+    await _repo.saveDraft(id:id,type:widget.type,employeeId:_employeeId,
+      vehicleId:_vehicleId,cashBoxId:_cashBoxId,reference:_reference.text,
+      statement:_statement.text,date:_date,items:_items);
+    _baseline = _snapshot();
+  }
+
+  Future<bool> _resolvePending() async {
+    if (_isDraft && _hasChanges) {
       final yes = await AppMessageDialog.show(context:context,title:'تحديث المسودة',
         message:'هل تريد حفظ التغييرات على المسودة الحالية؟',
         confirmText:'تحديث',cancelText:'متابعة دون تحديث',type:MessageDialogType.information);
@@ -116,7 +130,25 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
       }
       return true;
     }
-    if(!_hasData||_editing)return true;
+    if (_editing && _hasChanges) {
+      final yes = await AppMessageDialog.show(context:context,title:'حفظ التعديلات',
+        message:'هل تريد حفظ التعديلات على العملية قبل الانتقال؟',
+        confirmText:'حفظ',cancelText:'متابعة دون حفظ',type:MessageDialogType.information);
+      if (!mounted) return false;
+      if (yes) {
+        try {
+          await _repo.save(id:_recordId,type:widget.type,employeeId:_employeeId,
+            vehicleId:_vehicleId,cashBoxId:_cashBoxId,reference:_reference.text,
+            statement:_statement.text,date:_date,items:_items);
+          _baseline = _snapshot();
+        } catch(e) {
+          if(mounted)AppToast.show(context,message:e.toString().replaceFirst('Bad state: ',''),type:ToastType.error);
+          return false;
+        }
+      }
+      return true;
+    }
+    if (!_hasData || _editing || _isDraft) return true;
     final yes=await AppMessageDialog.show(context:context,title:'حفظ كمسودة',
       message:'هل تريد حفظ البيانات الحالية كمسودة قبل الانتقال؟',
       confirmText:'حفظ مسودة',cancelText:'تجاهل',type:MessageDialogType.information);
@@ -129,7 +161,7 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
   Future<void> _reset() async{
     setState((){_recordId=null;_draftId=null;_vehicleId=null;_employeeId=null;_cashBoxId=null;
       _expenseId=null;_items=[];_reference.clear();_statement.clear();_amount.clear();_lineStatement.clear();
-      _date=DateTime.now();_loading=true;});
+      _date=DateTime.now();_baseline=null;_loading=true;});
     try{final v=await Future.wait([_repo.nextCode(widget.type),_repo.all(widget.type)]);
       if(mounted)setState(() { _code=v[0] as int; _records=v[1] as List<Map<String,Object?>>; _loading=false; });
     }catch(_){if(mounted)setState(()=>_loading=false);}
@@ -166,6 +198,7 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
         _statement.text=r['statement']?.toString()??'';
         _date=DateTime.tryParse(r['date']?.toString()??'')??DateTime.now();
         _items=List<Map<String,Object?>>.from(r['items'] as List);_records=all;_loading=false;});
+      _baseline = _snapshot();
     }catch(_){if(mounted){setState(()=>_loading=false);AppToast.show(context,message:'تعذر تحميل العملية',type:ToastType.error);}}
   }
 
