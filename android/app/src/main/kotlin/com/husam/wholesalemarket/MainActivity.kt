@@ -1,11 +1,9 @@
 package com.husam.wholesalemarket
 
-import android.app.AlarmManager
-import android.app.PendingIntent
-import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
-import android.os.SystemClock
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -42,7 +40,7 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
-    /// يجدول فتح التطبيق مجدداً ثم ينهي العملية الحالية لتفعيل نسخة Shorebird الجديدة.
+    /// يفتح النشاط الرئيسي من جديد ثم ينهي العملية الحالية لتفعيل نسخة Shorebird الجديدة.
     private fun restartApplication(result: MethodChannel.Result) {
         val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
         if (launchIntent == null) {
@@ -58,22 +56,11 @@ class MainActivity : FlutterFragmentActivity() {
             Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         )
 
-        val restartPendingIntent = PendingIntent.getActivity(
-            this,
-            0,
-            launchIntent,
-            PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        alarmManager.set(
-            AlarmManager.ELAPSED_REALTIME,
-            SystemClock.elapsedRealtime() + 500,
-            restartPendingIntent
-        )
-
         result.success(true)
-        finishAffinity()
-        Process.killProcess(Process.myPid())
+        startActivity(launchIntent)
+
+        Handler(Looper.getMainLooper()).postDelayed({
+            Process.killProcess(Process.myPid())
+        }, 200)
     }
 }
