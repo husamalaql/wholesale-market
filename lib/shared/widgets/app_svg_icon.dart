@@ -46,6 +46,7 @@ class AppSvgIcon extends StatelessWidget {
     'wallet': 'wallet',
     'warehouse': 'building-warehouse',
     'arrow-right': 'arrow-right',
+    'arrow-left': 'arrow-left',
     'chevron-left': 'chevron-left',
     'angle': 'chevron-right',
     'pencil': 'pencil',
