@@ -48,7 +48,11 @@ class ExpenseOperationsRepository {
       if (type == 'truck')
         db.rawQuery('''
           SELECT v.id, v.code, v.vehicle_number, s.name AS supplier_name,
-                 s.phone AS supplier_phone
+                 s.phone AS supplier_phone,
+                 EXISTS(
+                   SELECT 1 FROM vehicle_closures vc
+                   WHERE vc.vehicle_id = v.id AND vc.status = 'closed'
+                 ) AS is_closed
           FROM vehicles v
           JOIN suppliers s ON s.id = v.supplier_id
           ORDER BY v.code DESC
