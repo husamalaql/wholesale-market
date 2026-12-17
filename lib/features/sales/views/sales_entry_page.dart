@@ -1661,7 +1661,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                     )
                   : const AppSvgIcon(
                       name: 'file-pdf',
-                      color: AppColors.dashboardBarIcon,
+                      color: AppStyles.exportPdf,
                       size: 23
                     ),
             ),
