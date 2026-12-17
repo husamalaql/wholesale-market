@@ -629,17 +629,25 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
   Widget _recordCodeField() => AppControlSpacing.wrap(
         IntrinsicWidth(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 90),
+            constraints: const BoxConstraints(minWidth: 100),
             child: InputDecorator(
               decoration: _compactDecoration('').copyWith(
                 labelText: null,
                 floatingLabelBehavior: FloatingLabelBehavior.never,
               ),
-              child: Center(
-                child: Text(
-                  _code?.toString() ?? '—',
-                  style: AppInputStyles.inputText.copyWith(fontSize: 18),
-                ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('#', style: TextStyle(color: AppColors.primary, fontSize: 18, fontWeight: FontWeight.w300)),
+                  const SizedBox(width: 3),
+                  Text(
+                    _code?.toString() ?? '—',
+                    style: AppInputStyles.inputText.copyWith(fontSize: 18),
+                  ),
+                  const SizedBox(width: 3),
+                  const Text('#', style: TextStyle(color: AppColors.primary, fontSize: 18, fontWeight: FontWeight.w300)),
+                ],
               ),
             ),
           ),
@@ -650,7 +658,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     final enabled = forward ? _canMoveNext : _canMovePrevious;
     return AppControlSpacing.wrap(
       SizedBox(
-        width: 56,
+        width: 48,
         height: 56,
         child: OutlinedButton(
           onPressed: enabled && !_busy
@@ -662,7 +670,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
           ).copyWith(
             padding: const WidgetStatePropertyAll(EdgeInsets.zero),
             minimumSize: const WidgetStatePropertyAll(Size.zero),
-            fixedSize: const WidgetStatePropertyAll(Size(56, 56)),
+            fixedSize: const WidgetStatePropertyAll(Size(48, 56)),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             visualDensity: VisualDensity.compact,
           ),
