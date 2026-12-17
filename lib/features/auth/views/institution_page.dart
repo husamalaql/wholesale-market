@@ -196,41 +196,25 @@ class _InstitutionPageState extends State<InstitutionPage> {
         ),
       );
 
+  /// يعرض شعار المؤسسة داخل صورة دائرية قابلة للنقر لاختيار صورة بديلة.
   Widget _logoPicker() => AppControlSpacing.wrap(
-        InkWell(
-          onTap: _busy ? null : _pickLogo,
-          borderRadius: BorderRadius.circular(AppStyles.imagePickerRadius),
-          child: Container(
-            height: 116,
-            width: double.infinity,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(AppStyles.imagePickerRadius),
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.22),
-              ),
+        Center(
+          child: InkWell(
+            onTap: _busy ? null : _pickLogo,
+            borderRadius: BorderRadius.circular(48),
+            child: CircleAvatar(
+              radius: 48,
+              backgroundColor: AppColors.primary.withValues(alpha: .10),
+              backgroundImage:
+                  _logoBytes == null ? null : MemoryImage(_logoBytes!),
+              child: _logoBytes == null
+                  ? const AppSvgIcon(
+                      name: 'store',
+                      color: AppColors.primary,
+                      size: 40,
+                    )
+                  : null,
             ),
-            alignment: Alignment.center,
-            child: _logoBytes == null
-                ? const Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AppSvgIcon(
-                        name: 'store',
-                        color: AppColors.primary,
-                        size: 34,
-                      ),
-                      SizedBox(height: 5),
-                      Text('صورة المؤسسة'),
-                    ],
-                  )
-                : Image.memory(
-                    _logoBytes!,
-                    width: double.infinity,
-                    height: 116,
-                    fit: BoxFit.contain,
-                  ),
           ),
         ),
       );
@@ -313,26 +297,17 @@ class _InstitutionPageState extends State<InstitutionPage> {
                             Expanded(child: _logoPicker()),
                           ],
                         ),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _field(
-                                _phone,
-                                'الهاتف',
-                                keyboardType: TextInputType.phone,
-                              ),
-                            ),
-                            Expanded(child: _field(_address, 'العنوان')),
-                          ],
+                        _field(
+                          _phone,
+                          'الهاتف',
+                          keyboardType: TextInputType.phone,
                         ),
+                        _field(_address, 'العنوان'),
+                        _field(_owner, 'اسم المالك'),
                         Row(
                           children: [
                             Expanded(
-                              flex: 4,
-                              child: _field(_owner, 'اسم المالك'),
-                            ),
-                            Expanded(
-                              flex: 2,
+                              flex: 3,
                               child: _field(
                                 _currencyName,
                                 'العملة',
@@ -343,7 +318,6 @@ class _InstitutionPageState extends State<InstitutionPage> {
                               ),
                             ),
                             Expanded(
-                              flex: 1,
                               child: _field(
                                 _currencySymbol,
                                 'رمزها',
