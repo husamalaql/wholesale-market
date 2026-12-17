@@ -611,13 +611,14 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
           ),
           actions: [
             TextButton(
+              style: TextButton.styleFrom(foregroundColor: AppColors.dashboardBarIcon),
               onPressed: () => Navigator.of(context).maybePop(),
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text('رجوع'),
                   SizedBox(width: 8),
-                  AppSvgIcon(name: 'arrow-right', size: 20),
+                  AppSvgIcon(name: 'arrow-left', size: 20, color: AppColors.dashboardBarIcon),
                 ],
               ),
             ),
