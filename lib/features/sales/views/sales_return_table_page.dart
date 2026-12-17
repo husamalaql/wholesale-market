@@ -217,7 +217,7 @@ class _SalesReturnTablePageState extends State<SalesReturnTablePage> {
           row['code'], row['sales_code'], row['employee_name'], row['account_name'],
           row['sale_type'] == 'deferred' ? 'آجل' : 'نقد', row['reference'], row['statement'],
           row['item_names'], row['total_quantity'], row['total_amount'],
-          _dateText(row['date']), _timeText(row['time']),
+          _weekdayText(row['date']), _dateText(row['date']), _timeText(row['time']),
         ];
         for (var i = 0; i < values.length; i++) {
           drawText((values[i] ?? '—').toString(), pageWidth - margin - (i + 1) * columnWidth,
