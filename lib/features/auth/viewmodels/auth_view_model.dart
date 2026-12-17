@@ -283,6 +283,12 @@ class AuthViewModel extends ChangeNotifier {
     }
   }
 
+  /// يحدّث بيانات المؤسسة الحالية ويُشعر الواجهات المرتبطة بها بالتغيير.
+  void updateCurrentInstitution(Map<String, Object?> institution) {
+    currentInstitution = institution;
+    notifyListeners();
+  }
+
   void logout() {
     errorMessage = null;
     status = AuthStatus.login;
