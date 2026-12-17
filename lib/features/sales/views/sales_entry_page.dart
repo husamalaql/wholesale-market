@@ -1648,9 +1648,12 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     return '—';
   }
 
+  /// يعرض رقم التسجيل واسم المورد في حقل اختيار المركبة.
   String _vehicleCodeText() {
     final vehicle = _vehicleById(_vehicleId);
-    return vehicle == null ? '—' : vehicle['code'].toString();
+    return vehicle == null
+        ? '—'
+        : '#${vehicle['code']} - ${vehicle['supplier_name'] ?? '—'}';
   }
 
   @override
