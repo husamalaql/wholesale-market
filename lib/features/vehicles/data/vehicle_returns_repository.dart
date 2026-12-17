@@ -98,6 +98,7 @@ class VehicleReturnsRepository {
   /// يحفظ المردود وتفاصيله ذرياً مع إعادة فحص الكميات داخل المعاملة.
   Future<String> save({
     String? id,
+    String? draftId,
     int? code,
     required String vehicleId,
     String? reference,
@@ -117,8 +118,15 @@ class VehicleReturnsRepository {
       final existing = id == null
           ? <Map<String, Object?>>[]
           : await txn.query('vehicle_returns', columns: ['time'], where: 'id = ?', whereArgs: [returnId], limit: 1);
+      final draftRows = id == null && draftId != null
+          ? await txn.query('vehicle_return_drafts', columns: ['time'],
+              where: 'id = ?', whereArgs: [draftId], limit: 1)
+          : <Map<String, Object?>>[];
       final nextCode = code ??
           ((await txn.rawQuery('SELECT COALESCE(MAX(code), 0) + 1 AS n FROM vehicle_returns')).first['n'] as int);
+      final recordTime = existing.isNotEmpty
+          ? existing.first['time']
+          : (draftRows.isNotEmpty ? draftRows.first['time'] : _time());
       final sourceTotals = <String, double>{};
       for (final item in items) {
         final sourceId = item['vehicle_item_id'] as String?;
@@ -155,7 +163,7 @@ class VehicleReturnsRepository {
         'reference': _clean(reference),
         'statement': _clean(statement),
         'date': date.toIso8601String(),
-        'time': existing.isEmpty ? _time() : existing.first['time'],
+        'time': recordTime,
       }, conflictAlgorithm: ConflictAlgorithm.replace);
       await txn.delete('vehicle_return_items', where: 'return_id = ?', whereArgs: [returnId]);
       for (final item in items) {
@@ -167,6 +175,9 @@ class VehicleReturnsRepository {
           'item_id': item['item_id'],
           'quantity': item['quantity'],
         });
+      }
+      if (draftId != null) {
+        await txn.delete('vehicle_return_drafts', where: 'id = ?', whereArgs: [draftId]);
       }
     });
     return returnId;
@@ -313,7 +324,9 @@ class VehicleReturnsRepository {
                   ELSE CAST(ri.quantity AS TEXT) END) || ' ' || i.name, '، ')
               FROM vehicle_return_draft_items ri
               JOIN items i ON i.id = ri.item_id
-              WHERE ri.draft_id = d.id) AS item_names
+              WHERE ri.draft_id = d.id) AS item_names,
+             (SELECT COALESCE(SUM(ri.quantity), 0)
+              FROM vehicle_return_draft_items ri WHERE ri.draft_id = d.id) AS total_quantity
       FROM vehicle_return_drafts d
       LEFT JOIN vehicles v ON v.id = d.vehicle_id
       LEFT JOIN suppliers s ON s.id = v.supplier_id
@@ -331,25 +344,19 @@ class VehicleReturnsRepository {
     await db.delete('vehicle_return_drafts', where: 'id = ?', whereArgs: [id]);
   }
 
-  /// يحول المسودة إلى مردود محفوظ داخل معاملة واحدة.
+  /// يحول المسودة إلى مردود محفوظ ضمن معاملة الحفظ نفسها.
   Future<String> promoteDraft(String draftId, {
     required String vehicleId,
     String? reference,
     String? statement,
     required DateTime date,
     required List<Map<String, Object?>> items,
-  }) async {
-    final db = await _database.database;
-    final draftRows = await db.query(
-      'vehicle_return_drafts', columns: ['time'], where: 'id = ?', whereArgs: [draftId], limit: 1,
-    );
-    final savedId = await save(
-      vehicleId: vehicleId, reference: reference, statement: statement,
-      date: date, items: items,
-    );
-    await db.update('vehicle_returns', {'time': draftRows.isEmpty ? _time() : draftRows.first['time']},
-        where: 'id = ?', whereArgs: [savedId]);
-    await deleteDraft(draftId);
-    return savedId;
-  }
+  }) => save(
+    draftId: draftId,
+    vehicleId: vehicleId,
+    reference: reference,
+    statement: statement,
+    date: date,
+    items: items,
+  );
 }
