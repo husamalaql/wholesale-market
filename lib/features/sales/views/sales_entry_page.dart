@@ -44,6 +44,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
   final _quantity = TextEditingController();
   final _sellingPrice = TextEditingController();
   final _quantityFocusNode = FocusNode();
+  final _quantityFieldKey = GlobalKey<AppTextFormFieldState>();
+  final _sellingPriceFieldKey = GlobalKey<AppTextFormFieldState>();
 
   Map<String, List<Map<String, Object?>>> _lookups = {};
   List<Map<String, Object?>> _availableItems = [];
@@ -305,12 +307,16 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     final source = _selectedVehicleItem;
     final quantity = _quantityInput;
     final price = AppNumberFormat.parse(_sellingPrice.text);
-    if (source == null || quantity == null || price == null) {
-      AppToast.show(context, message: 'حدد الصنف والكمية وسعر البيع');
+    if (source == null) {
+      AppToast.show(context, message: 'اختر الصنف');
       return;
     }
-    if (quantity <= 0 || price < 0) {
-      AppToast.show(context, message: 'أدخل كمية وسعر بيع صحيحين');
+    if (quantity == null || quantity <= 0) {
+      _quantityFieldKey.currentState?.showInvalid('أدخل كمية صحيحة');
+      return;
+    }
+    if (price == null || price < 0) {
+      _sellingPriceFieldKey.currentState?.showInvalid('أدخل سعر بيع صحيحاً');
       return;
     }
     if (quantity > _availableForSelected) {
@@ -384,7 +390,11 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
   }
 
   Future<void> _save() async {
-    if (_busy || (_editing && !_hasChanges)) return;
+    if (_busy) return;
+    if (_editing && !_hasChanges) {
+      AppToast.show(context, message: 'لا توجد تغييرات لحفظها', type: ToastType.info);
+      return;
+    }
     if (_employeeId == null) {
       AppToast.show(context, message: 'اختر الموظف');
       return;
@@ -627,7 +637,10 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
               child: Center(
                 child: Text(
                   _code?.toString() ?? '—',
-                  style: AppInputStyles.inputText.copyWith(fontSize: 18),
+                  style: AppInputStyles.inputText.copyWith(
+                  fontSize: 18,
+                  color: value.isEmpty ? AppStyles.inputHint : AppInputStyles.inputText.color,
+                ),
                 ),
               ),
             ),
@@ -727,7 +740,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                     : null,
               ),
               child: Text(
-                value.isEmpty ? 'اختر' : value,
+                value.isEmpty ? 'اختر $label' : value,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppInputStyles.inputText.copyWith(fontSize: 18),
@@ -1603,9 +1616,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     }
   }
 
-  String get _salePriceLabel => _recordCurrencySymbol?.isNotEmpty == true
-      ? 'البيع ($_recordCurrencySymbol)'
-      : 'البيع';
+  String get _salePriceLabel => 'البيع';
 
   String get _amountHeader => 'المبلغ';
 
@@ -1748,11 +1759,11 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                          flex: 5,
+                          flex: 3,
                           child: _field(_statement, 'البيان'),
                         ),
                         Expanded(
-                          flex: 2,
+                          flex: 1,
                           child: _field(_reference, 'المرجع'),
                         ),
                       ],
@@ -1820,6 +1831,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                             child: _field(
                               _quantity,
                               'الكمية',
+                              fieldKey: _quantityFieldKey,
                               keyboardType:
                                   const TextInputType.numberWithOptions(
                                 decimal: true,
@@ -1839,6 +1851,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                             child: _field(
                               _sellingPrice,
                               _salePriceLabel,
+                              fieldKey: _sellingPriceFieldKey,
                               keyboardType:
                                   const TextInputType.numberWithOptions(
                                 decimal: true,
