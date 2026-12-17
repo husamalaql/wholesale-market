@@ -177,27 +177,25 @@ class _DashboardOverviewState extends State<DashboardOverview>
     );
   }
 
+  /// يفصل أقسام لوحة التحكم بعناوين واضحة وخط هادئ.
   Widget _sectionTitle(String title) => Padding(
-        padding: const EdgeInsets.only(bottom: 10, top: 20),
+        padding: const EdgeInsets.only(bottom: 9, top: 19),
         child: Row(
           children: [
-            Container(
-              width: 4,
-              height: 22,
-              decoration: BoxDecoration(
-                color: AppStyles.primary,
-                borderRadius: BorderRadius.circular(4),
+            Text(
+              title,
+              style: const TextStyle(
+                color: AppStyles.textPrimary,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(width: 9),
-            Expanded(
-              child: Text(
-                title,
-                style: const TextStyle(
-                  color: AppStyles.textPrimary,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Divider(
+                height: 1,
+                thickness: 1,
+                color: Color(0xFFE1E7E3),
               ),
             ),
           ],
@@ -345,7 +343,18 @@ class _DashboardOverviewState extends State<DashboardOverview>
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'تسجيل #$code  •  $dateText  •  $itemCount أصناف  •  $invoiceCount فواتير',
+                      'تسجيل #$code  •  $dateText',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF7A857F),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$itemCount أصناف  •  $invoiceCount فواتير',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -398,15 +407,8 @@ class _DashboardOverviewState extends State<DashboardOverview>
 
   BoxDecoration get _cardDecoration => BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE6ECE8)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x080D3828),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: const Color(0xFFE1E8E3)),
       );
 
   /// يعرض صافي المبيعات بوضوح مع مؤشرات إجمالي البيع والمرتجعات والفواتير.
