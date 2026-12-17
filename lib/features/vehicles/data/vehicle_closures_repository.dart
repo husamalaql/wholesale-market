@@ -81,11 +81,14 @@ class VehicleClosuresRepository {
     final db = await _database.database;
     return db.rawQuery('''
       SELECT substr(eo.date, 1, 10) AS expense_date,
-             SUM(eo.total_amount) AS total_amount
+             e.name AS expense_name,
+             SUM(eoi.amount) AS total_amount
       FROM expense_operations eo
+      JOIN expense_operation_items eoi ON eoi.operation_id = eo.id
+      JOIN expenses e ON e.id = eoi.expense_id
       WHERE eo.expense_type = 'truck' AND eo.vehicle_id = ?
-      GROUP BY substr(eo.date, 1, 10)
-      ORDER BY expense_date
+      GROUP BY substr(eo.date, 1, 10), e.id, e.name
+      ORDER BY expense_date, expense_name COLLATE NOCASE
     ''', [vehicleId]);
   }
 
