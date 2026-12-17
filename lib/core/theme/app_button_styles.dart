@@ -34,7 +34,7 @@ class AppButtonStyles {
             return pressedColor ?? color;
           }
           if (states.contains(WidgetState.disabled)) {
-            return color.withValues(alpha: .35);
+            return color.withValues(alpha: AppStyles.buttonDisabledOpacity);
           }
           return color;
         }),
@@ -69,7 +69,7 @@ class AppButtonStyles {
         backgroundColor: color,
         foregroundColor: AppColors.white,
         minimumSize: const Size.fromHeight(AppStyles.homeButtonHeight),
-        elevation: 0,
+        elevation: AppStyles.buttonElevation,
         padding: AppStyles.buttonPadding,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(borderRadius),
