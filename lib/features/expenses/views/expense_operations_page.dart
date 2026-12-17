@@ -104,7 +104,18 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
     reference:_reference.text,statement:_statement.text,date:_date,items:_items);
 
   Future<bool> _resolvePending() async{
-    if(!_hasData||_editing||_isDraft)return true;
+    if (_isDraft) {
+      final yes = await AppMessageDialog.show(context:context,title:'تحديث المسودة',
+        message:'هل تريد حفظ التغييرات على المسودة الحالية؟',
+        confirmText:'تحديث',cancelText:'متابعة دون تحديث',type:MessageDialogType.information);
+      if (!mounted) return false;
+      if (yes) {
+        try { await _saveDraft(id:_draftId); }
+        catch(e) { if(mounted)AppToast.show(context,message:e.toString(),type:ToastType.error); return false; }
+      }
+      return true;
+    }
+    if(!_hasData||_editing)return true;
     final yes=await AppMessageDialog.show(context:context,title:'حفظ كمسودة',
       message:'هل تريد حفظ البيانات الحالية كمسودة قبل الانتقال؟',
       confirmText:'حفظ مسودة',cancelText:'تجاهل',type:MessageDialogType.information);
@@ -155,6 +166,29 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
         _date=DateTime.tryParse(r['date']?.toString()??'')??DateTime.now();
         _items=List<Map<String,Object?>>.from(r['items'] as List);_records=all;_loading=false;});
     }catch(_){if(mounted){setState(()=>_loading=false);AppToast.show(context,message:'تعذر تحميل العملية',type:ToastType.error);}}
+  }
+
+  int get _recordIndex => _records.indexWhere((row) => row['id'] == _recordId);
+
+  Future<void> _navigate({required bool forward}) async {
+    if (_busy || !_editing) return;
+    final index = _recordIndex;
+    final target = index + (forward ? -1 : 1);
+    if (index < 0 || target < 0 || target >= _records.length) return;
+    await _loadRecord(_records[target]['id'] as String, false);
+  }
+
+  Widget _navigationButton({required bool forward}) {
+    final index = _recordIndex;
+    final enabled = _editing && index >= 0 &&
+      (forward ? index > 0 : index < _records.length - 1);
+    return SizedBox(width:48,height:56,child:OutlinedButton(
+      onPressed:enabled&&!_busy?()=>_navigate(forward:forward):null,
+      style:OutlinedButton.styleFrom(padding:EdgeInsets.zero,minimumSize:Size.zero,
+        fixedSize:const Size(48,56),tapTargetSize:MaterialTapTargetSize.shrinkWrap),
+      child:Transform.flip(flipX:forward,
+        child:const AppSvgIcon(name:'angle',size:19,color:AppColors.primary)),
+    ));
   }
 
   Future<void> _history() async{
@@ -222,7 +256,11 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
             Expanded(child:_action('حذف','trash',AppColors.error,_busy||(!_editing&&!_isDraft)?null:_delete)),
             Expanded(child:_action('جديد','plus',const Color(0xFF9A6A20),_busy?null:_new)),
           ]),
-          Row(textDirection:TextDirection.ltr,children:[Expanded(child:_dateField()),const SizedBox(width:5),_codeField()]),
+          Row(textDirection:TextDirection.ltr,children:[
+            Expanded(child:_dateField()),const SizedBox(width:3),
+            _navigationButton(forward:true),const SizedBox(width:2),_codeField(),
+            const SizedBox(width:2),_navigationButton(forward:false),
+          ]),
           if(!_general)...[
             _select('employees','البائع',_employeeId,(v)=>setState(()=>_employeeId=v)),
             _select('vehicles','تسجيل المركبة',_vehicleId,(v)=>setState(()=>_vehicleId=v),
