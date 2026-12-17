@@ -1534,9 +1534,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
       ? 'البيع ($_recordCurrencySymbol)'
       : 'البيع';
 
-  String get _amountHeader => _recordCurrencySymbol?.isNotEmpty == true
-      ? 'المبلغ ($_recordCurrencySymbol)'
-      : 'المبلغ';
+  String get _amountHeader => 'المبلغ';
 
   String get _currencyText {
     final name = _recordCurrencyName ?? '';
@@ -1574,9 +1572,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                     )
                   : const AppSvgIcon(
                       name: 'file-pdf',
-                      color: Color(0xFFD32F2F),
-                      size: 23,
-                      useColorFilter: false,
+                      color: AppColors.dashboardBarIcon,
+                      size: 23
                     ),
             ),
             const AppBackButton(),
