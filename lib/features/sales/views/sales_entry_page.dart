@@ -21,6 +21,7 @@ import '../../../shared/widgets/app_message_dialog.dart';
 import '../../../shared/widgets/app_selection_dialog.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../../shared/widgets/app_text_form_field.dart';
 import '../../accounts/data/accounts_repository.dart';
 import '../../accounts/views/account_entry_page.dart';
 import '../../vehicles/views/vehicle_entry_page.dart';
@@ -1168,18 +1169,18 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     List<TextInputFormatter>? inputFormatters,
     ValueChanged<String>? onChanged,
     FocusNode? focusNode,
+    GlobalKey<AppTextFormFieldState>? fieldKey,
   }) =>
-      Padding(
-        padding: const EdgeInsets.all(AppControlSpacing.margin),
-        child: TextFormField(
-          controller: controller,
-          keyboardType: keyboardType,
-          inputFormatters: inputFormatters,
-          focusNode: focusNode,
-          decoration: _compactDecoration(label),
-          style: AppInputStyles.inputText.copyWith(fontSize: 18),
-          onChanged: onChanged,
-        ),
+      AppTextFormField(
+        key: fieldKey,
+        controller: controller,
+        label: label,
+        keyboardType: keyboardType,
+        inputFormatters: inputFormatters,
+        focusNode: focusNode,
+        decoration: _compactDecoration(label),
+        style: AppInputStyles.inputText.copyWith(fontSize: 18),
+        onChanged: onChanged,
       );
 
   Widget _action(
