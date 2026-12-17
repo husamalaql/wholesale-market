@@ -12,12 +12,12 @@ class AppContainerStyles {
   static BoxDecoration get authCard => BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(controlRadius),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.32)),
+        border: Border.all(color: AppStyles.authCardBorder),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x12000000),
-            blurRadius: 18,
-            offset: Offset(0, 6),
+            color: AppStyles.authCardShadow,
+            blurRadius: AppStyles.authCardShadowBlur,
+            offset: AppStyles.authCardShadowOffset,
           ),
         ],
       );
