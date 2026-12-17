@@ -690,8 +690,7 @@ class _HomePageState extends State<HomePage> {
               ),
             );
             if (institution != null) {
-              _auth.currentInstitution = institution;
-              _auth.notifyListeners();
+              _auth.updateCurrentInstitution(institution);
             }
           },
           onOpenAccount: (type) => Navigator.of(context).push(
