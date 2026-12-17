@@ -216,6 +216,15 @@ class VehiclesRepository {
     if (returns.isNotEmpty) {
       throw StateError('لا يمكن حذف تسجيل مركبة مرتبط بمردودات');
     }
+    final expenses = await db.query(
+      'expense_operations', columns: ['id'], where: 'vehicle_id = ?', whereArgs: [id], limit: 1,
+    );
+    final expenseDrafts = await db.query(
+      'expense_drafts', columns: ['id'], where: 'vehicle_id = ?', whereArgs: [id], limit: 1,
+    );
+    if (expenses.isNotEmpty || expenseDrafts.isNotEmpty) {
+      throw StateError('لا يمكن حذف تسجيل مركبة مرتبط بمصروفات');
+    }
     await db.delete('vehicles', where: 'id = ?', whereArgs: [id]);
   }
 
