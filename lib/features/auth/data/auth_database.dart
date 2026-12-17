@@ -591,10 +591,20 @@ class AuthDatabase {
     }
     await db.execute('''
       UPDATE expense_operation_items
-      SET statement = COALESCE(statement, (
-        SELECT statement FROM expense_operations
-        WHERE expense_operations.id = expense_operation_items.operation_id
-      )),
+      SET statement = CASE
+        WHEN COALESCE(statement, '') = '' THEN (
+          SELECT statement FROM expense_operations
+          WHERE expense_operations.id = expense_operation_items.operation_id
+        )
+        WHEN COALESCE((
+          SELECT statement FROM expense_operations
+          WHERE expense_operations.id = expense_operation_items.operation_id
+        ), '') = '' THEN statement
+        ELSE statement || ' - ' || (
+          SELECT statement FROM expense_operations
+          WHERE expense_operations.id = expense_operation_items.operation_id
+        )
+      END,
       reference = COALESCE(reference, (
         SELECT reference FROM expense_operations
         WHERE expense_operations.id = expense_operation_items.operation_id
@@ -602,10 +612,20 @@ class AuthDatabase {
     ''');
     await db.execute('''
       UPDATE expense_draft_items
-      SET statement = COALESCE(statement, (
-        SELECT statement FROM expense_drafts
-        WHERE expense_drafts.id = expense_draft_items.draft_id
-      )),
+      SET statement = CASE
+        WHEN COALESCE(statement, '') = '' THEN (
+          SELECT statement FROM expense_drafts
+          WHERE expense_drafts.id = expense_draft_items.draft_id
+        )
+        WHEN COALESCE((
+          SELECT statement FROM expense_drafts
+          WHERE expense_drafts.id = expense_draft_items.draft_id
+        ), '') = '' THEN statement
+        ELSE statement || ' - ' || (
+          SELECT statement FROM expense_drafts
+          WHERE expense_drafts.id = expense_draft_items.draft_id
+        )
+      END,
       reference = COALESCE(reference, (
         SELECT reference FROM expense_drafts
         WHERE expense_drafts.id = expense_draft_items.draft_id
