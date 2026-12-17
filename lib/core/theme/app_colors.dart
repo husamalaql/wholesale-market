@@ -1,21 +1,24 @@
 import 'package:flutter/material.dart';
 
-/// لوحة الألوان المركزية للتطبيق.
+import 'app_styles.dart';
+
+/// يوفّر أسماء الألوان العامة من المصدر المركزي للأنماط.
 class AppColors {
   AppColors._();
-  static const Color pageBackground = Color(0xFFF7F8F7);
-  static const Color primary = Color(0xFF145C43);
-  static const Color primaryPressed = Color(0xFF0D4934);
-  static const Color textPrimary = Color(0xFF202824);
-  static const Color textSecondary = Color(0xFF68736D);
-  static const Color success = Color(0xFF16834A);
-  static const Color info = Color(0xFF1769AA);
-  static const Color warning = Color(0xFFB66A08);
-  static const Color error = Color(0xFFB3261E);
-  static const Color neutral = Color(0xFF53615A);
-  static const Color white = Colors.white;
-  static const Color dashboardBar = Color(0xFF145C43);
-  static const Color dashboardBarIcon = Color(0xFFDDF2E5);
-  static const Color drawerItemBackground = Color(0xFFE1F1E5);
-  static const Color drawerIcon = Color(0xFF246B49);
+
+  static const Color pageBackground = AppStyles.pageBackground;
+  static const Color primary = AppStyles.primary;
+  static const Color primaryPressed = AppStyles.primaryPressed;
+  static const Color textPrimary = AppStyles.textPrimary;
+  static const Color textSecondary = AppStyles.textSecondary;
+  static const Color success = AppStyles.success;
+  static const Color info = AppStyles.info;
+  static const Color warning = AppStyles.warning;
+  static const Color error = AppStyles.error;
+  static const Color neutral = AppStyles.neutral;
+  static const Color white = AppStyles.white;
+  static const Color dashboardBar = AppStyles.dashboardBar;
+  static const Color dashboardBarIcon = AppStyles.dashboardBarIcon;
+  static const Color drawerItemBackground = AppStyles.drawerItemBackground;
+  static const Color drawerIcon = AppStyles.drawerIcon;
 }
