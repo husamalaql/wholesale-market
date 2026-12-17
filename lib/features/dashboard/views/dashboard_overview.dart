@@ -5,6 +5,10 @@ import '../../../core/theme/app_styles.dart';
 import '../../../core/utils/app_number_format.dart';
 import '../data/dashboard_repository.dart';
 
+/// يراقب العودة إلى لوحة التحكم لتحديث المؤشرات بعد إغلاق صفحات العمليات.
+final RouteObserver<PageRoute<dynamic>> dashboardRouteObserver =
+    RouteObserver<PageRoute<dynamic>>();
+
 /// يعرض التاريخ ومؤشرات المبيعات والمركبات المفتوحة في الصفحة الرئيسية.
 class DashboardOverview extends StatefulWidget {
   const DashboardOverview({super.key});
@@ -14,11 +18,12 @@ class DashboardOverview extends StatefulWidget {
 }
 
 class _DashboardOverviewState extends State<DashboardOverview>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, RouteAware {
   final DashboardRepository _repository = DashboardRepository();
   Map<String, Object?>? _overview;
   bool _loading = true;
   String? _error;
+  PageRoute<dynamic>? _subscribedRoute;
 
   static const List<String> _weekdays = [
     'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس',
@@ -38,6 +43,22 @@ class _DashboardOverviewState extends State<DashboardOverview>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route is PageRoute<dynamic> && route != _subscribedRoute) {
+      if (_subscribedRoute != null) {
+        dashboardRouteObserver.unsubscribe(this);
+      }
+      _subscribedRoute = route;
+      dashboardRouteObserver.subscribe(this, route);
+    }
+  }
+
+  @override
+  void didPopNext() => _load();
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) _load();
   }
@@ -45,6 +66,7 @@ class _DashboardOverviewState extends State<DashboardOverview>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    dashboardRouteObserver.unsubscribe(this);
     super.dispose();
   }
 
