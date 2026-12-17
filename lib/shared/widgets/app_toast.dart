@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_text_sizes.dart';
+import '../../core/theme/app_styles.dart';
 import '../../core/theme/app_toast_styles.dart';
 
 /// يعرض إشعاراً علوياً موحداً يمكن سحبه جانبياً لإخفائه.
@@ -116,18 +117,15 @@ class _ToastOverlayState extends State<_ToastOverlay>
                 child: child,
               ),
               child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 13,
-                ),
+                padding: AppStyles.toastPadding,
                 decoration: BoxDecoration(
                   color: AppToastStyles.background(widget.type),
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(AppStyles.toastRadius),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x22000000),
-                      blurRadius: 12,
-                      offset: Offset(0, 4),
+                      color: AppStyles.toastShadow,
+                      blurRadius: AppStyles.toastShadowBlur,
+                      offset: AppStyles.toastShadowOffset,
                     ),
                   ],
                 ),
