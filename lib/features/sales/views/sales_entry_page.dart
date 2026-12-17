@@ -740,7 +740,12 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                 value.isEmpty ? 'اختر $label' : value,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppInputStyles.inputText.copyWith(fontSize: 18),
+                style: AppInputStyles.inputText.copyWith(
+                  fontSize: 18,
+                  color: value.isEmpty
+                      ? AppStyles.inputHint
+                      : AppInputStyles.inputText.color,
+                ),
               ),
             ),
           ),
