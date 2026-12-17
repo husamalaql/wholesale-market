@@ -13,7 +13,7 @@ class AuthDatabase {
     final databasePath = path.join(await getDatabasesPath(), 'wholesale_market.db');
     _database = await openDatabase(
       databasePath,
-      version: 13,
+      version: 14,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -25,6 +25,8 @@ class AuthDatabase {
         await _createVehicleDraftTables(db);
         await _createSalesTables(db);
         await _createSalesDraftTables(db);
+        await _createVehicleReturnTables(db);
+        await _createVehicleReturnDraftTables(db);
         await _createOpeningBalanceTables(db);
         await _createInstitutionCurrencyLockTrigger(db);
       },
@@ -55,6 +57,10 @@ class AuthDatabase {
           // يزيل جدول المخازن القديم من قواعد البيانات التي لم تمر بترحيل الحذف.
           await db.execute('DROP TABLE IF EXISTS warehouses');
           await _migrateCustomerCreditLimit(db);
+        }
+        if (oldVersion < 14) {
+          await _createVehicleReturnTables(db);
+          await _createVehicleReturnDraftTables(db);
         }
       },
     );
@@ -327,6 +333,69 @@ class AuthDatabase {
   }
 
   /// ينشئ الأرصدة الافتتاحية مع لقطة نصية للعملة دون مفاتيح عملات خارجية.
+  /// ينشئ مردودات المركبات ويربط تفاصيل كل مردود بالصنف الأصلي.
+  Future<void> _createVehicleReturnTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS vehicle_returns (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL UNIQUE,
+        vehicle_id TEXT NOT NULL,
+        reference TEXT,
+        statement TEXT,
+        date TEXT NOT NULL,
+        time TEXT NOT NULL,
+        FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS vehicle_return_items (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL UNIQUE,
+        return_id TEXT NOT NULL,
+        vehicle_item_id TEXT NOT NULL,
+        item_id TEXT NOT NULL,
+        quantity REAL NOT NULL CHECK (quantity > 0),
+        FOREIGN KEY (return_id) REFERENCES vehicle_returns(id) ON DELETE CASCADE,
+        FOREIGN KEY (vehicle_item_id) REFERENCES vehicle_items(id) ON DELETE RESTRICT,
+        FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_returns_vehicle ON vehicle_returns(vehicle_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_returns_date ON vehicle_returns(date)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_return_items_source ON vehicle_return_items(vehicle_item_id)');
+  }
+
+  /// ينشئ مسودات مردود المركبات وتفاصيلها.
+  Future<void> _createVehicleReturnDraftTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS vehicle_return_drafts (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL,
+        vehicle_id TEXT,
+        reference TEXT,
+        statement TEXT,
+        date TEXT NOT NULL,
+        time TEXT NOT NULL,
+        FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS vehicle_return_draft_items (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL,
+        draft_id TEXT NOT NULL,
+        vehicle_item_id TEXT,
+        item_id TEXT NOT NULL,
+        quantity REAL NOT NULL CHECK (quantity > 0),
+        FOREIGN KEY (draft_id) REFERENCES vehicle_return_drafts(id) ON DELETE CASCADE,
+        FOREIGN KEY (vehicle_item_id) REFERENCES vehicle_items(id) ON DELETE RESTRICT,
+        FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_return_drafts_date ON vehicle_return_drafts(date)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_return_draft_items_draft ON vehicle_return_draft_items(draft_id)');
+  }
+
   Future<void> _createOpeningBalanceTables(DatabaseExecutor db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS customer_opening_balances (
