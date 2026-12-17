@@ -321,7 +321,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
           splashRadius: 21,
           icon: _exporting
               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppStyles.exportExcel))
-              : const AppSvgIcon(name: 'file-excel', color: Color(0xFF16834A), size: 23),
+              : const AppSvgIcon(name: 'file-excel', color: AppStyles.exportExcel, size: 23),
         ),
         IconButton(
           onPressed: _exporting || _visible.isEmpty ? null : _exportPdf,
@@ -329,7 +329,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
           splashRadius: 21,
           icon: _exporting
               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppStyles.exportPdf))
-              : const AppSvgIcon(name: 'file-pdf', color: AppColors.dashboardBarIcon, size: 23),
+              : const AppSvgIcon(name: 'file-pdf', color: AppStyles.exportPdf, size: 23),
         ),
         const AppBackButton(),
       ],
