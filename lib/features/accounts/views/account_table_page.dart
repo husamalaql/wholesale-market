@@ -397,7 +397,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: AppColors.textPrimary,
-                fontSize: AppStyles.fontSize,
+                fontSize: 16,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -436,7 +436,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: AppStyles.fontSize,
+                              fontSize: 16,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
