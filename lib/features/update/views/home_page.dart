@@ -27,6 +27,8 @@ import '../../auth/views/user_profile_page.dart';
 import '../../auth/views/institution_page.dart';
 import '../../vehicles/views/vehicle_entry_page.dart';
 import '../../vehicles/views/vehicle_return_entry_page.dart';
+import '../../vehicles/views/vehicle_closure_page.dart';
+import '../../expenses/views/expense_operations_page.dart';
 import '../../sales/views/sales_entry_page.dart';
 import '../../sales/views/sales_return_entry_page.dart';
 
@@ -683,6 +685,21 @@ class _HomePageState extends State<HomePage> {
           onOpenVehicleReturn: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => const VehicleReturnEntryPage(),
+            ),
+          ),
+          onOpenVehicleClosure: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const VehicleClosurePage(),
+            ),
+          ),
+          onOpenTruckExpenses: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const ExpenseOperationsPage(type: 'truck'),
+            ),
+          ),
+          onOpenGeneralExpenses: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const ExpenseOperationsPage(type: 'general'),
             ),
           ),
           onOpenSales: () => Navigator.of(context).push(
