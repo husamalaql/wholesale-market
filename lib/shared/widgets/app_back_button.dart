@@ -18,7 +18,7 @@ class AppBackButton extends StatelessWidget {
           children: [
             Text('رجوع'),
             SizedBox(width: 8),
-            AppSvgIcon(name: 'arrow-left', size: 20, color: AppColors.dashboardBarIcon),
+            AppSvgIcon(name: 'arrow-right', size: 20, color: AppColors.dashboardBarIcon),
           ],
         ),
       );
