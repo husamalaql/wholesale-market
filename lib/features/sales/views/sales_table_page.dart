@@ -124,6 +124,13 @@ class _SalesTablePageState extends State<SalesTablePage> {
     return '${date.year.toString().padLeft(4, '0')}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}';
   }
 
+  /// يعرض يوم البيع مستقلاً عن التاريخ.
+  String _weekdayText(Object? value) {
+    final date = DateTime.tryParse(value?.toString() ?? '');
+    if (date == null) return '—';
+    return const ['الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد'][date.weekday - 1];
+  }
+
   /// يعرض الوقت المخزن مستقلاً عن التاريخ بصيغة الساعة والدقيقة.
   String _timeText(Object? value) {
     final text = value?.toString() ?? '';
@@ -143,7 +150,7 @@ class _SalesTablePageState extends State<SalesTablePage> {
       const headers = [
         '#', 'اسم البائع', 'رقم تسجيل المركبة', 'المورد',
         'الحساب (العميل أو الصندوق)', 'الأصناف', 'الكمية', 'الإجمالي',
-        'العملة', 'النوع', 'التاريخ', 'الوقت',
+        'العملة', 'النوع', 'اليوم', 'التاريخ', 'الوقت',
       ];
       sheet.appendRow(headers.map((value) => xl.TextCellValue(value)).toList());
       for (final row in _visible) {
@@ -161,6 +168,7 @@ class _SalesTablePageState extends State<SalesTablePage> {
           AppNumberFormat.format(row['total_amount']),
           row['currency_symbol'],
           deferred ? 'آجل' : 'نقد',
+          _weekdayText(row['date']),
           _dateText(row['date']),
           _timeText(row['time']),
         ];
@@ -195,7 +203,7 @@ class _SalesTablePageState extends State<SalesTablePage> {
     const rowHeight = 25.0;
     const scale = 2.0;
     const availableWidth = pageWidth - margin * 2;
-    const columnCount = 12;
+    const columnCount = 13;
     const columnWidth = availableWidth / columnCount;
     const rowsPerPage = 18;
     final pageCount = (_visible.length / rowsPerPage).ceil();
@@ -575,6 +583,7 @@ class _SalesTablePageState extends State<SalesTablePage> {
                                         DataColumn(label: Text('الإجمالي')),
                                         DataColumn(label: Text('العملة')),
                                         DataColumn(label: Text('النوع')),
+                                        DataColumn(label: Text('اليوم')),
                                         DataColumn(label: Text('التاريخ')),
                                         DataColumn(label: Text('الوقت')),
                                       ],
@@ -613,6 +622,7 @@ class _SalesTablePageState extends State<SalesTablePage> {
                                                 fontWeight: FontWeight.w700,
                                               ),
                                             )),
+                                            DataCell(Text(_weekdayText(row['date']))),
                                             DataCell(Text(_dateText(row['date']))),
                                             DataCell(Text(_timeText(row['time']))),
                                           ],
