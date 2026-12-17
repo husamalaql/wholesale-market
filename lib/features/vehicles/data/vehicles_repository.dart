@@ -154,12 +154,14 @@ class VehiclesRepository {
 
       for (final oldId in existingIds.difference(retainedIds)) {
         final soldRows = await txn.rawQuery(
-          'SELECT COALESCE(SUM(quantity), 0) AS sold FROM sales_items WHERE vehicle_item_id = ?',
-          [oldId],
+          '''SELECT
+               COALESCE((SELECT SUM(quantity) FROM sales_items WHERE vehicle_item_id = ?), 0) +
+               COALESCE((SELECT SUM(quantity) FROM vehicle_return_items WHERE vehicle_item_id = ?), 0) AS used''',
+          [oldId, oldId],
         );
         final soldQuantity = (soldRows.first['used'] as num).toDouble();
         if (soldQuantity > 0) {
-          throw StateError('لا يمكن حذف صنف مرتبط بتسجيل مبيعات');
+          throw StateError('لا يمكن حذف صنف مرتبط بمبيعات أو مردودات');
         }
         await txn.delete('vehicle_items', where: 'id = ?', whereArgs: [oldId]);
       }
