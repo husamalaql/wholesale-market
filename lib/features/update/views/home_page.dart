@@ -596,7 +596,7 @@ class _HomePageState extends State<HomePage> {
 
   /// يعرض هوية المؤسسة في الشريط العلوي ويوفر التنقل عبر القائمة الجانبية.
   Widget _dashboard() => Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: const Color(0xFFEEF2EF),
         appBar: AppBar(
           backgroundColor: AppColors.dashboardBar,
           foregroundColor: AppColors.dashboardBarIcon,
