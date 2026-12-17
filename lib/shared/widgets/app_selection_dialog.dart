@@ -134,6 +134,10 @@ class AppSelectionDialog {
                                 controller: search,
                                 onChanged: (_) => setDialogState(() {}),
                                 decoration: AppInputStyles.decoration(label: 'بحث').copyWith(
+                                  constraints: const BoxConstraints(
+                                    minHeight: AppInputStyles.fieldHeight,
+                                    maxHeight: AppInputStyles.fieldHeight,
+                                  ),
                                   prefixIcon: const Padding(
                                     padding: EdgeInsets.all(14),
                                     child: AppSvgIcon(name: 'search', size: 20),
@@ -156,6 +160,9 @@ class AppSelectionDialog {
                                   foregroundColor: Colors.white,
                                   elevation: 0,
                                   minimumSize: const Size(0, AppDialogStyles.selectionCloseHeight),
+                                  maximumSize: const Size(double.infinity, AppDialogStyles.selectionCloseHeight),
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  visualDensity: VisualDensity.compact,
                                   padding: const EdgeInsets.symmetric(horizontal: 12),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(10),
@@ -172,6 +179,9 @@ class AppSelectionDialog {
                                 foregroundColor: AppDialogStyles.selectionCloseForeground,
                                 elevation: 0,
                                 minimumSize: const Size(0, AppDialogStyles.selectionCloseHeight),
+                                maximumSize: const Size(double.infinity, AppDialogStyles.selectionCloseHeight),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                visualDensity: VisualDensity.compact,
                                 padding: const EdgeInsets.symmetric(horizontal: 12),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(10),
