@@ -56,6 +56,7 @@ class AppSvgIcon extends StatelessWidget {
     'plus': Icons.add_rounded,
     'store': Icons.store_rounded,
     'lock': Icons.lock_rounded,
+    'unlock': Icons.lock_open_rounded,
     'fingerprint': Icons.fingerprint_rounded,
     'smartphone': Icons.smartphone_rounded,
     'settings': Icons.settings_rounded,
