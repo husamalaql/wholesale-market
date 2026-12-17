@@ -24,6 +24,7 @@ import 'settings_page.dart';
 import '../../accounts/views/account_entry_page.dart';
 import '../../dashboard/views/dashboard_drawer.dart';
 import '../../auth/views/user_profile_page.dart';
+import '../../auth/views/institution_page.dart';
 import '../../vehicles/views/vehicle_entry_page.dart';
 import '../../sales/views/sales_entry_page.dart';
 
@@ -682,6 +683,17 @@ class _HomePageState extends State<HomePage> {
               builder: (_) => const SalesEntryPage(),
             ),
           ),
+          onOpenInstitution: () async {
+            final institution = await Navigator.of(context).push<Map<String, Object?>>(
+              MaterialPageRoute<Map<String, Object?>>(
+                builder: (_) => const InstitutionPage(),
+              ),
+            );
+            if (institution != null) {
+              _auth.currentInstitution = institution;
+              _auth.notifyListeners();
+            }
+          },
           onOpenAccount: (type) => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => AccountEntryPage(type: type),
