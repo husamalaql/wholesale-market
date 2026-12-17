@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import 'app_toast.dart';
 
 /// زر رجوع موحد يستخدم في صفحات التطبيق بنفس تنسيق شريط العنوان.
 class AppBackButton extends StatelessWidget {
@@ -10,7 +11,12 @@ class AppBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextButton(
-        onPressed: onPressed ?? () => Navigator.of(context).maybePop(),
+        onPressed: onPressed ?? () async {
+          final didPop = await Navigator.of(context).maybePop();
+          if (!didPop && context.mounted) {
+            AppToast.show(context, message: 'لا توجد صفحة سابقة');
+          }
+        },
         style: TextButton.styleFrom(foregroundColor: AppColors.dashboardBarIcon),
       child: const Row(
           mainAxisSize: MainAxisSize.min,
