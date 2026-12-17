@@ -98,6 +98,12 @@ class SalesReturnsRepository {
     final db = await _database.database;
     final returnId = id ?? _uuid();
     await db.transaction((txn) async {
+      final closed = await txn.rawQuery("""
+        SELECT vc.id FROM sales s
+        JOIN vehicle_closures vc ON vc.vehicle_id = s.vehicle_id
+        WHERE s.id = ? AND vc.status = 'closed' LIMIT 1
+      """, [salesId]);
+      if (closed.isNotEmpty) throw StateError('لا يمكن تسجيل أو تعديل مرتجع لفاتورة مركبة مقفلة');
       final invoice = await txn.query(
         'sales', columns: ['id'], where: 'id = ?', whereArgs: [salesId], limit: 1,
       );
@@ -358,6 +364,13 @@ class SalesReturnsRepository {
 
   Future<void> delete(String id) async {
     final db = await _database.database;
+    final closed = await db.rawQuery("""
+      SELECT vc.id FROM sales_returns r
+      JOIN sales s ON s.id = r.sales_id
+      JOIN vehicle_closures vc ON vc.vehicle_id = s.vehicle_id
+      WHERE r.id = ? AND vc.status = 'closed' LIMIT 1
+    """, [id]);
+    if (closed.isNotEmpty) throw StateError('لا يمكن حذف مرتجع لمركبة مقفلة');
     await db.delete('sales_returns', where: 'id = ?', whereArgs: [id]);
   }
 
