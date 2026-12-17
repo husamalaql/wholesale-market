@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_styles.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
 import '../../accounts/data/accounts_repository.dart';
 
@@ -111,7 +112,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                   label,
                   style: TextStyle(
                     color: foreground,
-                    fontSize: subItem ? 14 : 16,
+                    fontSize: AppStyles.fontSize,
                     fontWeight: subItem ? FontWeight.w500 : FontWeight.w700,
                   ),
                 ),
@@ -186,7 +187,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  fontSize: 17,
+                                  fontSize: AppStyles.fontSize,
                                   fontWeight: FontWeight.w800,
                                   color: Colors.white,
                                 ),
