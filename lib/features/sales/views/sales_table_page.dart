@@ -109,11 +109,12 @@ class _SalesTablePageState extends State<SalesTablePage> {
     return '${date.year.toString().padLeft(4, '0')}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}';
   }
 
-  /// يعرض وقت إنشاء التسجيل بصيغة الساعة ثم الدقيقة.
+  /// يعرض الوقت المخزن مستقلاً عن التاريخ بصيغة الساعة والدقيقة.
   String _timeText(Object? value) {
-    final date = DateTime.tryParse(value?.toString() ?? '');
-    if (date == null) return '—';
-    return '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+    final text = value?.toString() ?? '';
+    final parts = text.split(':');
+    if (parts.length < 2) return '—';
+    return '${parts[0].padLeft(2, '0')}:${parts[1].padLeft(2, '0')}';
   }
 
   Widget _dateFilterField({
@@ -304,7 +305,7 @@ class _SalesTablePageState extends State<SalesTablePage> {
                                               ),
                                             )),
                                             DataCell(Text(_dateText(row['date']))),
-                                            DataCell(Text(_timeText(row['created_at']))),
+                                            DataCell(Text(_timeText(row['time']))),
                                           ],
                                         );
                                       }).toList(),
