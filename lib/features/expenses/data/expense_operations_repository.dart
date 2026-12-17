@@ -159,8 +159,8 @@ class ExpenseOperationsRepository {
         'employee_id': type == 'truck' ? employeeId : null,
         'vehicle_id': type == 'truck' ? vehicleId : null,
         'cash_box_id': type == 'general' ? cashBoxId : null,
-        'reference': _clean(reference),
-        'statement': _clean(statement),
+        'reference': null,
+        'statement': null,
         'date': date.toIso8601String(),
         'time': time,
         'total_amount': total,
@@ -177,6 +177,7 @@ class ExpenseOperationsRepository {
           'expense_id': row['expense_id'],
           'amount': row['amount'],
           'statement': _clean(row['statement']?.toString()),
+          'reference': _clean(row['reference']?.toString()),
         });
       }
       if (draftId != null) {
@@ -216,8 +217,8 @@ class ExpenseOperationsRepository {
         'employee_id': type == 'truck' ? employeeId : null,
         'vehicle_id': type == 'truck' ? vehicleId : null,
         'cash_box_id': type == 'general' ? cashBoxId : null,
-        'reference': _clean(reference),
-        'statement': _clean(statement),
+        'reference': null,
+        'statement': null,
         'date': date.toIso8601String(),
         'time': old.isEmpty ? _time() : old.first['time'],
       }, conflictAlgorithm: ConflictAlgorithm.replace);
@@ -235,6 +236,7 @@ class ExpenseOperationsRepository {
           'expense_id': expenseId,
           'amount': amount,
           'statement': _clean(row['statement']?.toString()),
+          'reference': _clean(row['reference']?.toString()),
         });
       }
     });
@@ -301,7 +303,15 @@ class ExpenseOperationsRepository {
              cb.name AS cash_box_name,
              (SELECT GROUP_CONCAT(ex.name, '، ')
               FROM expense_operation_items oi JOIN expenses ex ON ex.id = oi.expense_id
-              WHERE oi.operation_id = eo.id) AS expense_names
+              WHERE oi.operation_id = eo.id) AS expense_names,
+             COALESCE(NULLIF((SELECT GROUP_CONCAT(oi.statement, '، ')
+              FROM expense_operation_items oi
+              WHERE oi.operation_id = eo.id AND oi.statement IS NOT NULL AND oi.statement != ''), ''),
+              eo.statement) AS item_statements,
+             COALESCE(NULLIF((SELECT GROUP_CONCAT(oi.reference, '، ')
+              FROM expense_operation_items oi
+              WHERE oi.operation_id = eo.id AND oi.reference IS NOT NULL AND oi.reference != ''), ''),
+              eo.reference) AS item_references
       FROM expense_operations eo
       LEFT JOIN vehicles v ON v.id = eo.vehicle_id
       LEFT JOIN suppliers s ON s.id = v.supplier_id
@@ -324,7 +334,15 @@ class ExpenseOperationsRepository {
               FROM expense_draft_items di JOIN expenses ex ON ex.id = di.expense_id
               WHERE di.draft_id = d.id) AS expense_names,
              (SELECT COALESCE(SUM(di.amount), 0)
-              FROM expense_draft_items di WHERE di.draft_id = d.id) AS total_amount
+              FROM expense_draft_items di WHERE di.draft_id = d.id) AS total_amount,
+             COALESCE(NULLIF((SELECT GROUP_CONCAT(di.statement, '، ')
+              FROM expense_draft_items di
+              WHERE di.draft_id = d.id AND di.statement IS NOT NULL AND di.statement != ''), ''),
+              d.statement) AS item_statements,
+             COALESCE(NULLIF((SELECT GROUP_CONCAT(di.reference, '، ')
+              FROM expense_draft_items di
+              WHERE di.draft_id = d.id AND di.reference IS NOT NULL AND di.reference != ''), ''),
+              d.reference) AS item_references
       FROM expense_drafts d
       LEFT JOIN vehicles v ON v.id = d.vehicle_id
       LEFT JOIN suppliers s ON s.id = v.supplier_id
