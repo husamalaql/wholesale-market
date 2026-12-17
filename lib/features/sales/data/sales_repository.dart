@@ -322,6 +322,7 @@ class SalesRepository {
     return db.rawQuery('''
       SELECT s.id, s.code, s.date, s.time, s.sale_type, s.account_name,
              s.total_quantity, s.total_amount, s.reference,
+             (SELECT currency_symbol FROM institutions LIMIT 1) AS currency_symbol,
              e.name AS employee_name, v.code AS vehicle_code,
              v.vehicle_number, sp.name AS supplier_name,
              (SELECT GROUP_CONCAT(
@@ -425,6 +426,7 @@ class SalesRepository {
       SELECT d.id, d.code, d.date, d.time, d.sale_type, d.account_name,
              e.name AS employee_name, v.code AS vehicle_code, v.vehicle_number,
              sp.name AS supplier_name,
+             (SELECT currency_symbol FROM institutions LIMIT 1) AS currency_symbol,
              COALESCE((SELECT SUM(di.quantity) FROM sales_draft_items di
                        WHERE di.draft_id = d.id), 0) AS total_quantity,
              COALESCE((SELECT SUM(di.quantity * di.selling_price)
