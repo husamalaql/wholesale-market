@@ -32,7 +32,7 @@ concurrency:
 jobs:
   patch:
     if: github.ref == 'refs/heads/feature/auth-sqlite-setup'
-    name: Publish OTA patch for installed 1.0.0 release
+    name: Publish OTA patch for Shorebird base 1.0.0+5010
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -46,8 +46,8 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$SHOREBIRD_TOKEN" || { echo "::error::SHOREBIRD_TOKEN is missing"; exit 1; }
-          grep -qx "version: 1.0.0+5009" pubspec.yaml
-          grep -qx "  static const String current = '1.0.0.1';" lib/core/constants/app_version.dart
+          grep -qx "version: 1.0.0+5010" pubspec.yaml
+          grep -Eq "static const String current = '1\\.0\\.0\\.[1-9][0-9]*';" lib/core/constants/app_version.dart
           grep -Fq "app_id: 83713905-1730-4ad0-a8fe-e311a3f3c337" shorebird.yaml
 
       - name: Set up Shorebird
@@ -88,4 +88,4 @@ jobs:
           keytool -list -keystore android/app/release-key.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
 
       - name: Publish Shorebird patch
-        run: shorebird patch android --release-version 1.0.0+5009 --track stable --allow-asset-diffs --json
+        run: shorebird patch android --release-version 1.0.0+5010 --track stable --allow-asset-diffs --json
