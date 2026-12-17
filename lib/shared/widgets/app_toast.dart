@@ -127,37 +127,36 @@ class _ToastOverlayState extends State<_ToastOverlay>
                 if (_isDismissing) widget.onDismiss();
               },
               child: AnimatedBuilder(
-              animation: _shake,
-              builder: (context, child) => Transform.translate(
-                offset: Offset(_horizontalDrag + _shake.value, 0),
-                child: child,
-              ),
-              child: Container(
-                padding: AppStyles.toastPadding,
-                decoration: BoxDecoration(
-                  color: AppToastStyles.background(widget.type),
-                  borderRadius: BorderRadius.circular(AppStyles.toastRadius),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: AppStyles.toastShadow,
-                      blurRadius: AppStyles.toastShadowBlur,
-                      offset: AppStyles.toastShadowOffset,
-                    ),
-                  ],
+                animation: _shake,
+                builder: (context, child) => Transform.translate(
+                  offset: Offset(_horizontalDrag + _shake.value, 0),
+                  child: child,
                 ),
-                child: Text(
-                  widget.message,
-                  textAlign: TextAlign.center,
-                  textDirection: TextDirection.rtl,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: AppTextSizes.toast,
-                    fontWeight: FontWeight.w600,
+                child: Container(
+                  padding: AppStyles.toastPadding,
+                  decoration: BoxDecoration(
+                    color: AppToastStyles.background(widget.type),
+                    borderRadius: BorderRadius.circular(AppStyles.toastRadius),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: AppStyles.toastShadow,
+                        blurRadius: AppStyles.toastShadowBlur,
+                        offset: AppStyles.toastShadowOffset,
+                      ),
+                    ],
+                  ),
+                  child: Text(
+                    widget.message,
+                    textAlign: TextAlign.center,
+                    textDirection: TextDirection.rtl,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: AppTextSizes.toast,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
-            ),
-            ),
           ),
         ),
       );
