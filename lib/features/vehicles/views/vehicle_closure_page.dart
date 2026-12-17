@@ -98,6 +98,12 @@ class _VehicleClosurePageState extends State<VehicleClosurePage> {
         _expenses = values[1] as List<Map<String, Object?>>;
         _closed = active.isNotEmpty;
         _closureId = active.isEmpty ? null : active.first['id'] as String;
+        if (active.isNotEmpty) {
+          _code = active.first['code'] as int;
+          _date = DateTime.tryParse(active.first['date']?.toString() ?? '') ?? DateTime.now();
+          _reference.text = active.first['reference']?.toString() ?? '';
+          _statement.text = active.first['statement']?.toString() ?? '';
+        }
       });
     } catch (_) {
       if (mounted) AppToast.show(context, message: 'تعذر تحميل ملخص المركبة', type: ToastType.error);
@@ -225,24 +231,53 @@ class _VehicleClosurePageState extends State<VehicleClosurePage> {
     } finally { if (mounted) setState(() => _busy = false); }
   }
 
-  Future<void> _history() async {
-    if (_busy) return;
-    final selected = await Navigator.of(context).push<Map<String, Object?>>(
-      MaterialPageRoute(builder: (_) => const VehicleClosureTablePage()),
-    );
-    if (!mounted || selected == null) return;
-    final record = await _repository.byId(selected['id'] as String);
+  int get _recordIndex => _records.indexWhere((row) => row['id'] == _closureId);
+
+  Future<void> _navigate({required bool forward}) async {
+    if (_busy || _closureId == null) return;
+    final index = _recordIndex;
+    final target = index + (forward ? -1 : 1);
+    if (index < 0 || target < 0 || target >= _records.length) return;
+    await _loadClosure(_records[target]['id'] as String);
+  }
+
+  Future<void> _loadClosure(String id) async {
+    final record = await _repository.byId(id);
     if (record == null || !mounted) return;
     await _selectVehicle(record['vehicle_id'] as String);
     if (!mounted) return;
     setState(() {
-      _closureId = record['id'] as String;
+      _closureId = id;
       _code = record['code'] as int;
       _date = DateTime.tryParse(record['date']?.toString() ?? '') ?? DateTime.now();
       _reference.text = record['reference']?.toString() ?? '';
       _statement.text = record['statement']?.toString() ?? '';
       _closed = record['status'] == 'closed';
     });
+  }
+
+  Widget _navigationButton({required bool forward}) {
+    final index = _recordIndex;
+    final enabled = _closureId != null && index >= 0 &&
+      (forward ? index > 0 : index < _records.length - 1);
+    return SizedBox(width: 48, height: 56, child: OutlinedButton(
+      onPressed: enabled && !_busy ? () => _navigate(forward: forward) : null,
+      style: OutlinedButton.styleFrom(padding: EdgeInsets.zero,minimumSize: Size.zero,
+        fixedSize: const Size(48,56),tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+      child: Transform.flip(
+        flipX: forward,
+        child: const AppSvgIcon(name: 'angle', size: 19, color: AppColors.primary),
+      ),
+    ));
+  }
+
+  Future<void> _history() async {
+    if (_busy) return;
+    final selected = await Navigator.of(context).push<Map<String, Object?>>(
+      MaterialPageRoute(builder: (_) => const VehicleClosureTablePage()),
+    );
+    if (!mounted || selected == null) return;
+    await _loadClosure(selected['id'] as String);
   }
 
   Future<void> _new() async {
@@ -344,7 +379,15 @@ class _VehicleClosurePageState extends State<VehicleClosurePage> {
             Expanded(child:_action('إلغاء إقفال','unlock',AppColors.error,_busy||!_closed?null:_cancelClosure)),
             Expanded(child:_action('جديد','plus',const Color(0xFF9A6A20),_busy?null:_new)),
           ]),
-          Row(textDirection:TextDirection.ltr,children:[Expanded(child:_dateField()),const SizedBox(width:5),_codeField()]),
+          Row(textDirection:TextDirection.ltr,children:[
+            Expanded(child:_dateField()),
+            const SizedBox(width:4),
+            _navigationButton(forward:true),
+            const SizedBox(width:2),
+            _codeField(),
+            const SizedBox(width:2),
+            _navigationButton(forward:false),
+          ]),
           _vehicleField(),_supplierField(),
           Row(children:[Expanded(flex:3,child:_field(_statement,'البيان')),
             const SizedBox(width:5),Expanded(flex:1,child:_field(_reference,'المرجع'))]),
