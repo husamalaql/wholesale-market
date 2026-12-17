@@ -209,7 +209,12 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _login() async {
-    if (_loginPending || _loginPassword.text.isEmpty) return;
+    if (_loginPending) return;
+    if (_loginPassword.text.isEmpty) {
+      _loginPasswordKey.currentState?.showInvalid();
+      AppToast.show(context, message: 'أدخل كلمة المرور', type: ToastType.error);
+      return;
+    }
     _loginPending = true;
     final valid = await _auth.login(_loginPassword.text);
     _loginPending = false;
@@ -260,7 +265,7 @@ class _HomePageState extends State<HomePage> {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: AppColors.textPrimary,
-                fontSize: AppStyles.fontSize,
+                fontSize: 20,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -619,6 +624,7 @@ class _HomePageState extends State<HomePage> {
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w700,
+                    fontSize: 20,
                   ),
                 ),
               ),
