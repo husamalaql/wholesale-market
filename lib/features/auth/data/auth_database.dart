@@ -13,7 +13,7 @@ class AuthDatabase {
     final databasePath = path.join(await getDatabasesPath(), 'wholesale_market.db');
     _database = await openDatabase(
       databasePath,
-      version: 12,
+      version: 13,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -52,6 +52,7 @@ class AuthDatabase {
           await db.execute('DROP TABLE IF EXISTS warehouses');
           await _createInstitutionCurrencyLockTrigger(db);
         }
+        if (oldVersion < 13) await _migrateCustomerCreditLimit(db);
       },
     );
     return _database!;
@@ -149,7 +150,7 @@ class AuthDatabase {
   /// ينشئ جداول الحسابات الأساسية دون جدول عملات مستقل.
   Future<void> _createAccountsTables(DatabaseExecutor db) async {
     final definitions = <String, String>{
-      'customers': 'name TEXT NOT NULL, phone TEXT, address TEXT',
+      'customers': 'name TEXT NOT NULL, phone TEXT, address TEXT, credit_limit REAL CHECK (credit_limit IS NULL OR credit_limit >= 0)',
       'suppliers': 'name TEXT NOT NULL, phone TEXT, address TEXT',
       'cash_boxes': 'name TEXT NOT NULL, reference TEXT',
       'employees': 'name TEXT NOT NULL, phone TEXT, address TEXT',
@@ -167,6 +168,17 @@ class AuthDatabase {
             CHECK (status IN ('active', 'inactive'))
         )
       ''');
+    }
+  }
+
+  /// يضيف حد المديونية إلى قواعد العملاء السابقة مع الحفاظ على السجلات الحالية.
+  Future<void> _migrateCustomerCreditLimit(DatabaseExecutor db) async {
+    final columns = await db.rawQuery("PRAGMA table_info('customers')");
+    if (!columns.any((column) => column['name'] == 'credit_limit')) {
+      await db.execute(
+        'ALTER TABLE customers ADD COLUMN credit_limit REAL '
+        'CHECK (credit_limit IS NULL OR credit_limit >= 0)',
+      );
     }
   }
 

@@ -12,6 +12,7 @@ class AccountType {
     required this.nameLabel,
     this.phone = false,
     this.address = false,
+    this.creditLimit = false,
     this.reference = false,
     this.unit = false,
     this.commission = false,
@@ -23,13 +24,14 @@ class AccountType {
   final String nameLabel;
   final bool phone;
   final bool address;
+  final bool creditLimit;
   final bool reference;
   final bool unit;
   final bool commission;
   final bool expenseType;
 
   static const all = <AccountType>[
-    AccountType(table: 'customers', label: 'عميل', nameLabel: 'اسم العميل', phone: true, address: true),
+    AccountType(table: 'customers', label: 'عميل', nameLabel: 'اسم العميل', phone: true, address: true, creditLimit: true),
     AccountType(table: 'suppliers', label: 'مورد', nameLabel: 'اسم المورد', phone: true, address: true),
     AccountType(table: 'items', label: 'صنف', nameLabel: 'اسم الصنف', unit: true, commission: true),
     AccountType(table: 'cash_boxes', label: 'صندوق', nameLabel: 'اسم الصندوق', reference: true),
@@ -59,6 +61,7 @@ class AccountsRepository {
     required String name,
     String? phone,
     String? address,
+    double? creditLimit,
     String? reference,
     String? unit,
     double? commissionValue,
@@ -82,6 +85,12 @@ class AccountsRepository {
       };
       if (type.phone) values['phone'] = _clean(phone);
       if (type.address) values['address'] = _clean(address);
+      if (type.creditLimit) {
+        if (creditLimit != null && (!creditLimit.isFinite || creditLimit < 0)) {
+          throw StateError('أدخل أقصى رصيد صحيحاً');
+        }
+        values['credit_limit'] = creditLimit;
+      }
       if (type.reference) values['reference'] = _clean(reference);
       if (type.unit) values['unit'] = _clean(unit);
       if (type.commission) {

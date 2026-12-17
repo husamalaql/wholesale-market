@@ -172,7 +172,7 @@ class SalesRepository {
     await db.transaction((txn) async {
       final existingTime = id == null
           ? <Map<String, Object?>>[]
-          : await txn.query('sales', columns: ['time'],
+          : await txn.query('sales', columns: ['time', 'sale_type', 'account_id', 'total_amount'],
               where: 'id = ?', whereArgs: [saleId], limit: 1);
       final draftTimeRows = id == null && draftId != null
           ? await txn.query('sales_drafts', columns: ['time'],
@@ -190,7 +190,7 @@ class SalesRepository {
       final accountTable = saleType == 'deferred' ? 'customers' : 'cash_boxes';
       final accountRows = await txn.query(
         accountTable,
-        columns: ['id'],
+        columns: saleType == 'deferred' ? ['id', 'credit_limit'] : ['id'],
         where: 'id = ?',
         whereArgs: [accountId],
         limit: 1,
@@ -249,6 +249,54 @@ class SalesRepository {
             (item['quantity'] as num).toDouble() *
                 (item['selling_price'] as num).toDouble(),
       );
+
+      // يتحقق من سقف مديونية العميل داخل المعاملة لمنع تجاوز الحد عند الحفظ المتزامن.
+      if (saleType == 'deferred') {
+        final creditLimit = (accountRows.first['credit_limit'] as num?)?.toDouble();
+        if (creditLimit != null) {
+          final institutionRows = await txn.query(
+            'institutions',
+            columns: ['currency_name', 'currency_symbol'],
+            limit: 1,
+          );
+          final currencyName = institutionRows.isEmpty
+              ? ''
+              : (institutionRows.first['currency_name'] ?? '').toString();
+          final currencySymbol = institutionRows.isEmpty
+              ? ''
+              : (institutionRows.first['currency_symbol'] ?? '').toString();
+          final openingRows = await txn.rawQuery('''
+            SELECT COALESCE(SUM(
+              CASE WHEN balance_side = 'credit' THEN -amount ELSE amount END
+            ), 0) AS balance
+            FROM customer_opening_balances
+            WHERE customer_id = ? AND currency_name = ? AND currency_symbol = ?
+          ''', [accountId, currencyName, currencySymbol]);
+          final otherSalesRows = await txn.rawQuery('''
+            SELECT COALESCE(SUM(total_amount), 0) AS amount
+            FROM sales
+            WHERE sale_type = 'deferred' AND account_id = ?
+              AND (? IS NULL OR id <> ?)
+          ''', [accountId, id, id]);
+          final balanceWithoutCurrentSale =
+              (openingRows.first['balance'] as num).toDouble() +
+              (otherSalesRows.first['amount'] as num).toDouble();
+          final previousSale = existingTime.isEmpty ? null : existingTime.first;
+          final previousAmount = previousSale != null &&
+                  previousSale['sale_type'] == 'deferred' &&
+                  previousSale['account_id'] == accountId
+              ? (previousSale['total_amount'] as num).toDouble()
+              : 0.0;
+          final previousBalance = balanceWithoutCurrentSale + previousAmount;
+          final resultingBalance = balanceWithoutCurrentSale + totalAmount;
+          if (resultingBalance > creditLimit &&
+              resultingBalance > previousBalance + 0.000000001) {
+            throw StateError(
+              'لا يمكن إتمام البيع؛ سيصبح رصيد العميل ${resultingBalance.toStringAsFixed(2)} أكبر من أقصى رصيد ${creditLimit.toStringAsFixed(2)}',
+            );
+          }
+        }
+      }
 
       final values = <String, Object?>{
         'id': saleId,
