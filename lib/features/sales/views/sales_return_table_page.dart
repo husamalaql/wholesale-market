@@ -112,12 +112,12 @@ class _SalesReturnTablePageState extends State<SalesReturnTablePage> {
     try {
       final workbook = xl.Excel.createExcel();
       final sheet = workbook[_showDrafts ? 'مسودات مرتجع المبيعات' : 'سجل مرتجع المبيعات'];
-      const headers = ['رقم المرتجع', 'رقم الفاتورة', 'البائع', 'العميل / الصندوق', 'نوع البيع', 'الأصناف', 'الكمية', 'الإجمالي', 'التاريخ', 'الوقت'];
+      const headers = ['رقم المرتجع', 'رقم الفاتورة', 'البائع', 'العميل / الصندوق', 'نوع البيع', 'المرجع', 'البيان', 'الأصناف', 'الكمية', 'الإجمالي', 'التاريخ', 'الوقت'];
       sheet.appendRow(headers.map((value) => xl.TextCellValue(value)).toList());
       for (final row in _visible) {
         final values = [
           row['code'], row['sales_code'], row['employee_name'], row['account_name'],
-          row['sale_type'] == 'deferred' ? 'آجل' : 'نقد', row['item_names'],
+          row['sale_type'] == 'deferred' ? 'آجل' : 'نقد', row['reference'], row['statement'], row['item_names'],
           row['total_quantity'], row['total_amount'], _dateText(row['date']), _timeText(row['time']),
         ];
         sheet.appendRow(values.map((value) => xl.TextCellValue((value ?? '—').toString())).toList());
@@ -368,6 +368,8 @@ class _SalesReturnTablePageState extends State<SalesReturnTablePage> {
                                   DataColumn(label: Text('البائع')),
                                   DataColumn(label: Text('العميل / الصندوق')),
                                   DataColumn(label: Text('النوع')),
+                                  DataColumn(label: Text('المرجع')),
+                                  DataColumn(label: Text('البيان')),
                                   DataColumn(label: Text('الأصناف')),
                                   DataColumn(label: Text('الكمية')),
                                   DataColumn(label: Text('الإجمالي')),
@@ -389,6 +391,8 @@ class _SalesReturnTablePageState extends State<SalesReturnTablePage> {
                                       DataCell(Text((row['employee_name'] ?? '—').toString())),
                                       DataCell(Text((row['account_name'] ?? '—').toString())),
                                       DataCell(Text(row['sale_type'] == 'deferred' ? 'آجل' : 'نقد')),
+                                      DataCell(Text((row['reference'] ?? '—').toString())),
+                                      DataCell(Text((row['statement'] ?? '—').toString())),
                                       DataCell(Text((row['item_names'] ?? '—').toString())),
                                       DataCell(Text((row['total_quantity'] ?? '—').toString())),
                                       DataCell(Text((row['total_amount'] ?? '—').toString())),
