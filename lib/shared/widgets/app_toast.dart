@@ -71,6 +71,8 @@ class _ToastOverlayState extends State<_ToastOverlay>
   late final AnimationController _controller;
   late final Animation<double> _shake;
   double _horizontalDrag = 0;
+  bool _isDismissing = false;
+  double _dismissDirection = 1;
 
   @override
   void initState() {
@@ -104,16 +106,30 @@ class _ToastOverlayState extends State<_ToastOverlay>
           color: Colors.transparent,
           child: GestureDetector(
             onHorizontalDragUpdate: (details) {
-              _horizontalDrag += details.delta.dx;
+              if (_isDismissing) return;
+              setState(() => _horizontalDrag += details.delta.dx);
             },
             onHorizontalDragEnd: (_) {
-              if (_horizontalDrag.abs() >= 35) widget.onDismiss();
-              _horizontalDrag = 0;
+              if (_horizontalDrag.abs() >= 35) {
+                setState(() {
+                  _dismissDirection = _horizontalDrag.isNegative ? -1 : 1;
+                  _isDismissing = true;
+                });
+              } else {
+                setState(() => _horizontalDrag = 0);
+              }
             },
-            child: AnimatedBuilder(
+            child: AnimatedSlide(
+              offset: _isDismissing ? Offset(_dismissDirection * 2, 0) : Offset.zero,
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeIn,
+              onEnd: () {
+                if (_isDismissing) widget.onDismiss();
+              },
+              child: AnimatedBuilder(
               animation: _shake,
               builder: (context, child) => Transform.translate(
-                offset: Offset(_shake.value, 0),
+                offset: Offset(_horizontalDrag + _shake.value, 0),
                 child: child,
               ),
               child: Container(
@@ -140,6 +156,7 @@ class _ToastOverlayState extends State<_ToastOverlay>
                   ),
                 ),
               ),
+            ),
             ),
           ),
         ),
