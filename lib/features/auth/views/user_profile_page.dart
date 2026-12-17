@@ -221,23 +221,27 @@ class _UserProfilePageState extends State<UserProfilePage> {
                           ],
                         ),
                       ),
-                      AppControlSpacing.wrap(
-                        InkWell(
-                          onTap: _pickPhoto,
-                          borderRadius: BorderRadius.circular(AppStyles.avatarRadius),
-                          child: CircleAvatar(
-                            radius: AppStyles.avatarRadius,
-                            backgroundColor:
-                                AppColors.primary.withValues(alpha: .10),
-                            backgroundImage:
-                                _photo == null ? null : MemoryImage(_photo!),
-                            child: _photo == null
-                                ? const AppSvgIcon(
-                                    name: 'user',
-                                    size: 36,
-                                    color: AppColors.primary,
-                                  )
-                                : null,
+                      Expanded(
+                        child: Center(
+                          child: AppControlSpacing.wrap(
+                            InkWell(
+                              onTap: _pickPhoto,
+                              borderRadius: BorderRadius.circular(48),
+                              child: CircleAvatar(
+                                radius: 48,
+                                backgroundColor:
+                                    AppColors.primary.withValues(alpha: .10),
+                                backgroundImage:
+                                    _photo == null ? null : MemoryImage(_photo!),
+                                child: _photo == null
+                                    ? const AppSvgIcon(
+                                        name: 'user',
+                                        size: 40,
+                                        color: AppColors.primary,
+                                      )
+                                    : null,
+                              ),
+                            ),
                           ),
                         ),
                       ),
