@@ -51,10 +51,6 @@ class ExpenseOperationsRepository {
                  s.phone AS supplier_phone
           FROM vehicles v
           JOIN suppliers s ON s.id = v.supplier_id
-          WHERE NOT EXISTS (
-            SELECT 1 FROM vehicle_closures vc
-            WHERE vc.vehicle_id = v.id AND vc.status = 'closed'
-          )
           ORDER BY v.code DESC
         ''')
       else
