@@ -9,6 +9,7 @@ import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../../shared/widgets/app_text_form_field.dart';
 import '../models/auth_models.dart';
 import '../viewmodels/auth_view_model.dart';
 import '../../../shared/widgets/app_selection_dialog.dart';
@@ -103,17 +104,15 @@ class _UserProfilePageState extends State<UserProfilePage> {
     String label, {
     bool requiredField = false,
   }) =>
-      AppControlSpacing.wrap(
-        TextFormField(
-          controller: controller,
-          style: AppInputStyles.inputText,
-          decoration: AppInputStyles.decoration(label: label),
-          validator: requiredField
-              ? (value) => value == null || value.trim().isEmpty
-                  ? 'هذا الحقل مطلوب'
-                  : null
-              : null,
-        ),
+      AppTextFormField(
+        controller: controller,
+        label: label,
+        decoration: AppInputStyles.decoration(label: label),
+        validator: requiredField
+            ? (value) => value == null || value.trim().isEmpty
+                ? 'هذا الحقل مطلوب'
+                : null
+            : null,
       );
 
   /// يعرض كلمة المرور والتأكيد بنفس نمط حقل الدخول ونوع لوحة المفاتيح.
