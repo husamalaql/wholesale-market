@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_styles.dart';
+
 /// يوفر المظهر والهوامش الموحدة لمفتاح الاختيار الثنائي.
 class AppSegmentedToggleStyles {
   AppSegmentedToggleStyles._();
@@ -17,17 +19,17 @@ class AppSegmentedToggleStyles {
         child: InkWell(
           onTap: enabled ? onTap : null,
           child: SizedBox(
-            height: 56,
+            height: AppStyles.controlHeight,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: 42,
-                  height: 24,
+                  width: AppStyles.segmentedTrackWidth,
+                  height: AppStyles.segmentedTrackHeight,
                   padding: const EdgeInsets.all(1),
                   decoration: BoxDecoration(
                     color: color,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(AppStyles.segmentedTrackHeight),
                   ),
                   child: Align(
                     alignment: selected
@@ -38,11 +40,11 @@ class AppSegmentedToggleStyles {
                         color: Colors.white,
                         shape: BoxShape.circle,
                       ),
-                      child: SizedBox(width: 18, height: 18),
+                      child: SizedBox(width: AppStyles.segmentedThumbSize, height: AppStyles.segmentedThumbSize),
                     ),
                   ),
                 ),
-                const SizedBox(width: 2),
+                const SizedBox(width: AppStyles.segmentedLabelGap),
                 Flexible(
                   child: Text(
                     label,
@@ -50,7 +52,7 @@ class AppSegmentedToggleStyles {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: color,
-                      fontSize: 16,
+                      fontSize: AppStyles.fontSize,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
