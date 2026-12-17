@@ -523,9 +523,6 @@ class _AccountTablePageState extends State<AccountTablePage> {
         appBar: AppBar(
           automaticallyImplyLeading: false,
           centerTitle: false,
-          backgroundColor: AppColors.pageBackground,
-          surfaceTintColor: AppColors.pageBackground,
-          elevation: 0,
           title: null,
           actions: [
             IconButton(
