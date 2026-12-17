@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:sqflite/sqflite.dart';
-
 import '../../auth/data/auth_database.dart';
 
 /// يدير إقفال المركبات وتقارير مبيعاتها ومصروفاتها وسجل إلغاء الإقفال.
