@@ -17,6 +17,7 @@ class DashboardDrawer extends StatefulWidget {
     required this.onLogout,
     required this.onOpenVehicle,
     required this.onOpenSales,
+    required this.onOpenInstitution,
     required this.onOpenAccount,
   });
 
@@ -26,6 +27,7 @@ class DashboardDrawer extends StatefulWidget {
   final VoidCallback onLogout;
   final VoidCallback onOpenVehicle;
   final VoidCallback onOpenSales;
+  final VoidCallback onOpenInstitution;
   final ValueChanged<AccountType> onOpenAccount;
 
   @override
@@ -217,6 +219,11 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                   child: SingleChildScrollView(
                     child: Column(
                       children: [
+                        _item(
+                          label: 'بيانات المؤسسة أو الوكالة',
+                          icon: 'drawer-settings',
+                          onTap: () => _closeAndRun(widget.onOpenInstitution),
+                        ),
                         _item(
                           label: 'الحسابات و الاصناف',
                           icon: 'drawer-settings',
