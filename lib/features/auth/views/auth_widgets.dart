@@ -112,10 +112,6 @@ class AuthPasswordFieldState extends State<AuthPasswordField>
   Widget build(BuildContext context) {
     final count = widget.type.digitCount;
     final isNumeric = count != null;
-    final hint = isNumeric
-        ? List<String>.filled(count, '●').join('  ')
-        : 'أدخل كلمة المرور';
-
     return AppControlSpacing.wrap(AnimatedBuilder(
       animation: _shake,
       builder: (context, child) => Transform.translate(
