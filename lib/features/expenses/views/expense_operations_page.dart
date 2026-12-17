@@ -360,8 +360,8 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
             style:TextStyle(color:AppColors.primary,fontSize:AppStyles.fontSize,fontWeight:FontWeight.w800))),
           Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Expanded(flex:4,child:_select('expenses','المصروف',_expenseId,(v)=>setState(()=>_expenseId=v))),
-            const SizedBox(width:4),Expanded(flex:2,child:_field(_amount,'المبلغ',keyboardType:const TextInputType.numberWithOptions(decimal:true))),
-            const SizedBox(width:4),Expanded(flex:3,child:_field(_lineStatement,'بيان مختصر')),
+            Expanded(flex:2,child:_field(_amount,'المبلغ',keyboardType:const TextInputType.numberWithOptions(decimal:true))),
+            Expanded(flex:3,child:_field(_lineStatement,'بيان مختصر')),
             AppControlSpacing.wrap(SizedBox(width:43,height:56,child:ElevatedButton(onPressed:_busy?null:_addItem,
               style:AppButtonStyles.primary(AppColors.primary).copyWith(
                 padding:const WidgetStatePropertyAll(EdgeInsets.zero),
@@ -382,7 +382,7 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
                 Container(
                   height: AppVehicleTableStyles.headerHeight,
                   color: AppVehicleTableStyles.headerBackground,
-                  child: const Row(children: [
+                  child: Row(children: [
                     Expanded(child: Center(child: Text('المصروف', style: AppVehicleTableStyles.headerText))),
                     SizedBox(width: 100, child: Center(child: Text('المبلغ', style: AppVehicleTableStyles.headerText))),
                     SizedBox(width: 40, child: Center(child: Text('حذف', style: AppVehicleTableStyles.headerText))),
