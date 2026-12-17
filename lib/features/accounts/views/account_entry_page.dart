@@ -40,7 +40,6 @@ class AccountsPage extends StatelessWidget {
     'employees': 'user',
     'revenues': 'trending-up',
     'expenses': 'wallet',
-    'warehouses': 'warehouse',
   };
 
   static const _names = <String, String>{
@@ -51,7 +50,6 @@ class AccountsPage extends StatelessWidget {
     'employees': 'الموظفون',
     'revenues': 'الإيرادات',
     'expenses': 'المصروفات',
-    'warehouses': 'المخازن',
   };
 
 

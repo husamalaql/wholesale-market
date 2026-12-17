@@ -13,7 +13,7 @@ class AuthDatabase {
     final databasePath = path.join(await getDatabasesPath(), 'wholesale_market.db');
     _database = await openDatabase(
       databasePath,
-      version: 11,
+      version: 12,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -26,6 +26,7 @@ class AuthDatabase {
         await _createSalesTables(db);
         await _createSalesDraftTables(db);
         await _createOpeningBalanceTables(db);
+        await _createInstitutionCurrencyLockTrigger(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createSettingsTable(db);
@@ -41,12 +42,55 @@ class AuthDatabase {
           }
           await _createSalesDraftTables(db);
         }
-        if (oldVersion < 9) await _migrateToSingleInstitutionCurrency(db);
+        if (oldVersion < 9) {
+          await _ensureLegacyWarehouseTable(db);
+          await _migrateToSingleInstitutionCurrency(db);
+        }
         if (oldVersion < 10) await _migrateToSeparateTimeAndRemoveRecordFields(db);
         if (oldVersion < 11) await _migrateItemsCommissionFields(db);
+        if (oldVersion < 12) {
+          await db.execute('DROP TABLE IF EXISTS warehouses');
+          await _createInstitutionCurrencyLockTrigger(db);
+        }
       },
     );
     return _database!;
+  }
+
+  /// ينشئ جدول المخازن مؤقتاً فقط عند ترقية قواعد قديمة تحتاجه في ترحيل العملة.
+  Future<void> _ensureLegacyWarehouseTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS warehouses (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'active'
+          CHECK (status IN ('active', 'inactive'))
+      )
+    ''');
+  }
+
+  /// يمنع تغيير عملة المؤسسة ورمزها بعد وجود أي عملية أو رصيد افتتاحي.
+  Future<void> _createInstitutionCurrencyLockTrigger(DatabaseExecutor db) async {
+    await db.execute('DROP TRIGGER IF EXISTS prevent_institution_currency_change_after_operations');
+    await db.execute('''
+      CREATE TRIGGER prevent_institution_currency_change_after_operations
+      BEFORE UPDATE OF currency_name, currency_symbol ON institutions
+      WHEN (
+        NEW.currency_name IS NOT OLD.currency_name OR
+        NEW.currency_symbol IS NOT OLD.currency_symbol
+      ) AND (
+        EXISTS (SELECT 1 FROM vehicles LIMIT 1) OR
+        EXISTS (SELECT 1 FROM vehicle_drafts LIMIT 1) OR
+        EXISTS (SELECT 1 FROM sales LIMIT 1) OR
+        EXISTS (SELECT 1 FROM sales_drafts LIMIT 1) OR
+        EXISTS (SELECT 1 FROM customer_opening_balances LIMIT 1) OR
+        EXISTS (SELECT 1 FROM cash_box_opening_balances LIMIT 1)
+      )
+      BEGIN
+        SELECT RAISE(ABORT, 'لا يمكن تغيير العملة أو رمزها بعد تسجيل العمليات');
+      END
+    ''');
   }
 
   /// ينشئ بيانات المؤسسة ويخزن عملتها الوحيدة ضمن سجل المؤسسة نفسه.
@@ -112,7 +156,6 @@ class AuthDatabase {
       'revenues': 'name TEXT NOT NULL',
       'expenses': "name TEXT NOT NULL, expense_type TEXT NOT NULL CHECK (expense_type IN ('truck', 'general'))",
       'items': "name TEXT NOT NULL, unit TEXT NOT NULL, commission_value REAL NOT NULL DEFAULT 0, commission_percentage REAL NOT NULL DEFAULT 0, applied_commission TEXT NOT NULL DEFAULT 'value' CHECK (applied_commission IN ('value', 'percentage'))",
-      'warehouses': 'name TEXT NOT NULL',
     };
     for (final entry in definitions.entries) {
       await db.execute('''

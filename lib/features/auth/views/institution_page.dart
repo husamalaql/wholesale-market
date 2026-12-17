@@ -41,6 +41,7 @@ class _InstitutionPageState extends State<InstitutionPage> {
   XFile? _newLogo;
   bool _loading = true;
   bool _busy = false;
+  bool _currencyLocked = false;
 
   @override
   void initState() {
@@ -67,7 +68,11 @@ class _InstitutionPageState extends State<InstitutionPage> {
   /// يحمّل بيانات المؤسسة المحفوظة مسبقاً لعرضها في حقول التعديل.
   Future<void> _loadInstitution() async {
     try {
-      final institution = await _repository.getInstitution();
+      final results = await Future.wait([
+        _repository.getInstitution(),
+        _repository.hasAnyOperations(),
+      ]);
+      final institution = results[0] as Map<String, Object?>?;
       if (!mounted) return;
       if (institution == null) {
         AppToast.show(
@@ -80,6 +85,7 @@ class _InstitutionPageState extends State<InstitutionPage> {
       }
       setState(() {
         _institutionId = institution['id'] as String?;
+        _currencyLocked = results[1] as bool;
         _name.text = institution['name'] as String? ?? '';
         _latinName.text = institution['latin_name'] as String? ?? '';
         _phone.text = institution['phone'] as String? ?? '';
@@ -177,6 +183,7 @@ class _InstitutionPageState extends State<InstitutionPage> {
     String label, {
     TextInputType? keyboardType,
     String? Function(String?)? validator,
+    bool enabled = true,
   }) =>
       AppControlSpacing.wrap(
         AppTextFormField(
@@ -184,6 +191,7 @@ class _InstitutionPageState extends State<InstitutionPage> {
           label: label,
           keyboardType: keyboardType,
           validator: validator,
+          enabled: enabled,
           decoration: AppInputStyles.decoration(label: label),
         ),
       );
@@ -347,6 +355,18 @@ class _InstitutionPageState extends State<InstitutionPage> {
                             ),
                           ],
                         ),
+                        if (_currencyLocked)
+                          const Padding(
+                            padding: EdgeInsetsDirectional.only(start: 4, end: 4, bottom: 4),
+                            child: Text(
+                              'العملة ورمزها غير قابلين للتعديل لوجود عمليات مسجلة',
+                              textAlign: TextAlign.start,
+                              style: TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
                         _saveButton(),
                       ],
                     ),

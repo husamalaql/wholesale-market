@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
-/// يعرض ملفات SVG الأصلية من Tabler مع دعم تغيير اللون والحجم من موضع الاستخدام.
+/// يعرض أيقونات Material المضمّنة في Flutter مع توحيد الحجم واللون.
 class AppSvgIcon extends StatelessWidget {
   const AppSvgIcon({
     super.key,
@@ -18,73 +17,61 @@ class AppSvgIcon extends StatelessWidget {
   final String? semanticLabel;
   final bool useColorFilter;
 
-  // يربط أسماء الأيقونات المستخدمة في الشاشات بملفات SVG المحفوظة محلياً.
-  static const Map<String, String> _files = {
-    'drawer-menu': 'menu-2',
-    'drawer-users': 'users',
-    'drawer-truck': 'truck',
-    'drawer-coins': 'coins',
-    'drawer-boxes': 'package',
-    'drawer-bank': 'building-bank',
-    'drawer-user': 'user',
-    'drawer-chart': 'chart-line',
-    'drawer-wallet': 'wallet',
-    'drawer-warehouse': 'building-warehouse',
-    'drawer-settings': 'settings',
-    'drawer-chevron-left': 'chevron-left',
-    'drawer-chevron-down': 'chevron-down',
-    'drawer-edit': 'pencil',
-    'drawer-logout': 'logout',
-    'drawer-arrow-right': 'arrow-right',
-    'people': 'users',
-    'truck': 'truck',
-    'coins': 'coins',
-    'package': 'package',
-    'landmark': 'building-bank',
-    'user': 'user',
-    'trending-up': 'chart-line',
-    'wallet': 'wallet',
-    'warehouse': 'building-warehouse',
-    'arrow-right': 'arrow-right',
-    'arrow-left': 'arrow-left',
-    'chevron-left': 'chevron-left',
-    'angle': 'chevron-right',
-    'pencil': 'pencil',
-    'save': 'device-floppy',
-    'table': 'table',
-    'file-pdf': 'file-type-pdf',
-    'file-excel': 'file-type-xls',
-    'trash': 'trash',
-    'plus': 'plus',
-    'store': 'building-store',
-    'lock': 'lock',
-    'fingerprint': 'fingerprint',
-    'smartphone': 'device-mobile',
-    'settings': 'settings',
-    'account-catalog': 'table',
-    'logout': 'logout',
-    'sliders': 'adjustments-horizontal',
-    'search': 'search',
-    'close': 'x',
-    'calendar': 'calendar',
-    'edit': 'edit',
+  /// يربط أسماء الأيقونات المستخدمة في الواجهات بأيقونات Material ثابتة.
+  static const Map<String, IconData> _icons = {
+    'drawer-menu': Icons.menu_rounded,
+    'drawer-users': Icons.groups_rounded,
+    'drawer-truck': Icons.local_shipping_rounded,
+    'drawer-coins': Icons.payments_rounded,
+    'drawer-boxes': Icons.inventory_2_rounded,
+    'drawer-bank': Icons.account_balance_rounded,
+    'drawer-user': Icons.person_rounded,
+    'drawer-chart': Icons.insert_chart_rounded,
+    'drawer-wallet': Icons.account_balance_wallet_rounded,
+    'drawer-settings': Icons.settings_rounded,
+    'drawer-chevron-left': Icons.chevron_left_rounded,
+    'drawer-chevron-down': Icons.expand_more_rounded,
+    'drawer-edit': Icons.edit_rounded,
+    'drawer-logout': Icons.logout_rounded,
+    'drawer-arrow-right': Icons.arrow_forward_rounded,
+    'people': Icons.groups_rounded,
+    'truck': Icons.local_shipping_rounded,
+    'coins': Icons.payments_rounded,
+    'package': Icons.inventory_2_rounded,
+    'landmark': Icons.account_balance_rounded,
+    'user': Icons.person_rounded,
+    'trending-up': Icons.trending_up_rounded,
+    'wallet': Icons.account_balance_wallet_rounded,
+    'arrow-right': Icons.arrow_forward_rounded,
+    'arrow-left': Icons.arrow_back_rounded,
+    'chevron-left': Icons.chevron_left_rounded,
+    'angle': Icons.chevron_right_rounded,
+    'pencil': Icons.edit_rounded,
+    'save': Icons.save_rounded,
+    'table': Icons.table_chart_rounded,
+    'file-pdf': Icons.picture_as_pdf_rounded,
+    'file-excel': Icons.description_rounded,
+    'trash': Icons.delete_outline_rounded,
+    'plus': Icons.add_rounded,
+    'store': Icons.store_rounded,
+    'lock': Icons.lock_rounded,
+    'fingerprint': Icons.fingerprint_rounded,
+    'smartphone': Icons.smartphone_rounded,
+    'settings': Icons.settings_rounded,
+    'account-catalog': Icons.table_chart_rounded,
+    'logout': Icons.logout_rounded,
+    'sliders': Icons.tune_rounded,
+    'search': Icons.search_rounded,
+    'close': Icons.close_rounded,
+    'calendar': Icons.calendar_month_rounded,
+    'edit': Icons.edit_rounded,
   };
 
   @override
-  Widget build(BuildContext context) {
-    final fileName = _files[name];
-    assert(fileName != null, 'SVG icon is not registered: $name');
-
-    // يرث اللون من IconTheme عند عدم تحديد لون خاص للأيقونة.
-    final iconColor = color ?? IconTheme.of(context).color ?? Colors.black;
-    return SvgPicture.asset(
-      'assets/icons/${fileName ?? 'alert-circle'}.svg',
-      width: size,
-      height: size,
-      colorFilter: useColorFilter
-          ? ColorFilter.mode(iconColor, BlendMode.srcIn)
-          : null,
-      semanticsLabel: semanticLabel,
-    );
-  }
+  Widget build(BuildContext context) => Icon(
+        _icons[name] ?? Icons.help_outline_rounded,
+        size: size,
+        color: color ?? IconTheme.of(context).color,
+        semanticLabel: semanticLabel,
+      );
 }

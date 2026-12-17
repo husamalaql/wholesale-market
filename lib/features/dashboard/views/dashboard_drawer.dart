@@ -45,7 +45,6 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
     'employees': 'drawer-user',
     'revenues': 'drawer-chart',
     'expenses': 'drawer-wallet',
-    'warehouses': 'drawer-warehouse',
   };
 
   static const _names = <String, String>{
@@ -56,7 +55,6 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
     'employees': 'الموظفون',
     'revenues': 'الإيرادات',
     'expenses': 'المصروفات',
-    'warehouses': 'المخازن',
   };
 
   void _closeAndRun(VoidCallback action) {

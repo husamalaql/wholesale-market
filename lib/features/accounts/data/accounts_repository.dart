@@ -36,7 +36,6 @@ class AccountType {
     AccountType(table: 'employees', label: 'موظف', nameLabel: 'اسم الموظف', phone: true, address: true),
     AccountType(table: 'revenues', label: 'إيراد', nameLabel: 'اسم الإيراد'),
     AccountType(table: 'expenses', label: 'مصروف', nameLabel: 'اسم المصروف', expenseType: true),
-    AccountType(table: 'warehouses', label: 'مخزن', nameLabel: 'اسم المخزن'),
   ];
 }
 

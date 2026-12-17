@@ -33,6 +33,7 @@ class AppTextFormField extends StatefulWidget {
     this.textAlign = TextAlign.start,
     this.style = AppInputStyles.inputText,
     this.decoration,
+    this.enabled = true,
   });
 
   final TextEditingController controller;
@@ -54,6 +55,7 @@ class AppTextFormField extends StatefulWidget {
   final TextAlign textAlign;
   final TextStyle style;
   final InputDecoration? decoration;
+  final bool enabled;
 
   @override
   State<AppTextFormField> createState() => AppTextFormFieldState();
@@ -110,6 +112,7 @@ class AppTextFormFieldState extends State<AppTextFormField>
           ),
           child: TextFormField(
             controller: widget.controller,
+          enabled: widget.enabled,
             keyboardType: widget.keyboardType,
             textCapitalization: widget.textCapitalization,
             inputFormatters: widget.inputFormatters,

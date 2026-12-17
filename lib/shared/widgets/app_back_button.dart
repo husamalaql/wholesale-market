@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import 'app_toast.dart';
 
-/// زر رجوع موحد يرسم سهمه مباشرة لتجنب الاعتماد على خطوط الأيقونات.
+/// زر رجوع موحد يستخدم أيقونة Material المضمّنة في Flutter.
 class AppBackButton extends StatelessWidget {
   const AppBackButton({super.key, this.onPressed});
 
@@ -18,40 +18,11 @@ class AppBackButton extends StatelessWidget {
             AppToast.show(context, message: 'لا توجد صفحة سابقة');
           }
         },
-        icon: const CustomPaint(
-          size: Size(22, 22),
-          painter: _BackArrowPainter(color: AppColors.dashboardBarIcon),
+        icon: const Icon(
+          Icons.arrow_back_rounded,
+          size: 24,
+          color: AppColors.dashboardBarIcon,
         ),
       );
 }
 
-/// يرسم سهماً متجهاً إلى اليسار دون استخدام محارف أو ملفات أيقونات.
-class _BackArrowPainter extends CustomPainter {
-  const _BackArrowPainter({required this.color});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 2.4
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..style = PaintingStyle.stroke;
-
-    final centerY = size.height / 2;
-    final path = Path()
-      ..moveTo(size.width - 3, centerY)
-      ..lineTo(3, centerY)
-      ..moveTo(9, centerY - 6)
-      ..lineTo(3, centerY)
-      ..lineTo(9, centerY + 6);
-
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _BackArrowPainter oldDelegate) =>
-      oldDelegate.color != color;
-}
