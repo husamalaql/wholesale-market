@@ -20,7 +20,7 @@ class SalesRepository {
       db.query('institutions', columns: ['currency_name', 'currency_symbol'], limit: 1),
       db.rawQuery('''
         SELECT v.id, v.code, v.vehicle_number, v.driver_name, v.date,
-               v.statement, v.currency_name, v.currency_symbol,
+               v.statement,
                sp.name AS supplier_name,
                (SELECT GROUP_CONCAT(
                          CASE WHEN vi.quantity = CAST(vi.quantity AS INTEGER)
@@ -74,8 +74,6 @@ class SalesRepository {
                FROM sales s
                WHERE s.account_id = a.id
                  AND s.sale_type = ?
-                 AND s.currency_name = ?
-                 AND s.currency_symbol = ?
                  AND (substr(s.date, 1, 10) < ?
                       OR (substr(s.date, 1, 10) = ? AND s.code < ?))
                  AND (? IS NULL OR s.id <> ?)
@@ -91,7 +89,7 @@ class SalesRepository {
       WHERE a.status = 'active'
       ORDER BY a.code
     ''', [
-      saleType, currencyName, currencySymbol, dateText, dateText, code,
+      saleType, dateText, dateText, code,
       excludeSaleId, excludeSaleId, currencyName, currencySymbol,
     ]);
     return rows.map((row) {
@@ -172,26 +170,17 @@ class SalesRepository {
     final db = await _database.database;
     final saleId = id ?? _uuid();
     await db.transaction((txn) async {
-      final institutionRows = await txn.query('institutions', columns: ['currency_name', 'currency_symbol'], limit: 1);
-      if (institutionRows.isEmpty) throw StateError('بيانات العملة غير مسجلة');
-      final existingCurrency = id == null
+      final existingTime = id == null
           ? <Map<String, Object?>>[]
-          : await txn.query('sales',
-              columns: ['currency_name', 'currency_symbol'],
+          : await txn.query('sales', columns: ['time'],
               where: 'id = ?', whereArgs: [saleId], limit: 1);
-      final draftCurrencyRows = id == null && draftId != null
-          ? await txn.query('sales_drafts',
-              columns: ['currency_name', 'currency_symbol'],
+      final draftTimeRows = id == null && draftId != null
+          ? await txn.query('sales_drafts', columns: ['time'],
               where: 'id = ?', whereArgs: [draftId], limit: 1)
           : <Map<String, Object?>>[];
-      final draftCurrency = draftCurrencyRows.isEmpty
-          ? <String, Object?>{}
-          : draftCurrencyRows.first;
-      final institutionCurrency = existingCurrency.isNotEmpty
-          ? existingCurrency.first
-          : (draftCurrency['currency_name'] != null
-              ? draftCurrency
-              : institutionRows.first);
+      final recordTime = existingTime.isNotEmpty
+          ? existingTime.first['time']
+          : (draftTimeRows.isNotEmpty ? draftTimeRows.first['time'] : _currentTime());
       final nextCode = code ??
           ((await txn.rawQuery(
             'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM sales',
@@ -266,15 +255,13 @@ class SalesRepository {
         'code': nextCode,
         'employee_id': employeeId,
         'vehicle_id': vehicleId,
-        'currency_name': institutionCurrency['currency_name'],
-        'currency_symbol': institutionCurrency['currency_symbol'],
         'sale_type': saleType,
         'account_id': accountId,
         'account_name': accountName.trim(),
         'reference': _clean(reference),
         'statement': _clean(statement),
         'date': date.toIso8601String(),
-        if (id == null) 'created_at': DateTime.now().toIso8601String(),
+        'time': recordTime,
         'total_quantity': totalQuantity,
         'total_amount': totalAmount,
       };
@@ -310,8 +297,7 @@ class SalesRepository {
     final db = await _database.database;
     final rows = await db.rawQuery('''
       SELECT s.*, e.name AS employee_name, v.code AS vehicle_code,
-             v.vehicle_number, sp.name AS supplier_name,
-             s.currency_name, s.currency_symbol
+             v.vehicle_number, sp.name AS supplier_name
       FROM sales s
       JOIN employees e ON e.id = s.employee_id
       JOIN vehicles v ON v.id = s.vehicle_id
@@ -334,11 +320,10 @@ class SalesRepository {
   Future<List<Map<String, Object?>>> all() async {
     final db = await _database.database;
     return db.rawQuery('''
-      SELECT s.id, s.code, s.date, s.created_at, s.sale_type, s.account_name,
+      SELECT s.id, s.code, s.date, s.time, s.sale_type, s.account_name,
              s.total_quantity, s.total_amount, s.reference,
              e.name AS employee_name, v.code AS vehicle_code,
              v.vehicle_number, sp.name AS supplier_name,
-             s.currency_name, s.currency_symbol,
              (SELECT GROUP_CONCAT(
                        CASE WHEN si.quantity = CAST(si.quantity AS INTEGER)
                             THEN CAST(CAST(si.quantity AS INTEGER) AS TEXT)
@@ -369,17 +354,8 @@ class SalesRepository {
     final db = await _database.database;
     final draftId = id ?? _uuid();
     await db.transaction((txn) async {
-      final institutionRows = await txn.query('institutions', columns: ['currency_name', 'currency_symbol'], limit: 1);
-      final existingCurrency = id == null
-          ? <Map<String, Object?>>[]
-          : await txn.query('sales_drafts',
-              columns: ['currency_name', 'currency_symbol'],
-              where: 'id = ?', whereArgs: [draftId], limit: 1);
-      final institutionCurrency = existingCurrency.isNotEmpty
-          ? existingCurrency.first
-          : (institutionRows.isEmpty ? <String, Object?>{} : institutionRows.first);
       final existing = id == null ? <Map<String, Object?>>[] : await txn.query(
-        'sales_drafts', columns: ['code', 'created_at'],
+        'sales_drafts', columns: ['code', 'time'],
         where: 'id = ?', whereArgs: [draftId],
       );
       final next = await txn.rawQuery(
@@ -390,17 +366,13 @@ class SalesRepository {
         'code': existing.isEmpty ? next.first['n'] : existing.first['code'],
         'employee_id': employeeId,
         'vehicle_id': vehicleId,
-        'currency_name': institutionCurrency['currency_name'],
-        'currency_symbol': institutionCurrency['currency_symbol'],
         'sale_type': saleType,
         'account_id': accountId,
         'account_name': accountName.trim(),
         'reference': _clean(reference),
         'statement': _clean(statement),
         'date': date.toIso8601String(),
-        'created_at': existing.isNotEmpty
-            ? existing.first['created_at']
-            : DateTime.now().toIso8601String(),
+        'time': existing.isNotEmpty ? existing.first['time'] : _currentTime(),
       }, conflictAlgorithm: ConflictAlgorithm.replace);
       await txn.delete('sales_draft_items', where: 'draft_id = ?', whereArgs: [draftId]);
       for (var index = 0; index < items.length; index++) {
@@ -424,8 +396,7 @@ class SalesRepository {
     final db = await _database.database;
     final rows = await db.rawQuery('''
       SELECT d.*, e.name AS employee_name, v.code AS vehicle_code,
-             v.vehicle_number, sp.name AS supplier_name,
-             d.currency_name, d.currency_symbol
+             v.vehicle_number, sp.name AS supplier_name
       FROM sales_drafts d
       LEFT JOIN employees e ON e.id = d.employee_id
       LEFT JOIN vehicles v ON v.id = d.vehicle_id
@@ -451,9 +422,9 @@ class SalesRepository {
   Future<List<Map<String, Object?>>> allDrafts() async {
     final db = await _database.database;
     return db.rawQuery('''
-      SELECT d.id, d.code, d.date, d.created_at, d.sale_type, d.account_name,
+      SELECT d.id, d.code, d.date, d.time, d.sale_type, d.account_name,
              e.name AS employee_name, v.code AS vehicle_code, v.vehicle_number,
-             sp.name AS supplier_name, d.currency_symbol,
+             sp.name AS supplier_name,
              COALESCE((SELECT SUM(di.quantity) FROM sales_draft_items di
                        WHERE di.draft_id = d.id), 0) AS total_quantity,
              COALESCE((SELECT SUM(di.quantity * di.selling_price)
@@ -480,6 +451,12 @@ class SalesRepository {
   Future<void> delete(String id) async {
     final db = await _database.database;
     await db.delete('sales', where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// يعيد وقت الجهاز بصيغة مستقلة عن التاريخ.
+  String _currentTime() {
+    final now = DateTime.now();
+    return '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}';
   }
 
   String _uuid() {
