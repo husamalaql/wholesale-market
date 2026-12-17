@@ -70,7 +70,7 @@ class _VehicleReturnTablePageState extends State<VehicleReturnTablePage> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _loading = false);
-      AppToast.show(context, message: 'تعذر تحميل سجل مردود المركبات', type: ToastType.error);
+      AppToast.show(context, message: 'تعذر تحميل سجل مرتجع المبيعات', type: ToastType.error);
     }
   }
 
@@ -111,7 +111,7 @@ class _VehicleReturnTablePageState extends State<VehicleReturnTablePage> {
     setState(() => _exporting = true);
     try {
       final workbook = xl.Excel.createExcel();
-      final sheet = workbook[_showDrafts ? 'مسودات مردود المركبات' : 'سجل مردود المركبات'];
+      final sheet = workbook[_showDrafts ? 'مسودات مرتجع المبيعات' : 'سجل مرتجع المبيعات'];
       const headers = ['رقم المرتجع', 'رقم الفاتورة', 'البائع', 'العميل / الصندوق', 'نوع البيع', 'الأصناف', 'الكمية', 'الإجمالي', 'التاريخ', 'الوقت'];
       sheet.appendRow(headers.map((value) => xl.TextCellValue(value)).toList());
       for (final row in _visible) {
@@ -126,7 +126,7 @@ class _VehicleReturnTablePageState extends State<VehicleReturnTablePage> {
       if (bytes == null) throw StateError('تعذر إنشاء ملف Excel');
       final dir = await getTemporaryDirectory();
       final stamp = DateTime.now().toIso8601String().substring(0, 10).replaceAll('-', '');
-      final name = _showDrafts ? 'مسودات-مرتجع-المبيعات' : 'سجل-مردود-المركبات';
+      final name = _showDrafts ? 'مسودات-مرتجع-المبيعات' : 'سجل-مرتجع-المبيعات';
       final file = File(path.join(dir.path, '$name-$stamp.xlsx'));
       await file.writeAsBytes(bytes, flush: true);
       await Share.shareXFiles([XFile(file.path)], text: name);
@@ -150,7 +150,7 @@ class _VehicleReturnTablePageState extends State<VehicleReturnTablePage> {
     const rowsPerPage = 18;
     final pageCount = (_visible.length / rowsPerPage).ceil();
     final document = pw.Document();
-    final title = _showDrafts ? 'مسودات مردود المركبات' : 'سجل مردود المركبات';
+    final title = _showDrafts ? 'مسودات مرتجع المبيعات' : 'سجل مرتجع المبيعات';
     final now = DateTime.now();
     final stamp = '${now.year}/${now.month.toString().padLeft(2, '0')}/${now.day.toString().padLeft(2, '0')}';
 
@@ -254,7 +254,7 @@ class _VehicleReturnTablePageState extends State<VehicleReturnTablePage> {
     try {
       final bytes = await _createPdf();
       final stamp = DateTime.now().toIso8601String().substring(0, 10).replaceAll('-', '');
-      final name = _showDrafts ? 'مسودات-مردود-المركبات' : 'سجل-مردود-المركبات';
+      final name = _showDrafts ? 'مسودات-مردود-المركبات' : 'سجل-مرتجع-المبيعات';
       await Printing.sharePdf(bytes: bytes, filename: '$name-$stamp.pdf');
     } catch (_) {
       if (mounted) AppToast.show(context, message: 'تعذر تصدير ملف PDF', type: ToastType.error);
@@ -280,7 +280,7 @@ class _VehicleReturnTablePageState extends State<VehicleReturnTablePage> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       automaticallyImplyLeading: false,
-      title: Text(_showDrafts ? 'مسودات مردود المركبات' : 'سجل مردود المركبات'),
+      title: Text(_showDrafts ? 'مسودات مرتجع المبيعات' : 'سجل مرتجع المبيعات'),
       centerTitle: true,
       actions: [
         IconButton(
@@ -308,7 +308,7 @@ class _VehicleReturnTablePageState extends State<VehicleReturnTablePage> {
         child: Column(children: [
           AppControlSpacing.wrap(TextField(
             controller: _filter,
-            decoration: AppInputStyles.decoration(label: 'بحث برقم الفاتورة أو البائع أو العميل أو الصندوق أو الأصناف أو البيان'),
+            decoration: AppInputStyles.decoration(label: 'بحث برقم المرتجع أو الفاتورة أو البائع أو العميل أو الصندوق أو الأصناف'),
           )),
           Row(children: [
             _dateField('من تاريخ', _from, () async {
@@ -364,13 +364,13 @@ class _VehicleReturnTablePageState extends State<VehicleReturnTablePage> {
                                 border: AppVehicleTableStyles.dataTableBorder,
                                 columns: const [
                                   DataColumn(label: Text('#')),
-                                  DataColumn(label: Text('المركبة')),
-                                  DataColumn(label: Text('المورد')),
-                                  DataColumn(label: Text('الهاتف')),
-                                  DataColumn(label: Text('المرجع')),
-                                  DataColumn(label: Text('البيان')),
+                                  DataColumn(label: Text('رقم الفاتورة')),
+                                  DataColumn(label: Text('البائع')),
+                                  DataColumn(label: Text('العميل / الصندوق')),
+                                  DataColumn(label: Text('النوع')),
                                   DataColumn(label: Text('الأصناف')),
                                   DataColumn(label: Text('الكمية')),
+                                  DataColumn(label: Text('الإجمالي')),
                                   DataColumn(label: Text('التاريخ')),
                                   DataColumn(label: Text('الوقت')),
                                 ],
