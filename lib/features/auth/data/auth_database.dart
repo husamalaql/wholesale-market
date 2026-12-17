@@ -188,7 +188,6 @@ class AuthDatabase {
       )
     ''');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_drafts_date ON vehicle_drafts(date)');
-    await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_drafts_date ON sales_drafts(date)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_draft_items_draft ON vehicle_draft_items(draft_id)');
   }
 
