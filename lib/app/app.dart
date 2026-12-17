@@ -63,6 +63,11 @@ class _WholesaleMarketAppState extends State<WholesaleMarketApp> {
           colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primary),
           textTheme: AppStyles.textTheme,
           appBarTheme: const AppBarTheme(
+            titleTextStyle: TextStyle(
+              color: AppStyles.pageAppBarForeground,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+            ),
             backgroundColor: AppStyles.pageAppBar,
             foregroundColor: AppStyles.pageAppBarForeground,
             surfaceTintColor: AppStyles.pageAppBar,
