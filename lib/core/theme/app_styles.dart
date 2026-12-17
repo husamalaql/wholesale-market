@@ -102,7 +102,7 @@ class AppStyles {
   static const double selectionHorizontalInset = 8;
   static const double selectionVerticalInset = 12;
   static const double selectionSearchGap = 5;
-  static const double selectionCloseHeight = 48;
+  static const double selectionCloseHeight = 56;
   static const EdgeInsets selectionPanelPadding = EdgeInsets.all(5);
   static const Color selectionPanelBackground = Color(0xFFF1F6F3);
   static const Color selectionTableBorder = Color(0xFF2E7D32);
