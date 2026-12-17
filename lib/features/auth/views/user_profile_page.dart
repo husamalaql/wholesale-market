@@ -175,6 +175,9 @@ class _UserProfilePageState extends State<UserProfilePage> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
+          surfaceTintColor: Theme.of(context).colorScheme.surface,
           title: const Text('بيانات المستخدم'),
           centerTitle: true,
           actions: [
