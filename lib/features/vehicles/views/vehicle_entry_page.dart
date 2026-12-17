@@ -534,7 +534,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
             visualDensity: VisualDensity.compact,
           ),
           child: Transform.flip(
-            flipX: !forward,
+            flipX: forward,
             child: const AppSvgIcon(name: 'angle', size: 19, color: AppColors.primary),
           ),
         ),
