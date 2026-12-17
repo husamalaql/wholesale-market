@@ -119,7 +119,7 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
       _expenseId=null;_items=[];_reference.clear();_statement.clear();_amount.clear();_lineStatement.clear();
       _date=DateTime.now();_loading=true;});
     try{final v=await Future.wait([_repo.nextCode(widget.type),_repo.all(widget.type)]);
-      if(mounted)setState(()=>{_code=v[0] as int,_records=v[1] as List<Map<String,Object?>>,_loading=false});
+      if(mounted)setState(() { _code=v[0] as int; _records=v[1] as List<Map<String,Object?>>; _loading=false; });
     }catch(_){if(mounted)setState(()=>_loading=false);}
   }
 
