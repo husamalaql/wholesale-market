@@ -60,6 +60,7 @@ class _HomePageState extends State<HomePage> {
   final _loginFocus = FocusNode();
   final _registrationPasswordFocus = FocusNode();
   final _loginPasswordKey = GlobalKey<AuthPasswordFieldState>();
+  final _registrationPasswordKey = GlobalKey<AuthPasswordFieldState>();
   final _picker = ImagePicker();
 
   PasswordType _passwordType = PasswordType.text;
@@ -175,6 +176,7 @@ class _HomePageState extends State<HomePage> {
     final requiredLength = _passwordType.digitCount;
     if (password.isEmpty ||
         (requiredLength != null && password.length != requiredLength)) {
+      _registrationPasswordKey.currentState?.showInvalid();
       AppToast.show(
         context,
         message: requiredLength == null
@@ -459,6 +461,7 @@ class _HomePageState extends State<HomePage> {
                     )),
                     const SizedBox(height: 0),
                     AuthPasswordField(
+                      key: _registrationPasswordKey,
                       controller: _password,
                       focusNode: _registrationPasswordFocus,
                       type: _passwordType,
