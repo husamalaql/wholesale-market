@@ -46,6 +46,11 @@ class AppSelectionField extends StatelessWidget {
   Widget build(BuildContext context) {
     final selected = options.where((option) => option.value == selectedValue);
     final display = selectedText ?? (selected.isEmpty ? '' : selected.first.label);
+    final promptLabel = label.startsWith('اسم ')
+        ? label.substring(4)
+        : label.startsWith('رقم ')
+            ? label.substring(4)
+            : label;
     return InkWell(
       onTap: enabled
           ? () async {
@@ -63,7 +68,7 @@ class AppSelectionField extends StatelessWidget {
       child: InputDecorator(
         decoration: decoration.copyWith(suffixIcon: null),
         child: Text(
-          display.isEmpty ? 'اختر $label' : display,
+          display.isEmpty ? 'اختر $promptLabel' : display,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: textStyle.copyWith(
