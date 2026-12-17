@@ -62,7 +62,7 @@ class AccountsPage extends StatelessWidget {
                 children: [
                   Text('رجوع'),
                   SizedBox(width: 8),
-                  AppSvgIcon(name: 'arrow-left', size: 20, color: AppColors.dashboardBarIcon),
+                  Icon(Icons.arrow_back_rounded, size: 20, color: AppColors.dashboardBarIcon),
                 ],
               ),
             ),
