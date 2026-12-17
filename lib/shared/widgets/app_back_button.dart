@@ -20,7 +20,7 @@ class AppBackButton extends StatelessWidget {
           }
         },
         icon: const AppSvgIcon(
-          name: 'arrow-right',
+          name: 'arrow-left',
           size: 22,
           color: AppColors.dashboardBarIcon,
         ),
