@@ -46,6 +46,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
       ('الكود', 'code'),
       ('الاسم', 'name'),
     ];
+    if (widget.type.table == 'cash_boxes') result.add(('الرصيد الحالي', 'current_balance'));
     if (widget.type.phone) result.add(('الهاتف', 'phone'));
     if (widget.type.address) result.add(('العنوان', 'address'));
     if (widget.type.reference) result.add(('المرجع', 'reference'));
@@ -97,6 +98,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
   String _cell(String key, Map<String, Object?> row) {
     final value = row[key];
     if (key == 'status') return value == 'active' ? 'نشط' : 'متوقف';
+    if (key == 'current_balance') return AppNumberFormat.format(value ?? 0) + ' ' + (row['currency_symbol'] ?? '').toString();
     if (key == 'expense_type') {
       return value == 'truck' ? 'مصروف شاحنة' : 'مصروف عام';
     }
@@ -372,6 +374,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
       'reference': 104,
       'unit': 76,
       'expense_type': 112,
+      'current_balance': 120,
       'status': 66,
     };
     final widths = _columns
