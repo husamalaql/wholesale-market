@@ -778,7 +778,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
           final media = MediaQuery.of(dialogContext);
           final maxDialogHeight = media.size.height * AppDialogStyles.selectionMaxHeightFactor;
           // يترك مساحة ثابتة لصف البحث والفاصل قبل الجدول ضمن الحد الأقصى للنافذة.
-          final maxTableHeight = maxDialogHeight - 61;
+          final maxTableHeight = maxDialogHeight - 71;
           return StatefulBuilder(
             builder: (context, setDialogState) {
               final query = search.text.trim().toLowerCase();
