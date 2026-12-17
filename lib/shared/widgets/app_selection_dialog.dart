@@ -25,6 +25,7 @@ class AppSelectionField extends StatelessWidget {
     required this.decoration,
     this.selectedText,
     this.columnHeaders,
+    this.onAdd,
     this.enabled = true,
     this.textStyle = AppInputStyles.inputText,
   });
@@ -36,6 +37,7 @@ class AppSelectionField extends StatelessWidget {
   final InputDecoration decoration;
   final String? selectedText;
   final List<String>? columnHeaders;
+  final Future<String?> Function(BuildContext context)? onAdd;
   final bool enabled;
   final TextStyle textStyle;
 
@@ -51,6 +53,7 @@ class AppSelectionField extends StatelessWidget {
                 title: label,
                 options: options,
                 columnHeaders: columnHeaders,
+                onAdd: onAdd,
               );
               if (value != null) onChanged(value);
             }
@@ -78,6 +81,7 @@ class AppSelectionDialog {
     required String title,
     required List<AppSelectionOption> options,
     List<String>? columnHeaders,
+    Future<String?> Function(BuildContext context)? onAdd,
   }) async {
     final search = TextEditingController();
     try {
@@ -131,6 +135,28 @@ class AppSelectionDialog {
                               ),
                             ),
                             const SizedBox(width: AppDialogStyles.selectionSearchGap),
+                            if (onAdd != null) ...[
+                              ElevatedButton(
+                                onPressed: () async {
+                                  final value = await onAdd(dialogContext);
+                                  if (value != null && dialogContext.mounted) {
+                                    Navigator.of(dialogContext).pop(value);
+                                  }
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF16834A),
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  minimumSize: const Size(0, AppDialogStyles.selectionCloseHeight),
+                                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                                child: const Text('إضافة'),
+                              ),
+                              const SizedBox(width: AppDialogStyles.selectionSearchGap),
+                            ],
                             ElevatedButton(
                               onPressed: () => Navigator.of(dialogContext).pop(),
                               style: ElevatedButton.styleFrom(
