@@ -82,21 +82,23 @@ class AppInputStyles {
   /// ينشئ زخرفة كلمة المرور مع إخفاء عداد الأحرف.
   static InputDecoration passwordDecoration({
     required String label,
-    required bool numeric,
+    required int? digitCount,
     bool error = false,
   }) {
-    final count = numeric ? 4 : null;
+    final numeric = digitCount != null;
     return decoration(
       label: label,
-      hint: numeric ? List<String>.filled(count!, '●').join('  ') : 'أدخل كلمة المرور',
+      hint: numeric
+          ? List<String>.filled(digitCount, '●').join('  ')
+          : 'أدخل كلمة المرور',
       error: error,
     ).copyWith(
       counterText: '',
       hintStyle: numeric
           ? const TextStyle(
               color: AppStyles.inputHint,
-              fontSize: 23,
-              letterSpacing: 8,
+              fontSize: AppStyles.numericPasswordHintFontSize,
+              letterSpacing: AppStyles.numericPasswordLetterSpacing,
             )
           : null,
     );
