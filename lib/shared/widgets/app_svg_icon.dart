@@ -30,6 +30,7 @@ class AppSvgIcon extends StatelessWidget {
     'drawer-wallet': Icons.account_balance_wallet_rounded,
     'drawer-settings': Icons.settings_rounded,
     'drawer-chevron-left': Icons.chevron_left_rounded,
+    'drawer-chevron-right': Icons.chevron_right_rounded,
     'drawer-chevron-down': Icons.expand_more_rounded,
     'drawer-edit': Icons.edit_rounded,
     'drawer-logout': Icons.logout_rounded,

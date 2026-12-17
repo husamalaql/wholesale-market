@@ -667,7 +667,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
             visualDensity: VisualDensity.compact,
           ),
           child: Transform.flip(
-            flipX: !forward,
+            flipX: forward,
             child: const AppSvgIcon(
               name: 'angle',
               size: 19,
