@@ -28,6 +28,7 @@ import '../../auth/views/institution_page.dart';
 import '../../vehicles/views/vehicle_entry_page.dart';
 import '../../vehicles/views/vehicle_return_entry_page.dart';
 import '../../sales/views/sales_entry_page.dart';
+import '../../sales/views/sales_return_entry_page.dart';
 
 /// يحدد شاشة التأسيس أو الدخول بحسب محتويات قاعدة البيانات والجهاز الحالي.
 class HomePage extends StatefulWidget {
@@ -687,6 +688,11 @@ class _HomePageState extends State<HomePage> {
           onOpenSales: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => const SalesEntryPage(),
+            ),
+          ),
+          onOpenSalesReturn: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const SalesReturnEntryPage(),
             ),
           ),
           onOpenInstitution: () async {
