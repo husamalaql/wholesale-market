@@ -46,6 +46,8 @@ class AppStyles {
   static const Color inputBorder = Color(0xFF718178);
   static const Color inputLabel = Color(0xFF8A9690);
   static const Color inputHint = Color(0xFFB8C2BC);
+  static const Color exportExcel = Color(0xFFB9E5C7);
+  static const Color exportPdf = Color(0xFFFFC6C6);
   static const Color inputText = Color(0xFF111111);
   static const Color authCardBorder = Color(0x52145C43);
   static const Color authCardShadow = Color(0x12000000);
