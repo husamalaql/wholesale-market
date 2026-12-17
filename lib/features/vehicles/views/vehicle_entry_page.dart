@@ -46,7 +46,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   // يحتفظ بالسجلات مرتبة حسب رقم التسجيل لتسهيل التنقل بينها.
   List<Map<String, Object?>> _records = [];
   String? _supplierId;
-  String? _warehouseId;
   String? _itemId;
   String? _recordCurrencyName;
   String? _recordCurrencySymbol;
@@ -88,19 +87,16 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       final results = await Future.wait([
         _repository.lookups(),
         _repository.nextCode(),
-        _repository.lastSelections(),
         _repository.all(),
       ]);
       if (!mounted) return;
       final lookups = results[0] as Map<String, List<Map<String, Object?>>>;
-      final saved = results[2] as Map<String, Object?>;
       setState(() {
         _lookups = lookups;
         _recordCurrencyName = lookups['currency']?.isEmpty == true ? null : lookups['currency']?.first['currency_name']?.toString();
         _recordCurrencySymbol = lookups['currency']?.isEmpty == true ? null : lookups['currency']?.first['currency_symbol']?.toString();
         _code = results[1] as int;
-        _warehouseId = _validSelection(lookups['warehouses']!, saved['vehicle_last_warehouse_id'] as String?);
-        _records = results[3] as List<Map<String, Object?>>;
+        _records = results[2] as List<Map<String, Object?>>;
         _loading = false;
       });
       _captureBaseline();
@@ -109,11 +105,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       setState(() => _loading = false);
       AppToast.show(context, message: 'تعذر تحميل بيانات التسجيل', type: ToastType.error);
     }
-  }
-
-  String? _validSelection(List<Map<String, Object?>> values, String? preferred) {
-    if (preferred != null && values.any((row) => row['id'] == preferred)) return preferred;
-    return values.isEmpty ? null : values.first['id'] as String;
   }
 
 
@@ -146,14 +137,12 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     });
     try {
       final values = await Future.wait([
-        _repository.nextCode(), _repository.lastSelections(), _repository.all(),
+        _repository.nextCode(), _repository.all(),
       ]);
       if (!mounted) return;
-      final saved = values[1] as Map<String, Object?>;
       setState(() {
         _code = values[0] as int;
-        _warehouseId = _validSelection(_lookups['warehouses']!, saved['vehicle_last_warehouse_id'] as String?);
-        _records = values[2] as List<Map<String, Object?>>;
+        _records = values[1] as List<Map<String, Object?>>;
         _loading = false;
       });
       _captureBaseline();
@@ -169,7 +158,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     'reference': _reference.text,
     'statement': _statement.text,
     'date': _date.toIso8601String(),
-    'warehouse': _warehouseId,
     'items': _vehicleItems.map((item) => {
       'item_id': item['item_id'],
       'quantity': item['quantity'],
@@ -187,7 +175,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     reference: _reference.text,
     statement: _statement.text,
     date: _date,
-    warehouseId: _warehouseId,
     items: _vehicleItems,
   );
 
@@ -281,10 +268,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       AppToast.show(context, message: 'أدخل اسم السائق', type: ToastType.error);
       return;
     }
-    if (_warehouseId == null) {
-      AppToast.show(context, message: 'اختر المخزن', type: ToastType.error);
-      return;
-    }
     if (_vehicleItems.isEmpty) {
       AppToast.show(context, message: 'أضف صنفاً واحداً على الأقل', type: ToastType.error);
       return;
@@ -312,7 +295,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           reference: _reference.text,
           statement: _statement.text,
           date: _date,
-          warehouseId: _warehouseId!,
           items: _vehicleItems,
         );
         if (!mounted) return;
@@ -333,7 +315,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         reference: _reference.text,
         statement: _statement.text,
         date: _date,
-        warehouseId: _warehouseId!,
         items: _vehicleItems,
       );
       if (!mounted) return;
@@ -383,7 +364,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         _driverName.text = record['driver_name'] as String? ?? '';
         _reference.text = record['reference'] as String? ?? '';
         _statement.text = record['statement'] as String? ?? '';
-        _warehouseId = record['warehouse_id'] as String?;
         _date = DateTime.tryParse(record['date'] as String? ?? '') ?? DateTime.now();
         _vehicleItems = List<Map<String, Object?>>.from(record['items'] as List);
         _loading = false;
@@ -415,7 +395,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         _driverName.text = record['driver_name'] as String? ?? '';
         _reference.text = record['reference'] as String? ?? '';
         _statement.text = record['statement'] as String? ?? '';
-        _warehouseId = record['warehouse_id'] as String;
         _date = DateTime.tryParse(record['date'] as String? ?? '') ?? DateTime.now();
         _vehicleItems = List<Map<String, Object?>>.from(record['items'] as List);
         _records = results[1] as List<Map<String, Object?>>;
@@ -673,7 +652,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       draw('اسم السائق: ${_driverName.text}');
       draw('المرجع: ${_reference.text}');
       draw('البيان: ${_statement.text}');
-      draw('المخزن: ${_selectedName('warehouses', _warehouseId)}');
       draw('العملة: $_currencyText');
       y += 8;
       draw('الأصناف', fontSize: 16, bold: true);
@@ -802,14 +780,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(flex: 23, child: _field(_statement, 'البيان')),
-                        const SizedBox(width: 0),
-                        Expanded(flex: 12, child: _dropdown(
-                          label: 'المخزن', value: _warehouseId,
-                          rows: _lookups['warehouses'] ?? [],
-                          columnHeaders: const ['المخزن'],
-                          onChanged: (v) => setState(() => _warehouseId = v),
-                        )),
+                        Expanded(child: _field(_statement, 'البيان')),
                       ],
                     ),
                   ],
