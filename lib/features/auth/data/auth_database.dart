@@ -13,7 +13,7 @@ class AuthDatabase {
     final databasePath = path.join(await getDatabasesPath(), 'wholesale_market.db');
     _database = await openDatabase(
       databasePath,
-      version: 10,
+      version: 11,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -43,6 +43,7 @@ class AuthDatabase {
         }
         if (oldVersion < 9) await _migrateToSingleInstitutionCurrency(db);
         if (oldVersion < 10) await _migrateToSeparateTimeAndRemoveRecordFields(db);
+        if (oldVersion < 11) await _migrateItemsCommissionFields(db);
       },
     );
     return _database!;
@@ -110,7 +111,7 @@ class AuthDatabase {
       'employees': 'name TEXT NOT NULL, phone TEXT, address TEXT',
       'revenues': 'name TEXT NOT NULL',
       'expenses': "name TEXT NOT NULL, expense_type TEXT NOT NULL CHECK (expense_type IN ('truck', 'general'))",
-      'items': 'name TEXT NOT NULL, unit TEXT NOT NULL',
+      'items': "name TEXT NOT NULL, unit TEXT NOT NULL, commission_value REAL NOT NULL DEFAULT 0, commission_percentage REAL NOT NULL DEFAULT 0, applied_commission TEXT NOT NULL DEFAULT 'value' CHECK (applied_commission IN ('value', 'percentage'))",
       'warehouses': 'name TEXT NOT NULL',
     };
     for (final entry in definitions.entries) {
@@ -456,6 +457,13 @@ class AuthDatabase {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_vehicle ON sales(vehicle_id)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_customer_opening_currency ON customer_opening_balances(currency_name, currency_symbol)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_cash_box_opening_currency ON cash_box_opening_balances(currency_name, currency_symbol)');
+  }
+
+  /// يضيف إعدادات العمولة إلى الأصناف الموجودة دون المساس ببياناتها.
+  Future<void> _migrateItemsCommissionFields(DatabaseExecutor db) async {
+    await db.execute('ALTER TABLE items ADD COLUMN commission_value REAL NOT NULL DEFAULT 0');
+    await db.execute('ALTER TABLE items ADD COLUMN commission_percentage REAL NOT NULL DEFAULT 0');
+    await db.execute("ALTER TABLE items ADD COLUMN applied_commission TEXT NOT NULL DEFAULT 'value' CHECK (applied_commission IN ('value', 'percentage'))");
   }
 
   /// يعيد بناء جداول العمليات لإزالة الحقول غير المستخدمة وإضافة وقت مستقل.
