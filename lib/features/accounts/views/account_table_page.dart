@@ -538,8 +538,8 @@ class _AccountTablePageState extends State<AccountTablePage> {
               tooltip: 'PDF',
               splashRadius: 21,
               icon: _sharing
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFD32F2F)))
-                  : const AppSvgIcon(name: 'file-pdf', size: 23, color: AppColors.dashboardBarIcon, useColorFilter: false),
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.dashboardBarIcon))
+                  : const AppSvgIcon(name: 'file-pdf', size: 23, color: AppColors.dashboardBarIcon),
             ),
             const AppBackButton(),
           ],
