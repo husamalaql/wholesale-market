@@ -468,6 +468,30 @@ class _VehicleReturnEntryPageState extends State<VehicleReturnEntryPage> {
         ),
       ));
 
+  /// يعرض أزرار التنقل بين مردودات المركبات بنفس اتجاه وأبعاد شاشة المركبات.
+  Widget _recordNavigationButton({required bool forward, required bool enabled}) =>
+      AppControlSpacing.wrap(SizedBox(
+        width: 48,
+        height: 56,
+        child: OutlinedButton(
+          onPressed: enabled && !_busy ? () => _navigate(forward) : null,
+          style: AppButtonStyles.outlined(
+            foregroundColor: AppColors.primary,
+            backgroundColor: const Color(0xFFF1F4F2),
+          ).copyWith(
+            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+            minimumSize: const WidgetStatePropertyAll(Size.zero),
+            fixedSize: const WidgetStatePropertyAll(Size(48, 56)),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.compact,
+          ),
+          child: Transform.flip(
+            flipX: forward,
+            child: const AppSvgIcon(name: 'angle', size: 19, color: AppColors.primary),
+          ),
+        ),
+      ));
+
   @override
   Widget build(BuildContext context) {
     final vehicle = _selectedVehicle;
@@ -516,22 +540,24 @@ class _VehicleReturnEntryPageState extends State<VehicleReturnEntryPage> {
                         ),
                       )),
                       const Spacer(),
-                      TextButton(
-                        onPressed: canNext ? () => _navigate(true) : null,
-                        child: const Icon(Icons.chevron_left_rounded),
-                      ),
-                      Container(
-                        constraints: const BoxConstraints(minWidth: 100, minHeight: 56),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          border: Border.all(color: AppStyles.inputBorder),
-                          borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
+                      Directionality(
+                        textDirection: TextDirection.rtl,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _recordNavigationButton(forward: true, enabled: canNext),
+                            Container(
+                              constraints: const BoxConstraints(minWidth: 100, minHeight: 56),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                border: Border.all(color: AppStyles.inputBorder),
+                                borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
+                              ),
+                              child: Text('# ${_code ?? '—'} #', style: AppInputStyles.inputText.copyWith(fontSize: 18)),
+                            ),
+                            _recordNavigationButton(forward: false, enabled: canPrevious),
+                          ],
                         ),
-                        child: Text('# ${_code ?? '—'} #', style: AppInputStyles.inputText.copyWith(fontSize: 18)),
-                      ),
-                      TextButton(
-                        onPressed: canPrevious ? () => _navigate(false) : null,
-                        child: const Icon(Icons.chevron_right_rounded),
                       ),
                     ],
                   ),
