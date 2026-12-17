@@ -16,10 +16,10 @@ class AppButtonStyles {
       ElevatedButton.styleFrom(
         backgroundColor: color,
         foregroundColor: AppColors.white,
-        disabledBackgroundColor: color.withValues(alpha: .35),
+        disabledBackgroundColor: color.withValues(alpha: AppStyles.buttonDisabledOpacity),
         disabledForegroundColor: Colors.white70,
         minimumSize: const Size.fromHeight(controlHeight),
-        elevation: 0,
+        elevation: AppStyles.buttonElevation,
         padding: AppStyles.buttonPadding,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(borderRadius),
@@ -68,7 +68,7 @@ class AppButtonStyles {
   static ButtonStyle homePrimary(Color color) => ElevatedButton.styleFrom(
         backgroundColor: color,
         foregroundColor: AppColors.white,
-        minimumSize: const Size.fromHeight(50),
+        minimumSize: const Size.fromHeight(AppStyles.homeButtonHeight),
         elevation: 0,
         padding: AppStyles.buttonPadding,
         shape: RoundedRectangleBorder(
