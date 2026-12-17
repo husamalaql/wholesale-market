@@ -10,6 +10,7 @@ import 'package:printing/printing.dart';
 import '../../../core/theme/app_button_styles.dart';
 import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_styles.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
 import '../../../core/theme/app_vehicle_table_styles.dart';
@@ -787,7 +788,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                 child: Padding(
                   padding: EdgeInsets.zero,
                   child: Text('إضافة الأصناف', style: TextStyle(
-                    color: AppColors.primary, fontSize: 15, fontWeight: FontWeight.w800,
+                    color: AppColors.primary, fontSize: AppStyles.fontSize, fontWeight: FontWeight.w800,
                   )),
                 ),
               ),
