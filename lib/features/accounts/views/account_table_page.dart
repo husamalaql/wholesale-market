@@ -110,7 +110,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
       'customers': 'سجل العملاء', 'suppliers': 'سجل الموردين',
       'items': 'سجل الأصناف', 'cash_boxes': 'سجل الصناديق',
       'employees': 'سجل الموظفين', 'revenues': 'سجل الإيرادات',
-      'expenses': 'سجل المصروفات', 'warehouses': 'سجل المخازن',
+      'expenses': 'سجل المصروفات',
     };
     return titles[widget.type.table] ?? 'سجل ${widget.type.label}';
   }
