@@ -88,17 +88,29 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
       columnHeaders:headers,onChanged:changed,decoration:_dec(label),
       textStyle:AppInputStyles.inputText.copyWith(fontSize:18)));
   }
-  Widget _dateField()=>AppControlSpacing.wrap(InkWell(
+  /// يعرض التاريخ بعرض المحتوى وبنفس أبعاد حقول صفحات التسجيل.
+  Widget _dateField()=>AppControlSpacing.wrap(IntrinsicWidth(child:InkWell(
+    borderRadius:BorderRadius.circular(AppInputStyles.borderRadius),
     onTap:_busy?null:()async{final d=await showDatePicker(context:context,initialDate:_date,firstDate:DateTime(2000),lastDate:DateTime(2100));if(d!=null&&mounted)setState(()=>_date=d);},
-    child:InputDecorator(decoration:_dec('التاريخ'),child:Text(
-      [_date.year,_date.month.toString().padLeft(2,'0'),_date.day.toString().padLeft(2,'0')].join('/'),
-      textDirection:TextDirection.ltr,style:AppInputStyles.inputText.copyWith(fontSize:18)))));
+    child:InputDecorator(decoration:_dec('').copyWith(
+      labelText:null,floatingLabelBehavior:FloatingLabelBehavior.never),
+      child:Text(
+        [_date.year,_date.month.toString().padLeft(2,'0'),_date.day.toString().padLeft(2,'0')].join('/'),
+        textDirection:TextDirection.ltr,style:AppInputStyles.inputText.copyWith(fontSize:18))))));
+  /// يبرز رقم العملية بين علامتي # بنفس تنسيق صفحات التسجيل.
   Widget _codeField()=>AppControlSpacing.wrap(SizedBox(width:100,child:InputDecorator(
-    decoration:_dec(''),child:Text('#' + (_code?.toString()??'—') + '#',textAlign:TextAlign.center))));
+    decoration:_dec('').copyWith(labelText:null,floatingLabelBehavior:FloatingLabelBehavior.never),
+    child:Row(mainAxisAlignment:MainAxisAlignment.center,mainAxisSize:MainAxisSize.min,children:[
+      const Text('#',style:TextStyle(color:AppColors.primary,fontSize:18,fontWeight:FontWeight.w300)),
+      const SizedBox(width:3),
+      Text(_code?.toString()??'—',style:AppInputStyles.inputText.copyWith(fontSize:18)),
+      const SizedBox(width:3),
+      const Text('#',style:TextStyle(color:AppColors.primary,fontSize:18,fontWeight:FontWeight.w300)),
+    ]))));
   Widget _action(String label,String icon,Color color,VoidCallback? fn)=>AppControlSpacing.wrap(
-    SizedBox(height:54,child:ElevatedButton.icon(onPressed:fn,style:AppButtonStyles.primary(color),
+    SizedBox(height:56,child:ElevatedButton.icon(onPressed:fn,style:AppButtonStyles.primary(color),
       icon:AppSvgIcon(name:icon,color:Colors.white,size:18),
-      label:Text(label,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:15,fontWeight:FontWeight.w700)))));
+      label:Text(label,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w700)))));
 
   void _addItem(){
     if(_expenseId==null){AppToast.show(context,message:'اختر المصروف',type:ToastType.error);return;}
@@ -289,7 +301,7 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
       const AppBackButton(),
     ]),
     body:_loading?const Center(child:CircularProgressIndicator()):
-      SingleChildScrollView(padding:const EdgeInsets.fromLTRB(6,2,6,8),
+      SingleChildScrollView(padding:const EdgeInsets.fromLTRB(9,1,9,3),
         child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Row(children:[
             Expanded(child:_action('حفظ','save',AppColors.primary,_busy?null:_save)),
@@ -297,29 +309,53 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
             Expanded(child:_action('حذف','trash',AppColors.error,_busy||(!_editing&&!_isDraft)?null:_delete)),
             Expanded(child:_action('جديد','plus',const Color(0xFF9A6A20),_busy?null:_new)),
           ]),
-          Row(textDirection:TextDirection.ltr,children:[
-            Expanded(child:_dateField()),const SizedBox(width:3),
-            _navigationButton(forward:true),const SizedBox(width:2),_codeField(),
-            const SizedBox(width:2),_navigationButton(forward:false),
-          ]),
+          Row(
+            textDirection: TextDirection.ltr,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              _dateField(),
+              const Spacer(),
+              Directionality(
+                textDirection: TextDirection.rtl,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _navigationButton(forward: true),
+                    _codeField(),
+                    _navigationButton(forward: false),
+                  ],
+                ),
+              ),
+            ],
+          ),
           if(!_general)...[
-            _select('employees','البائع',_employeeId,(v)=>setState(()=>_employeeId=v)),
-            _select('vehicles','تسجيل المركبة',_vehicleId,(v)=>setState(()=>_vehicleId=v),
-              headers:const ['رقم التسجيل','المركبة','المورد'],
-              cells:(r)=>[r['code'].toString(),r['vehicle_number'].toString(),r['supplier_name'].toString()]),
+            Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Expanded(flex:3,child:_select('employees','البائع',_employeeId,(v)=>setState(()=>_employeeId=v))),
+              Expanded(flex:2,child:_select('vehicles','تسجيل المركبة',_vehicleId,(v)=>setState(()=>_vehicleId=v),
+                headers:const ['رقم التسجيل','المركبة','المورد'],
+                cells:(r)=>[r['code'].toString(),r['vehicle_number'].toString(),r['supplier_name'].toString()])),
+            ]),
             AppControlSpacing.wrap(InputDecorator(decoration:_dec('المورد'),
               child:Text(_supplierName.isEmpty?'يظهر تلقائياً عند اختيار المركبة':_supplierName,
                 style:AppInputStyles.inputText.copyWith(fontSize:18,color:_supplierName.isEmpty?Colors.grey:AppColors.textPrimary)))),
           ]else _select('cash_boxes','الصندوق',_cashBoxId,(v)=>setState(()=>_cashBoxId=v)),
-          _field(_statement,'البيان'),_field(_reference,'المرجع'),
+          Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Expanded(flex:3,child:_field(_statement,'البيان')),
+            Expanded(flex:1,child:_field(_reference,'المرجع')),
+          ]),
           const Align(alignment:Alignment.centerRight,child:Text('إضافة المصروفات',
             style:TextStyle(color:AppColors.primary,fontSize:AppStyles.fontSize,fontWeight:FontWeight.w800))),
           Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Expanded(flex:4,child:_select('expenses','المصروف',_expenseId,(v)=>setState(()=>_expenseId=v))),
             const SizedBox(width:4),Expanded(flex:2,child:_field(_amount,'المبلغ',keyboardType:const TextInputType.numberWithOptions(decimal:true))),
             const SizedBox(width:4),Expanded(flex:3,child:_field(_lineStatement,'بيان مختصر')),
-            SizedBox(width:44,height:56,child:ElevatedButton(onPressed:_busy?null:_addItem,
-              style:AppButtonStyles.primary(AppColors.primary),child:const AppSvgIcon(name:'plus',color:Colors.white,size:20))),
+            AppControlSpacing.wrap(SizedBox(width:43,height:56,child:ElevatedButton(onPressed:_busy?null:_addItem,
+              style:AppButtonStyles.primary(AppColors.primary).copyWith(
+                padding:const WidgetStatePropertyAll(EdgeInsets.zero),
+                minimumSize:const WidgetStatePropertyAll(Size.zero),
+                tapTargetSize:MaterialTapTargetSize.shrinkWrap,
+                visualDensity:VisualDensity.compact,
+              ),child:const AppSvgIcon(name:'plus',color:Colors.white,size:20)))),
           ]),
           Container(decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xFFDCE5DF)),
             borderRadius:BorderRadius.circular(AppInputStyles.borderRadius)),child:Column(children:[
