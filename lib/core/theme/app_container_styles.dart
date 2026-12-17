@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_styles.dart';
 
 /// يحدد الشكل الموحد للحاويات التي تضم نماذج التسجيل والدخول.
 class AppContainerStyles {
   AppContainerStyles._();
 
-  static const double controlRadius = 12;
+  static const double controlRadius = AppStyles.authCardRadius;
 
   static BoxDecoration get authCard => BoxDecoration(
         color: AppColors.white,
