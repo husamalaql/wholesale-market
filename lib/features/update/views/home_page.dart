@@ -586,6 +586,7 @@ class _HomePageState extends State<HomePage> {
           backgroundColor: AppColors.dashboardBar,
           foregroundColor: AppColors.dashboardBarIcon,
           surfaceTintColor: AppColors.dashboardBar,
+          systemOverlayStyle: SystemUiOverlayStyle.light,
           elevation: 0,
           automaticallyImplyLeading: false,
           title: Row(
@@ -719,8 +720,13 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: _auth,
-        builder: (context, _) => Scaffold(
-          body: SafeArea(child: _content()),
-        ),
+        builder: (context, _) {
+          final content = _content();
+          return Scaffold(
+            body: _auth.status == AuthStatus.dashboard
+                ? content
+                : SafeArea(child: content),
+          );
+        },
       );
 }
