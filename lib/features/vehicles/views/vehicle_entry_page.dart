@@ -710,7 +710,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           tooltip: 'PDF',
           icon: _sharingPdf
               ? const SizedBox(width: 19, height: 19, child: CircularProgressIndicator(strokeWidth: 2))
-              : const AppSvgIcon(name: 'file-pdf', color: Color(0xFFD32F2F), size: 23, useColorFilter: false),
+              : const AppSvgIcon(name: 'file-pdf', color: AppColors.dashboardBarIcon, size: 23),
         ),
         const AppBackButton(),
       ],
