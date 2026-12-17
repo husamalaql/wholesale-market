@@ -1,0 +1,272 @@
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+import '../../../core/theme/app_button_styles.dart';
+import '../../../core/theme/app_control_spacing.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_input_styles.dart';
+import '../../../core/theme/app_styles.dart';
+import '../../../core/utils/app_number_format.dart';
+import '../../../shared/widgets/app_back_button.dart';
+import '../../../shared/widgets/app_message_dialog.dart';
+import '../../../shared/widgets/app_selection_dialog.dart';
+import '../../../shared/widgets/app_svg_icon.dart';
+import '../../../shared/widgets/app_text_form_field.dart';
+import '../../../shared/widgets/app_toast.dart';
+import '../data/expense_operations_repository.dart';
+import 'expense_operations_table_page.dart';
+
+/// تسجل مصروفات المركبة أو المصروفات العامة وتدير سجلاتها ومسوداتها.
+class ExpenseOperationsPage extends StatefulWidget {
+  const ExpenseOperationsPage({super.key, required this.type});
+  final String type;
+  @override
+  State<ExpenseOperationsPage> createState() => _ExpenseOperationsPageState();
+}
+
+class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
+  final _repo = ExpenseOperationsRepository();
+  final _reference = TextEditingController(), _statement = TextEditingController();
+  final _amount = TextEditingController(), _lineStatement = TextEditingController();
+  Map<String,List<Map<String,Object?>>> _lookups = {};
+  List<Map<String,Object?>> _items = [], _records = [];
+  String? _vehicleId, _employeeId, _cashBoxId, _expenseId, _recordId, _draftId;
+  int? _code;
+  DateTime _date = DateTime.now();
+  bool _loading = true, _busy = false, _sharing = false;
+  bool get _general => widget.type == 'general';
+  bool get _editing => _recordId != null;
+  bool get _isDraft => _draftId != null;
+  String get _title => _general ? 'المصروفات العامة' : 'مصروفات المركبات';
+  String get _supplierName => _find('vehicles',_vehicleId)?['supplier_name']?.toString() ?? '';
+  bool get _hasData => _vehicleId != null || _employeeId != null || _cashBoxId != null ||
+    _reference.text.trim().isNotEmpty || _statement.text.trim().isNotEmpty || _items.isNotEmpty;
+
+  @override void initState(){super.initState();_loadInitial();}
+  @override void dispose(){_reference.dispose();_statement.dispose();_amount.dispose();_lineStatement.dispose();super.dispose();}
+
+  Future<void> _loadInitial() async {
+    try {
+      final v=await Future.wait([_repo.lookups(widget.type),_repo.nextCode(widget.type),_repo.all(widget.type)]);
+      if(!mounted)return;
+      setState((){_lookups=v[0] as Map<String,List<Map<String,Object?>>>;_code=v[1] as int;_records=v[2] as List<Map<String,Object?>>;_loading=false;});
+    } catch (_) {if(mounted){setState(()=>_loading=false);AppToast.show(context,message:'تعذر تحميل بيانات المصروفات',type:ToastType.error);}}
+  }
+
+  Map<String,Object?>? _find(String key,String? id){
+    for(final r in _lookups[key]??const <Map<String,Object?>>[]){if(r['id']==id)return r;}
+    return null;
+  }
+  String _display(String key,String? id){
+    final r=_find(key,id);if(r==null)return '';
+    if(key=='vehicles')return '#' + r['code'].toString() + ' - ' + r['vehicle_number'].toString();
+    return (r['name']??'').toString();
+  }
+  InputDecoration _dec(String label)=>AppInputStyles.decoration(label:label).copyWith(
+    constraints:const BoxConstraints(minHeight:56,maxHeight:56));
+  Widget _field(TextEditingController c,String label,{TextInputType? keyboardType})=>
+    AppControlSpacing.wrap(AppTextFormField(controller:c,label:label,keyboardType:keyboardType,
+      decoration:_dec(label),style:AppInputStyles.inputText.copyWith(fontSize:18)));
+  Widget _select(String key,String label,String? value,ValueChanged<String?> changed,
+      {List<String>? headers,List<String> Function(Map<String,Object?>)? cells})=>
+    AppControlSpacing.wrap(AppSelectionField(label:label,selectedValue:value,
+      selectedText:value==null?null:_display(key,value),
+      options:(_lookups[key]??const <Map<String,Object?>>[]).map((r)=>AppSelectionOption(
+        value:r['id'].toString(),label:_display(key,r['id'] as String),
+        cells:cells?.call(r)??[(r['name']??'').toString()])).toList(),
+      columnHeaders:headers,onChanged:changed,decoration:_dec(label),
+      textStyle:AppInputStyles.inputText.copyWith(fontSize:18)));
+  Widget _dateField()=>AppControlSpacing.wrap(InkWell(
+    onTap:_busy?null:()async{final d=await showDatePicker(context:context,initialDate:_date,firstDate:DateTime(2000),lastDate:DateTime(2100));if(d!=null&&mounted)setState(()=>_date=d);},
+    child:InputDecorator(decoration:_dec('التاريخ'),child:Text(
+      [_date.year,_date.month.toString().padLeft(2,'0'),_date.day.toString().padLeft(2,'0')].join('/'),
+      textDirection:TextDirection.ltr,style:AppInputStyles.inputText.copyWith(fontSize:18)))));
+  Widget _codeField()=>AppControlSpacing.wrap(SizedBox(width:100,child:InputDecorator(
+    decoration:_dec(''),child:Text('#' + (_code?.toString()??'—') + '#',textAlign:TextAlign.center))));
+  Widget _action(String label,String icon,Color color,VoidCallback? fn)=>AppControlSpacing.wrap(
+    SizedBox(height:54,child:ElevatedButton.icon(onPressed:fn,style:AppButtonStyles.primary(color),
+      icon:AppSvgIcon(name:icon,color:Colors.white,size:18),
+      label:Text(label,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:15,fontWeight:FontWeight.w700)))));
+
+  void _addItem(){
+    if(_expenseId==null){AppToast.show(context,message:'اختر المصروف',type:ToastType.error);return;}
+    final amount=AppNumberFormat.parse(_amount.text);
+    if(amount==null||!amount.isFinite||amount<=0){AppToast.show(context,message:'أدخل مبلغاً صحيحاً',type:ToastType.error);return;}
+    final e=_find('expenses',_expenseId);
+    setState((){_items.add({'expense_id':_expenseId,'expense_name':e?['name']??'','amount':amount,'statement':_lineStatement.text.trim()});
+      _expenseId=null;_amount.clear();_lineStatement.clear();});
+  }
+
+  Future<void> _saveDraft({String? id})=>_repo.saveDraft(id:id,type:widget.type,
+    employeeId:_employeeId,vehicleId:_vehicleId,cashBoxId:_cashBoxId,
+    reference:_reference.text,statement:_statement.text,date:_date,items:_items);
+
+  Future<bool> _resolvePending() async{
+    if(!_hasData||_editing||_isDraft)return true;
+    final yes=await AppMessageDialog.show(context:context,title:'حفظ كمسودة',
+      message:'هل تريد حفظ البيانات الحالية كمسودة قبل الانتقال؟',
+      confirmText:'حفظ مسودة',cancelText:'تجاهل',type:MessageDialogType.information);
+    if(!mounted)return false;
+    if(yes){try{await _saveDraft();AppToast.show(context,message:'تم حفظ المسودة',type:ToastType.success);}
+      catch(e){AppToast.show(context,message:e.toString(),type:ToastType.error);return false;}}
+    return true;
+  }
+
+  Future<void> _reset() async{
+    setState((){_recordId=null;_draftId=null;_vehicleId=null;_employeeId=null;_cashBoxId=null;
+      _expenseId=null;_items=[];_reference.clear();_statement.clear();_amount.clear();_lineStatement.clear();
+      _date=DateTime.now();_loading=true;});
+    try{final v=await Future.wait([_repo.nextCode(widget.type),_repo.all(widget.type)]);
+      if(mounted)setState(()=>{_code=v[0] as int,_records=v[1] as List<Map<String,Object?>>,_loading=false});
+    }catch(_){if(mounted)setState(()=>_loading=false);}
+  }
+
+  Future<void> _save() async{
+    if(_busy)return;
+    if(_general&&_cashBoxId==null){AppToast.show(context,message:'اختر الصندوق',type:ToastType.error);return;}
+    if(!_general&&(_vehicleId==null||_employeeId==null)){AppToast.show(context,message:'اختر المركبة والبائع',type:ToastType.error);return;}
+    if(_items.isEmpty){AppToast.show(context,message:'أضف مصروفاً واحداً على الأقل',type:ToastType.error);return;}
+    final yes=await AppMessageDialog.show(context:context,title:'حفظ $_title',
+      message:_isDraft?'هل تريد تحويل المسودة إلى عملية محفوظة؟':'هل تريد حفظ العملية؟',
+      confirmText:'حفظ',cancelText:'إلغاء',type:MessageDialogType.information);
+    if(!yes||!mounted)return;
+    setState(()=>_busy=true);
+    try{
+      final id=await _repo.save(id:_recordId,draftId:_draftId,type:widget.type,
+        employeeId:_employeeId,vehicleId:_vehicleId,cashBoxId:_cashBoxId,
+        reference:_reference.text,statement:_statement.text,date:_date,items:_items);
+      if(mounted){AppToast.show(context,message:'تم حفظ العملية',type:ToastType.success);await _loadRecord(id,false);}
+    }catch(e){if(mounted)AppToast.show(context,message:e.toString().replaceFirst('Bad state: ',''),type:ToastType.error);}
+    finally{if(mounted)setState(()=>_busy=false);}
+  }
+
+  Future<void> _loadRecord(String id,bool draft) async{
+    setState(()=>_loading=true);
+    try{
+      final r=draft?await _repo.draftById(id,widget.type):await _repo.byId(id,widget.type);
+      final all=await _repo.all(widget.type);
+      if(!mounted||r==null)return;
+      setState((){_recordId=draft?null:id;_draftId=draft?id:null;_code=r['code'] as int;
+        _vehicleId=r['vehicle_id'] as String?;_employeeId=r['employee_id'] as String?;
+        _cashBoxId=r['cash_box_id'] as String?;_reference.text=r['reference']?.toString()??'';
+        _statement.text=r['statement']?.toString()??'';
+        _date=DateTime.tryParse(r['date']?.toString()??'')??DateTime.now();
+        _items=List<Map<String,Object?>>.from(r['items'] as List);_records=all;_loading=false;});
+    }catch(_){if(mounted){setState(()=>_loading=false);AppToast.show(context,message:'تعذر تحميل العملية',type:ToastType.error);}}
+  }
+
+  Future<void> _history() async{
+    if(_busy||!await _resolvePending()||!mounted)return;
+    final r=await Navigator.of(context).push<Map<String,Object?>>(
+      MaterialPageRoute(builder:(_)=>ExpenseOperationsTablePage(type:widget.type)));
+    if(mounted&&r!=null)await _loadRecord(r['id'] as String,r['is_draft']==true);
+  }
+  Future<void> _delete() async{
+    if(_busy||(!_editing&&!_isDraft))return;
+    final yes=await AppMessageDialog.show(context:context,title:'حذف العملية',
+      message:'هل تريد حذف العملية المحددة؟',confirmText:'حذف',cancelText:'إلغاء',type:MessageDialogType.danger);
+    if(!yes||!mounted)return;
+    setState(()=>_busy=true);
+    try{if(_isDraft)await _repo.deleteDraft(_draftId!,widget.type);else await _repo.delete(_recordId!,widget.type);
+      if(mounted){AppToast.show(context,message:'تم الحذف',type:ToastType.success);await _reset();}}
+    catch(e){if(mounted)AppToast.show(context,message:e.toString().replaceFirst('Bad state: ',''),type:ToastType.error);}
+    finally{if(mounted)setState(()=>_busy=false);}
+  }
+  Future<void> _new() async{if(_busy||!await _resolvePending()||!mounted)return;await _reset();}
+
+  Future<void> _pdf() async{
+    if(_sharing||_code==null)return;setState(()=>_sharing=true);
+    try{
+      const w=595.28,h=841.89,scale=2.0;
+      final rec=ui.PictureRecorder();final canvas=ui.Canvas(rec)..scale(scale);
+      canvas.drawRect(const ui.Rect.fromLTWH(0,0,w,h),ui.Paint()..color=const ui.Color(0xFFFFFFFF));
+      var y=30.0;
+      void draw(String s,{double size=12,bool bold=false}){
+        final p=TextPainter(text:TextSpan(text:s,style:TextStyle(color:const ui.Color(0xFF263238),fontSize:size,fontWeight:bold?FontWeight.bold:FontWeight.normal)),
+          textDirection:TextDirection.rtl)..layout(maxWidth:w-56);
+        p.paint(canvas,ui.Offset(w-28-p.width,y));y+=p.height+9;
+      }
+      draw(_title+' رقم '+(_code?.toString()??''),size:19,bold:true);
+      draw('التاريخ: '+_date.toIso8601String().substring(0,10));
+      if(_general)draw('الصندوق: '+_display('cash_boxes',_cashBoxId));
+      else{draw('المركبة: '+_display('vehicles',_vehicleId));draw('المورد: '+_supplierName);draw('البائع: '+_display('employees',_employeeId));}
+      draw('المرجع: '+_reference.text);draw('البيان: '+_statement.text);
+      y+=5;draw('تفاصيل المصروفات',size:15,bold:true);
+      for(final r in _items){draw((r['expense_name']??'').toString()+' | '+AppNumberFormat.format(r['amount'])+' | '+(r['statement']??'').toString());}
+      draw('الإجمالي: '+AppNumberFormat.format(_items.fold<double>(0,(s,r)=>s+(r['amount'] as num).toDouble())),size:14,bold:true);
+      final pic=rec.endRecording();final image=await pic.toImage((w*scale).round(),(h*scale).round());
+      final data=await image.toByteData(format:ui.ImageByteFormat.png);image.dispose();pic.dispose();
+      if(data==null)throw StateError('PDF');
+      final doc=pw.Document();doc.addPage(pw.Page(pageFormat:PdfPageFormat.a4,margin:pw.EdgeInsets.zero,
+        build:(_)=>pw.Image(pw.MemoryImage(data.buffer.asUint8List()),fit:pw.BoxFit.contain)));
+      await Printing.sharePdf(bytes:await doc.save(),filename:_title+'-'+_code.toString()+'.pdf');
+    }catch(_){if(mounted)AppToast.show(context,message:'تعذر تصدير PDF',type:ToastType.error);}
+    finally{if(mounted)setState(()=>_sharing=false);}
+  }
+
+  @override Widget build(BuildContext context)=>Scaffold(
+    appBar:AppBar(automaticallyImplyLeading:false,title:Text(_title),actions:[
+      IconButton(onPressed:_loading||_sharing?null:_pdf,tooltip:'PDF',
+        icon:_sharing?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):
+          const AppSvgIcon(name:'file-pdf',color:AppStyles.exportPdf,size:23)),
+      const AppBackButton(),
+    ]),
+    body:_loading?const Center(child:CircularProgressIndicator()):
+      SingleChildScrollView(padding:const EdgeInsets.fromLTRB(6,2,6,8),
+        child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          Row(children:[
+            Expanded(child:_action('حفظ','save',AppColors.primary,_busy?null:_save)),
+            Expanded(child:_action('السجل','table',const Color(0xFF287C83),_busy?null:_history)),
+            Expanded(child:_action('حذف','trash',AppColors.error,_busy||(!_editing&&!_isDraft)?null:_delete)),
+            Expanded(child:_action('جديد','plus',const Color(0xFF9A6A20),_busy?null:_new)),
+          ]),
+          Row(textDirection:TextDirection.ltr,children:[Expanded(child:_dateField()),const SizedBox(width:5),_codeField()]),
+          if(!_general)...[
+            _select('employees','البائع',_employeeId,(v)=>setState(()=>_employeeId=v)),
+            _select('vehicles','تسجيل المركبة',_vehicleId,(v)=>setState(()=>_vehicleId=v),
+              headers:const ['رقم التسجيل','المركبة','المورد'],
+              cells:(r)=>[r['code'].toString(),r['vehicle_number'].toString(),r['supplier_name'].toString()]),
+            AppControlSpacing.wrap(InputDecorator(decoration:_dec('المورد'),
+              child:Text(_supplierName.isEmpty?'يظهر تلقائياً عند اختيار المركبة':_supplierName,
+                style:AppInputStyles.inputText.copyWith(fontSize:18,color:_supplierName.isEmpty?Colors.grey:AppColors.textPrimary)))),
+          ]else _select('cash_boxes','الصندوق',_cashBoxId,(v)=>setState(()=>_cashBoxId=v)),
+          _field(_statement,'البيان'),_field(_reference,'المرجع'),
+          const Align(alignment:Alignment.centerRight,child:Text('إضافة المصروفات',
+            style:TextStyle(color:AppColors.primary,fontSize:AppStyles.fontSize,fontWeight:FontWeight.w800))),
+          Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Expanded(flex:4,child:_select('expenses','المصروف',_expenseId,(v)=>setState(()=>_expenseId=v))),
+            const SizedBox(width:4),Expanded(flex:2,child:_field(_amount,'المبلغ',keyboardType:const TextInputType.numberWithOptions(decimal:true))),
+            const SizedBox(width:4),Expanded(flex:3,child:_field(_lineStatement,'بيان مختصر')),
+            SizedBox(width:44,height:56,child:ElevatedButton(onPressed:_busy?null:_addItem,
+              style:AppButtonStyles.primary(AppColors.primary),child:const AppSvgIcon(name:'plus',color:Colors.white,size:20))),
+          ]),
+          Container(decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xFFDCE5DF)),
+            borderRadius:BorderRadius.circular(AppInputStyles.borderRadius)),child:Column(children:[
+            Container(height:38,color:AppColors.primary,child:const Row(children:[
+              Expanded(child:Center(child:Text('المصروف',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w800)))),
+              SizedBox(width:100,child:Center(child:Text('المبلغ',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w800)))),
+              SizedBox(width:40,child:Center(child:Text('حذف',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w800)))),
+            ])),
+            if(_items.isEmpty)const SizedBox(height:42,child:Center(child:Text('لم تتم إضافة مصروفات'))),
+            for(var i=0;i<_items.length;i++)Container(height:42,color:i.isEven?Colors.white:const Color(0xFFF1F6F4),
+              child:Row(children:[
+                Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:6),child:Text(
+                  (_items[i]['expense_name']??'').toString()+' '+(_items[i]['statement']??'').toString(),
+                  maxLines:1,overflow:TextOverflow.ellipsis,textAlign:TextAlign.center))),
+                SizedBox(width:100,child:Text(AppNumberFormat.format(_items[i]['amount']),textAlign:TextAlign.center)),
+                SizedBox(width:40,child:IconButton(onPressed:_busy?null:()=>setState(()=>_items.removeAt(i)),
+                  padding:EdgeInsets.zero,icon:const AppSvgIcon(name:'trash',color:AppColors.error,size:18))),
+              ])),
+            Container(height:42,color:const Color(0xFFE8F1EC),child:Row(children:[
+              const Expanded(child:Text('الإجمالي',textAlign:TextAlign.center,style:TextStyle(color:AppColors.primary,fontWeight:FontWeight.w900))),
+              SizedBox(width:100,child:Text(AppNumberFormat.format(_items.fold<double>(0,(s,r)=>s+(r['amount'] as num).toDouble())),
+                textAlign:TextAlign.center,style:const TextStyle(color:AppColors.primary,fontWeight:FontWeight.w900))),
+              const SizedBox(width:40),
+            ])),
+          ])),
+        ]),
+      ),
+  );
+}
