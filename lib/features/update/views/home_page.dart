@@ -374,20 +374,31 @@ class _HomePageState extends State<HomePage> {
                       textCapitalization: TextCapitalization.words,
                     ),
                     const SizedBox(height: 0),
-                    AuthTextField(
-                      controller: _currencyName,
-                      label: 'اسم العملة',
-                      validator: (value) => value == null || value.trim().isEmpty
-                          ? 'أدخل اسم العملة'
-                          : null,
-                    ),
-                    const SizedBox(height: 0),
-                    AuthTextField(
-                      controller: _currencySymbol,
-                      label: 'رمز العملة',
-                      validator: (value) => value == null || value.trim().isEmpty
-                          ? 'أدخل رمز العملة'
-                          : null,
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: AuthTextField(
+                            controller: _currencyName,
+                            label: 'اسم العملة',
+                            validator: (value) =>
+                                value == null || value.trim().isEmpty
+                                    ? 'أدخل اسم العملة'
+                                    : null,
+                          ),
+                        ),
+                        Expanded(
+                          flex: 1,
+                          child: AuthTextField(
+                            controller: _currencySymbol,
+                            label: 'رمز العملة',
+                            validator: (value) =>
+                                value == null || value.trim().isEmpty
+                                    ? 'أدخل رمز العملة'
+                                    : null,
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 0),
                     _submitButton('تسجيل المؤسسة', _registerInstitution),
