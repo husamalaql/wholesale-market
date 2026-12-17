@@ -4,6 +4,7 @@ import 'package:hijri_date/hijri.dart';
 import '../../../core/theme/app_styles.dart';
 import '../../../core/utils/app_number_format.dart';
 import '../data/dashboard_repository.dart';
+import '../../vehicles/views/vehicle_entry_page.dart';
 
 /// يراقب العودة إلى لوحة التحكم لتحديث المؤشرات بعد إغلاق صفحات العمليات.
 final RouteObserver<PageRoute<dynamic>> dashboardRouteObserver =
@@ -111,65 +112,38 @@ class _DashboardOverviewState extends State<DashboardOverview>
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [Color(0xFF1B7654), Color(0xFF104A37)],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x24145C43),
-            blurRadius: 16,
-            offset: Offset(0, 7),
-          ),
-        ],
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE2E9E4)),
       ),
       child: Row(
         children: [
           Expanded(
+            flex: 3,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'ميلادي',
-                  style: TextStyle(
-                    color: Color(0xFFB9DCCB),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 3),
                 Text(
                   gregorian,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 19,
+                    color: AppStyles.textPrimary,
+                    fontSize: 18,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 11),
-                const Text(
-                  'هجري',
-                  style: TextStyle(
-                    color: Color(0xFFB9DCCB),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 5),
                 Text(
                   hijri,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Color(0xFFE2F3E9),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+                    color: AppStyles.textSecondary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
@@ -177,19 +151,21 @@ class _DashboardOverviewState extends State<DashboardOverview>
           ),
           Container(
             width: 1,
-            height: 76,
+            height: 46,
             margin: const EdgeInsets.symmetric(horizontal: 16),
-            color: Colors.white.withValues(alpha: 0.24),
+            color: const Color(0xFFE5EBE7),
           ),
           Expanded(
-            child: Center(
+            flex: 2,
+            child: Align(
+              alignment: Alignment.center,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
                   weekday,
                   style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 27,
+                    color: AppStyles.primary,
+                    fontSize: 25,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -228,24 +204,29 @@ class _DashboardOverviewState extends State<DashboardOverview>
         ),
       );
 
+  /// يفتح تسجيل المركبة المحددة مباشرة من قائمة الحركة.
+  Future<void> _openVehicle(Map<String, Object?> vehicle) async {
+    final id = vehicle['id']?.toString();
+    if (id == null || id.isEmpty) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => VehicleEntryPage(initialVehicleId: id),
+      ),
+    );
+  }
+
   Widget _vehicleListCard(
     List<Map<String, Object?>> vehicles,
     int total,
   ) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(15, 13, 15, 7),
       decoration: _cardDecoration,
       child: Column(
         children: [
           Row(
             children: [
-              _iconBadge(
-                Icons.local_shipping_rounded,
-                const Color(0xFFE5F2EB),
-                AppStyles.primary,
-              ),
-              const SizedBox(width: 10),
               const Expanded(
                 child: Text(
                   'المركبات غير المقفلة',
@@ -256,50 +237,28 @@ class _DashboardOverviewState extends State<DashboardOverview>
                   ),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: total == 0
-                      ? const Color(0xFFE8F5EC)
-                      : const Color(0xFFFFF2DE),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  '$total',
-                  style: TextStyle(
-                    color: total == 0
-                        ? AppStyles.success
-                        : const Color(0xFF9A5A0A),
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                  ),
+              Text(
+                '$total مركبة',
+                style: TextStyle(
+                  color: total == 0 ? AppStyles.success : AppStyles.primary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
+          const Divider(height: 1, color: Color(0xFFE8EDE9)),
           if (vehicles.isEmpty)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 17),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF4F8F5),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Column(
-                children: [
-                  Icon(Icons.check_circle_rounded,
-                      color: AppStyles.success, size: 27),
-                  SizedBox(height: 6),
-                  Text(
-                    'لا توجد مركبات مفتوحة حالياً',
-                    style: TextStyle(
-                      color: AppStyles.textSecondary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 22),
+              child: Text(
+                'لا توجد مركبات مفتوحة حالياً',
+                style: TextStyle(
+                  color: AppStyles.textSecondary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             )
           else ...[
@@ -310,11 +269,11 @@ class _DashboardOverviewState extends State<DashboardOverview>
             ],
             if (total > vehicles.length)
               Padding(
-                padding: const EdgeInsets.only(top: 9),
+                padding: const EdgeInsets.only(top: 7, bottom: 8),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'يعرض أحدث ${vehicles.length} من أصل $total مركبة',
+                    'أحدث ${vehicles.length} من أصل $total',
                     style: const TextStyle(
                       color: AppStyles.textSecondary,
                       fontSize: 12,
@@ -330,75 +289,72 @@ class _DashboardOverviewState extends State<DashboardOverview>
 
   Widget _vehicleRow(Map<String, Object?> vehicle) {
     final code = vehicle['code']?.toString() ?? '';
-    final number = vehicle['vehicle_number']?.toString() ?? '';
+    final number = vehicle['vehicle_number']?.toString().trim() ?? '';
     final supplier = vehicle['supplier_name']?.toString() ?? 'بدون مورد';
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF0F5F2),
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: const Icon(
-              Icons.fire_truck_outlined,
-              color: AppStyles.primary,
-              size: 21,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'مركبة #$code • $number',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppStyles.textPrimary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _openVehicle(vehicle),
+        borderRadius: BorderRadius.circular(9),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 3),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      number.isEmpty ? 'مركبة رقم $code' : number,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppStyles.textPrimary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      supplier,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppStyles.textSecondary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  supplier,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppStyles.textSecondary,
-                    fontSize: 12,
+              ),
+              const SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    'تسجيل #$code',
+                    style: const TextStyle(
+                      color: AppStyles.textSecondary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-              ],
-            ),
+                  const SizedBox(height: 4),
+                  const Icon(
+                    Icons.chevron_left_rounded,
+                    color: Color(0xFF84928A),
+                    size: 20,
+                  ),
+                ],
+              ),
+            ],
           ),
-          const Icon(
-            Icons.circle,
-            color: Color(0xFFE0A13B),
-            size: 9,
-          ),
-        ],
+        ),
       ),
     );
   }
-
-  Widget _iconBadge(IconData icon, Color background, Color foreground) =>
-      Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(13),
-        ),
-        child: Icon(icon, color: foreground, size: 23),
-      );
 
   BoxDecoration get _cardDecoration => BoxDecoration(
         color: Colors.white,
@@ -413,139 +369,143 @@ class _DashboardOverviewState extends State<DashboardOverview>
         ],
       );
 
-  Widget _metricCard({
-    required String title,
-    required String value,
-    required String unit,
-    required IconData icon,
-    required Color accent,
-    required Color tint,
-  }) {
+  /// يعرض المبيعات كقيمة رئيسية وبقية مؤشرات اليوم في صف واحد واضح.
+  Widget _metrics(Map<String, Object?> stats) {
+    final currency = (stats['currency_symbol'] ?? '').toString();
+    final secondary = [
+      (
+        title: 'فواتير المبيعات',
+        value: AppNumberFormat.format(stats['invoice_count'] ?? 0),
+        unit: 'فاتورة',
+      ),
+      (
+        title: 'مركبات البيع',
+        value: AppNumberFormat.format(stats['selling_vehicle_count'] ?? 0),
+        unit: 'مركبة',
+      ),
+      (
+        title: 'صافي الكميات',
+        value: AppNumberFormat.format(stats['net_quantity'] ?? 0),
+        unit: 'وحدة',
+      ),
+    ];
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(13),
+      padding: const EdgeInsets.fromLTRB(16, 15, 16, 14),
       decoration: _cardDecoration,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              _iconBadge(icon, tint, accent),
-              const Spacer(),
-              Container(
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(
-                  color: accent,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 13),
-          Text(
-            title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+          const Text(
+            'صافي المبيعات',
+            style: TextStyle(
               color: AppStyles.textSecondary,
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 5),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerRight,
-            child: Text(
-              value,
-              style: const TextStyle(
-                color: AppStyles.textPrimary,
-                fontSize: 23,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          if (unit.isNotEmpty) ...[
-            const SizedBox(height: 2),
-            Text(
-              unit,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: accent,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _metrics(Map<String, Object?> stats) {
-    final currency = (stats['currency_symbol'] ?? '').toString();
-    final values = [
-      (
-        title: 'صافي مبيعات اليوم',
-        value: AppNumberFormat.format(stats['net_sales'] ?? 0),
-        unit: currency,
-        icon: Icons.payments_rounded,
-        accent: const Color(0xFF16764F),
-        tint: const Color(0xFFE5F4EB),
-      ),
-      (
-        title: 'فواتير المبيعات',
-        value: AppNumberFormat.format(stats['invoice_count'] ?? 0),
-        unit: 'فاتورة اليوم',
-        icon: Icons.receipt_long_rounded,
-        accent: const Color(0xFF2369A8),
-        tint: const Color(0xFFE8F1FA),
-      ),
-      (
-        title: 'مركبات تم البيع منها',
-        value: AppNumberFormat.format(stats['selling_vehicle_count'] ?? 0),
-        unit: 'مركبة اليوم',
-        icon: Icons.local_shipping_rounded,
-        accent: const Color(0xFF9B6417),
-        tint: const Color(0xFFFFF3DF),
-      ),
-      (
-        title: 'صافي الكميات المباعة',
-        value: AppNumberFormat.format(stats['net_quantity'] ?? 0),
-        unit: 'وحدة اليوم',
-        icon: Icons.inventory_2_rounded,
-        accent: const Color(0xFF7252A1),
-        tint: const Color(0xFFF0EBF8),
-      ),
-    ];
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 620 ? 4 : 2;
-        const gap = 10.0;
-        final width =
-            (constraints.maxWidth - (gap * (columns - 1))) / columns;
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
-          children: [
-            for (final metric in values)
-              SizedBox(
-                width: width,
-                child: _metricCard(
-                  title: metric.title,
-                  value: metric.value,
-                  unit: metric.unit,
-                  icon: metric.icon,
-                  accent: metric.accent,
-                  tint: metric.tint,
+          const SizedBox(height: 7),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    AppNumberFormat.format(stats['net_sales'] ?? 0),
+                    style: const TextStyle(
+                      color: AppStyles.primary,
+                      fontSize: 30,
+                      fontWeight: FontWeight.w800,
+                      height: 1.1,
+                    ),
+                  ),
                 ),
               ),
-          ],
-        );
-      },
+              if (currency.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 3),
+                  child: Text(
+                    currency,
+                    style: const TextStyle(
+                      color: AppStyles.textSecondary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 14),
+            child: Divider(height: 1, color: Color(0xFFE8EDE9)),
+          ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var index = 0; index < secondary.length; index++) ...[
+                if (index > 0)
+                  const SizedBox(
+                    height: 43,
+                    child: VerticalDivider(
+                      width: 1,
+                      thickness: 1,
+                      color: Color(0xFFE8EDE9),
+                    ),
+                  ),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      start: index == 0 ? 0 : 10,
+                      end: index == secondary.length - 1 ? 0 : 10,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          secondary[index].title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppStyles.textSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            secondary[index].value,
+                            style: const TextStyle(
+                              color: AppStyles.textPrimary,
+                              fontSize: 21,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          secondary[index].unit,
+                          style: const TextStyle(
+                            color: AppStyles.textSecondary,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 
