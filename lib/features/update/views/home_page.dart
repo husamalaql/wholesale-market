@@ -595,7 +595,7 @@ class _HomePageState extends State<HomePage> {
           backgroundColor: AppColors.dashboardBar,
           foregroundColor: AppColors.dashboardBarIcon,
           surfaceTintColor: AppColors.dashboardBar,
-          systemOverlayStyle: SystemUiOverlayStyle(
+          systemOverlayStyle: const SystemUiOverlayStyle(
             statusBarColor: AppColors.dashboardBar,
             statusBarIconBrightness: Brightness.light,
             statusBarBrightness: Brightness.dark,
