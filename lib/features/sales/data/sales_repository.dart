@@ -191,6 +191,12 @@ class SalesRepository {
     final db = await _database.database;
     final saleId = id ?? _uuid();
     await db.transaction((txn) async {
+      final closedVehicle = await txn.query(
+        'vehicle_closures', columns: ['id'],
+        where: "vehicle_id = ? AND status = 'closed'",
+        whereArgs: [vehicleId], limit: 1,
+      );
+      if (closedVehicle.isNotEmpty) throw StateError('لا يمكن تسجيل أو تعديل مبيعات مركبة مقفلة');
       final existingTime = id == null
           ? <Map<String, Object?>>[]
           : await txn.query('sales', columns: ['time', 'sale_type', 'account_id', 'total_amount'],
@@ -533,6 +539,12 @@ class SalesRepository {
 
   Future<void> delete(String id) async {
     final db = await _database.database;
+    final closed = await db.rawQuery("""
+      SELECT vc.id FROM sales s
+      JOIN vehicle_closures vc ON vc.vehicle_id = s.vehicle_id
+      WHERE s.id = ? AND vc.status = 'closed' LIMIT 1
+    """, [id]);
+    if (closed.isNotEmpty) throw StateError('لا يمكن حذف مبيعات مركبة مقفلة');
     await db.delete('sales', where: 'id = ?', whereArgs: [id]);
   }
 
