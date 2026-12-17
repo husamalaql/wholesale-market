@@ -123,6 +123,9 @@ class AuthPasswordFieldState extends State<AuthPasswordField>
         controller: widget.controller,
         focusNode: widget.focusNode,
         autofocus: widget.autofocus,
+        textInputAction: widget.onSubmitted == null
+            ? TextInputAction.next
+            : TextInputAction.done,
         obscureText: true,
         obscuringCharacter: '●',
         keyboardType:
@@ -136,7 +139,13 @@ class AuthPasswordFieldState extends State<AuthPasswordField>
         ],
         style: AppInputStyles.passwordTextStyle(numeric: isNumeric),
         onChanged: widget.onChanged,
-        onSubmitted: widget.onSubmitted,
+        onSubmitted: (value) {
+          if (widget.onSubmitted != null) {
+            widget.onSubmitted!(value);
+          } else if (!FocusScope.of(context).nextFocus()) {
+            FocusScope.of(context).unfocus();
+          }
+        },
         decoration: AppInputStyles.passwordDecoration(
           label: widget.label,
           digitCount: count,
