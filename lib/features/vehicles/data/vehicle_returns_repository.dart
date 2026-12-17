@@ -118,6 +118,12 @@ class VehicleReturnsRepository {
     final db = await _database.database;
     final returnId = id ?? _uuid();
     await db.transaction((txn) async {
+      final closed = await txn.query(
+        'vehicle_closures', columns: ['id'],
+        where: "vehicle_id = ? AND status = 'closed'",
+        whereArgs: [vehicleId], limit: 1,
+      );
+      if (closed.isNotEmpty) throw StateError('لا يمكن تسجيل أو تعديل مردود لمركبة مقفلة');
       final vehicle = await txn.query(
         'vehicles', columns: ['id'], where: 'id = ?', whereArgs: [vehicleId], limit: 1,
       );
@@ -348,6 +354,12 @@ class VehicleReturnsRepository {
 
   Future<void> delete(String id) async {
     final db = await _database.database;
+    final closed = await db.rawQuery("""
+      SELECT vc.id FROM vehicle_returns r
+      JOIN vehicle_closures vc ON vc.vehicle_id = r.vehicle_id
+      WHERE r.id = ? AND vc.status = 'closed' LIMIT 1
+    """, [id]);
+    if (closed.isNotEmpty) throw StateError('لا يمكن حذف مردود مركبة مقفلة');
     await db.delete('vehicle_returns', where: 'id = ?', whereArgs: [id]);
   }
 
