@@ -33,8 +33,8 @@ class ExpenseOperationsPage extends StatefulWidget {
 
 class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
   final _repo = ExpenseOperationsRepository();
-  final _reference = TextEditingController(), _statement = TextEditingController();
-  final _amount = TextEditingController(), _lineStatement = TextEditingController();
+  final _amount = TextEditingController();
+  final _lineStatement = TextEditingController(), _lineReference = TextEditingController();
   Map<String,List<Map<String,Object?>>> _lookups = {};
   List<Map<String,Object?>> _items = [], _records = [];
   String? _vehicleId, _employeeId, _cashBoxId, _expenseId, _recordId, _draftId;
@@ -48,10 +48,11 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
   String get _title => _general ? 'المصروفات العامة' : 'مصروفات المركبات';
   String get _supplierName => _find('vehicles',_vehicleId)?['supplier_name']?.toString() ?? '';
   bool get _hasData => _vehicleId != null || _employeeId != null || _cashBoxId != null ||
-    _reference.text.trim().isNotEmpty || _statement.text.trim().isNotEmpty || _items.isNotEmpty;
+    _amount.text.trim().isNotEmpty || _lineStatement.text.trim().isNotEmpty ||
+    _lineReference.text.trim().isNotEmpty || _items.isNotEmpty;
 
   @override void initState(){super.initState();_loadInitial();}
-  @override void dispose(){_reference.dispose();_statement.dispose();_amount.dispose();_lineStatement.dispose();super.dispose();}
+  @override void dispose(){_amount.dispose();_lineStatement.dispose();_lineReference.dispose();super.dispose();}
 
   Future<void> _loadInitial() async {
     try {
@@ -119,23 +120,22 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
     final amount=AppNumberFormat.parse(_amount.text);
     if(amount==null||!amount.isFinite||amount<=0){AppToast.show(context,message:'أدخل مبلغاً صحيحاً',type:ToastType.error);return;}
     final e=_find('expenses',_expenseId);
-    setState((){_items.add({'expense_id':_expenseId,'expense_name':e?['name']??'','amount':amount,'statement':_lineStatement.text.trim()});
-      _expenseId=null;_amount.clear();_lineStatement.clear();});
+    setState((){_items.add({'expense_id':_expenseId,'expense_name':e?['name']??'','amount':amount,
+      'statement':_lineStatement.text.trim(),'reference':_lineReference.text.trim()});
+      _expenseId=null;_amount.clear();_lineStatement.clear();_lineReference.clear();});
   }
 
   String _snapshot() => jsonEncode({
     'vehicle': _vehicleId, 'employee': _employeeId, 'cashBox': _cashBoxId,
-    'reference': _reference.text, 'statement': _statement.text,
     'date': _date.toIso8601String(),
-    'items': _items.map((row) => [row['expense_id'], row['amount'], row['statement']]).toList(),
+    'items': _items.map((row) => [row['expense_id'], row['amount'], row['statement'], row['reference']]).toList(),
   });
 
   bool get _hasChanges => _baseline != null && _snapshot() != _baseline;
 
   Future<void> _saveDraft({String? id}) async {
     await _repo.saveDraft(id:id,type:widget.type,employeeId:_employeeId,
-      vehicleId:_vehicleId,cashBoxId:_cashBoxId,reference:_reference.text,
-      statement:_statement.text,date:_date,items:_items);
+      vehicleId:_vehicleId,cashBoxId:_cashBoxId,date:_date,items:_items);
     _baseline = _snapshot();
   }
 
@@ -159,8 +159,7 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
       if (yes) {
         try {
           await _repo.save(id:_recordId,type:widget.type,employeeId:_employeeId,
-            vehicleId:_vehicleId,cashBoxId:_cashBoxId,reference:_reference.text,
-            statement:_statement.text,date:_date,items:_items);
+            vehicleId:_vehicleId,cashBoxId:_cashBoxId,date:_date,items:_items);
           _baseline = _snapshot();
         } catch(e) {
           if(mounted)AppToast.show(context,message:e.toString().replaceFirst('Bad state: ',''),type:ToastType.error);
@@ -181,7 +180,7 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
 
   Future<void> _reset() async{
     setState((){_recordId=null;_draftId=null;_vehicleId=null;_employeeId=null;_cashBoxId=null;
-      _expenseId=null;_items=[];_reference.clear();_statement.clear();_amount.clear();_lineStatement.clear();
+      _expenseId=null;_items=[];_amount.clear();_lineStatement.clear();_lineReference.clear();
       _date=DateTime.now();_baseline=null;_loading=true;});
     try{final v=await Future.wait([_repo.nextCode(widget.type),_repo.all(widget.type)]);
       if(mounted)setState(() { _code=v[0] as int; _records=v[1] as List<Map<String,Object?>>; _loading=false; });
@@ -201,7 +200,7 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
     try{
       final id=await _repo.save(id:_recordId,draftId:_draftId,type:widget.type,
         employeeId:_employeeId,vehicleId:_vehicleId,cashBoxId:_cashBoxId,
-        reference:_reference.text,statement:_statement.text,date:_date,items:_items);
+        date:_date,items:_items);
       if(mounted){AppToast.show(context,message:'تم حفظ العملية',type:ToastType.success);await _loadRecord(id,false);}
     }catch(e){if(mounted)AppToast.show(context,message:e.toString().replaceFirst('Bad state: ',''),type:ToastType.error);}
     finally{if(mounted)setState(()=>_busy=false);}
@@ -215,10 +214,16 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
       if(!mounted||r==null)return;
       setState((){_recordId=draft?null:id;_draftId=draft?id:null;_code=r['code'] as int;
         _vehicleId=r['vehicle_id'] as String?;_employeeId=r['employee_id'] as String?;
-        _cashBoxId=r['cash_box_id'] as String?;_reference.text=r['reference']?.toString()??'';
-        _statement.text=r['statement']?.toString()??'';
+        _cashBoxId=r['cash_box_id'] as String?;
         _date=DateTime.tryParse(r['date']?.toString()??'')??DateTime.now();
-        _items=List<Map<String,Object?>>.from(r['items'] as List);_records=all;_loading=false;});
+        _items=(r['items'] as List).map((item) {
+          final row=Map<String,Object?>.from(item as Map);
+          row['statement'] ??= r['statement'];
+          row['reference'] ??= r['reference'];
+          return row;
+        }).toList();
+        _lineStatement.clear();_lineReference.clear();_amount.clear();
+        _records=all;_loading=false;});
       _baseline = _snapshot();
     }catch(_){if(mounted){setState(()=>_loading=false);AppToast.show(context,message:'تعذر تحميل العملية',type:ToastType.error);}}
   }
@@ -296,9 +301,12 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
       draw('التاريخ: '+_date.toIso8601String().substring(0,10));
       if(_general)draw('الصندوق: '+_display('cash_boxes',_cashBoxId));
       else{draw('المركبة: '+_display('vehicles',_vehicleId));draw('المورد: '+_supplierName);draw('البائع: '+_display('employees',_employeeId));}
-      draw('المرجع: '+_reference.text);draw('البيان: '+_statement.text);
       y+=5;draw('تفاصيل المصروفات',size:15,bold:true);
-      for(final r in _items){draw((r['expense_name']??'').toString()+' | '+AppNumberFormat.format(r['amount'])+' | '+(r['statement']??'').toString());}
+      for(final r in _items){
+        draw((r['expense_name']??'').toString()+' | '+AppNumberFormat.format(r['amount']));
+        if((r['statement']??'').toString().isNotEmpty)draw('البيان: '+r['statement'].toString());
+        if((r['reference']??'').toString().isNotEmpty)draw('المرجع: '+r['reference'].toString());
+      }
       draw('الإجمالي: '+AppNumberFormat.format(_items.fold<double>(0,(s,r)=>s+(r['amount'] as num).toDouble())),size:14,bold:true);
       final pic=rec.endRecording();final image=await pic.toImage((w*scale).round(),(h*scale).round());
       final data=await image.toByteData(format:ui.ImageByteFormat.png);image.dispose();pic.dispose();
@@ -353,16 +361,11 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
                 cells:(r)=>[r['code'].toString(),r['vehicle_number'].toString(),r['supplier_name'].toString()])),
             ]),
           ]else _select('cash_boxes','الصندوق',_cashBoxId,(v)=>setState(()=>_cashBoxId=v)),
-          Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Expanded(flex:3,child:_field(_statement,'البيان')),
-            Expanded(flex:1,child:_field(_reference,'المرجع')),
-          ]),
           const Align(alignment:Alignment.centerRight,child:Text('إضافة المصروفات',
             style:TextStyle(color:AppColors.primary,fontSize:AppStyles.fontSize,fontWeight:FontWeight.w800))),
           Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Expanded(flex:4,child:_select('expenses','المصروف',_expenseId,(v)=>setState(()=>_expenseId=v))),
+            Expanded(flex:5,child:_select('expenses','حساب المصروف',_expenseId,(v)=>setState(()=>_expenseId=v))),
             Expanded(flex:2,child:_field(_amount,'المبلغ',keyboardType:const TextInputType.numberWithOptions(decimal:true))),
-            Expanded(flex:3,child:_field(_lineStatement,'بيان مختصر')),
             AppControlSpacing.wrap(SizedBox(width:43,height:56,child:ElevatedButton(onPressed:_busy?null:_addItem,
               style:AppButtonStyles.primary(AppColors.primary).copyWith(
                 padding:const WidgetStatePropertyAll(EdgeInsets.zero),
@@ -370,6 +373,10 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
                 tapTargetSize:MaterialTapTargetSize.shrinkWrap,
                 visualDensity:VisualDensity.compact,
               ),child:const AppSvgIcon(name:'plus',color:Colors.white,size:20)))),
+          ]),
+          Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Expanded(flex:3,child:_field(_lineStatement,'البيان')),
+            Expanded(flex:2,child:_field(_lineReference,'المرجع')),
           ]),
           Container(
             decoration: BoxDecoration(
@@ -379,57 +386,63 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(AppVehicleTableStyles.clipRadius),
-              child: Column(children: [
-                Container(
-                  height: AppVehicleTableStyles.headerHeight,
-                  color: AppVehicleTableStyles.headerBackground,
-                  child: Row(children: [
-                    Expanded(child: Center(child: Text('المصروف', style: AppVehicleTableStyles.headerText))),
-                    SizedBox(width: 100, child: Center(child: Text('المبلغ', style: AppVehicleTableStyles.headerText))),
-                    SizedBox(width: 40, child: Center(child: Text('حذف', style: AppVehicleTableStyles.headerText))),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: 690,
+                  child: Column(children: [
+                    Container(
+                      height: AppVehicleTableStyles.headerHeight,
+                      color: AppVehicleTableStyles.headerBackground,
+                      child: Row(children: [
+                        Expanded(flex:3,child: Center(child: Text('حساب المصروف', style: AppVehicleTableStyles.headerText))),
+                        SizedBox(width:105,child: Center(child: Text('المبلغ', style: AppVehicleTableStyles.headerText))),
+                        Expanded(flex:2,child: Center(child: Text('البيان', style: AppVehicleTableStyles.headerText))),
+                        Expanded(flex:2,child: Center(child: Text('المرجع', style: AppVehicleTableStyles.headerText))),
+                        SizedBox(width:42,child: Center(child: Text('حذف', style: AppVehicleTableStyles.headerText))),
+                      ]),
+                    ),
+                    if (_items.isEmpty)
+                      const SizedBox(height:42,width:690,child:Center(child:Text('لم تتم إضافة مصروفات'))),
+                    for (var i=0;i<_items.length;i++)
+                      Container(
+                        height:AppVehicleTableStyles.rowHeight,
+                        color:i.isEven?AppVehicleTableStyles.rowBackground:AppVehicleTableStyles.alternateRowBackground,
+                        child:Row(children:[
+                          Expanded(flex:3,child:Padding(
+                            padding:const EdgeInsets.symmetric(horizontal:6),
+                            child:Text('${_items[i]['expense_name']??''}',maxLines:1,overflow:TextOverflow.ellipsis,
+                              textAlign:TextAlign.center,style:AppVehicleTableStyles.cellText))),
+                          SizedBox(width:105,child:Text(AppNumberFormat.format(_items[i]['amount']),
+                            textAlign:TextAlign.center,style:AppVehicleTableStyles.cellText)),
+                          Expanded(flex:2,child:Padding(
+                            padding:const EdgeInsets.symmetric(horizontal:5),
+                            child:Text('${_items[i]['statement']??''}',maxLines:1,overflow:TextOverflow.ellipsis,
+                              textAlign:TextAlign.center,style:AppVehicleTableStyles.cellText))),
+                          Expanded(flex:2,child:Padding(
+                            padding:const EdgeInsets.symmetric(horizontal:5),
+                            child:Text('${_items[i]['reference']??''}',maxLines:1,overflow:TextOverflow.ellipsis,
+                              textAlign:TextAlign.center,style:AppVehicleTableStyles.cellText))),
+                          SizedBox(width:42,child:IconButton(onPressed:_busy?null:()=>setState(()=>_items.removeAt(i)),
+                            padding:EdgeInsets.zero,icon:const AppSvgIcon(name:'trash',color:AppColors.error,size:18))),
+                        ]),
+                      ),
+                    Container(
+                      height:AppVehicleTableStyles.rowHeight,
+                      color:const Color(0xFFE8F1EC),
+                      child:Row(children:[
+                        const Expanded(flex:3,child:Text('الإجمالي',textAlign:TextAlign.center,
+                          style:TextStyle(color:AppColors.primary,fontWeight:FontWeight.w900))),
+                        SizedBox(width:105,child:Text(AppNumberFormat.format(
+                          _items.fold<double>(0,(sum,row)=>sum+(row['amount'] as num).toDouble())),
+                          textAlign:TextAlign.center,style:const TextStyle(color:AppColors.primary,fontWeight:FontWeight.w900))),
+                        const Expanded(flex:4,child:SizedBox()),
+                        const SizedBox(width:42),
+                      ]),
+                    ),
                   ]),
                 ),
-                if (_items.isEmpty)
-                  const SizedBox(height: 42, child: Center(child: Text('لم تتم إضافة مصروفات'))),
-                for (var i = 0; i < _items.length; i++)
-                  Container(
-                    height: AppVehicleTableStyles.rowHeight,
-                    color: i.isEven ? AppVehicleTableStyles.rowBackground : AppVehicleTableStyles.alternateRowBackground,
-                    child: Row(children: [
-                      Expanded(child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        child: Text(
-                          '${_items[i]['expense_name'] ?? ''} ${_items[i]['statement'] ?? ''}',
-                          maxLines: 1, overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center, style: AppVehicleTableStyles.cellText,
-                        ),
-                      )),
-                      SizedBox(width: 100, child: Text(
-                        AppNumberFormat.format(_items[i]['amount']),
-                        textAlign: TextAlign.center, style: AppVehicleTableStyles.cellText,
-                      )),
-                      SizedBox(width: 40, child: IconButton(
-                        onPressed: _busy ? null : () => setState(() => _items.removeAt(i)),
-                        padding: EdgeInsets.zero,
-                        icon: const AppSvgIcon(name: 'trash', color: AppColors.error, size: 18),
-                      )),
-                    ]),
-                  ),
-                Container(
-                  height: AppVehicleTableStyles.rowHeight,
-                  color: const Color(0xFFE8F1EC),
-                  child: Row(children: [
-                    const Expanded(child: Text('الإجمالي', textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w900))),
-                    SizedBox(width: 100, child: Text(
-                      AppNumberFormat.format(_items.fold<double>(0, (sum, row) => sum + (row['amount'] as num).toDouble())),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w900),
-                    )),
-                    const SizedBox(width: 40),
-                  ]),
-                ),
-              ]),
+              ),
             ),
           ),
         ]),
