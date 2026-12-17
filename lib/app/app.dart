@@ -10,6 +10,7 @@ import '../features/update/services/github_update_service.dart';
 import '../features/update/services/shorebird_update_service.dart';
 import '../features/update/viewmodels/update_view_model.dart';
 import '../features/update/views/home_page.dart';
+import '../features/dashboard/views/dashboard_overview.dart';
 
 class WholesaleMarketApp extends StatefulWidget {
   const WholesaleMarketApp({super.key});
@@ -54,6 +55,7 @@ class _WholesaleMarketAppState extends State<WholesaleMarketApp> {
   Widget build(BuildContext context) => MaterialApp(
         title: 'سوق الجملة',
         debugShowCheckedModeBanner: false,
+        navigatorObservers: [dashboardRouteObserver],
         builder: (context, child) => Directionality(
           textDirection: TextDirection.rtl,
           child: child ?? const SizedBox.shrink(),
