@@ -578,9 +578,8 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   }
 
   /// يعرض الموردين في نافذة الاختيار المشتركة مع دعم البحث بالاسم والهاتف.
-  Widget _supplierAutocomplete() => Padding(
-        padding: const EdgeInsets.all(AppControlSpacing.margin),
-        child: AppSelectionField(
+  Widget _supplierAutocomplete() => AppControlSpacing.wrap(
+        AppSelectionField(
           label: 'المورد',
           selectedValue: _supplierId,
           selectedText: _supplierDisplay(_supplierId),
@@ -611,9 +610,8 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     List<String>? columnHeaders,
     List<String> Function(Map<String, Object?> row)? cellValues,
     String? addType,
-  }) => Padding(
-        padding: const EdgeInsets.all(AppControlSpacing.margin),
-        child: AppSelectionField(
+  }) => AppControlSpacing.wrap(
+        AppSelectionField(
           label: label,
           selectedValue: value,
           options: rows.map((row) => AppSelectionOption(
@@ -634,9 +632,8 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   Widget _dateField() {
     final dateText =
         '${_date.year.toString().padLeft(4, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.day.toString().padLeft(2, '0')}';
-    return Padding(
-      padding: const EdgeInsets.all(AppControlSpacing.margin),
-      child: IntrinsicWidth(
+    return AppControlSpacing.wrap(
+      IntrinsicWidth(
         child: SizedBox(
           child: InkWell(
             borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
