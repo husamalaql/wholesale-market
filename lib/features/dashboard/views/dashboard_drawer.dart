@@ -137,7 +137,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
       textDirection: TextDirection.ltr,
       child: Drawer(
         width: 260,
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.dashboardBar,
         elevation: 16,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadiusDirectional.only(
@@ -148,6 +148,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
         child: Directionality(
           textDirection: TextDirection.rtl,
           child: SafeArea(
+            top: false,
             child: Column(
               children: [
                 Material(
@@ -155,7 +156,12 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                   child: InkWell(
                   onTap: () => _closeAndRun(widget.onEditProfile),
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      MediaQuery.of(context).padding.top + 16,
+                      16,
+                      16,
+                    ),
                     child: Row(
                       children: [
                         CircleAvatar(
@@ -215,7 +221,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                     child: Column(
                       children: [
                         _item(
-                          label: 'تهيئة الحسابات والأصناف',
+                          label: 'الحسابات و الاصناف',
                           icon: 'drawer-settings',
                           expandable: true,
                           expanded: _showSetup,
