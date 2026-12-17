@@ -7,6 +7,19 @@ class AppStyles {
   // الخطوط
   static const double fontSize = 18;
   static const double numericPasswordFontSize = 25;
+  static const double numericPasswordHintFontSize = 23;
+  static const double numericPasswordLetterSpacing = 8;
+  static const TextStyle defaultTextStyle = TextStyle(fontSize: fontSize);
+  static const TextTheme textTheme = TextTheme(
+    displayLarge: defaultTextStyle, displayMedium: defaultTextStyle,
+    displaySmall: defaultTextStyle, headlineLarge: defaultTextStyle,
+    headlineMedium: defaultTextStyle, headlineSmall: defaultTextStyle,
+    titleLarge: defaultTextStyle, titleMedium: defaultTextStyle,
+    titleSmall: defaultTextStyle, bodyLarge: defaultTextStyle,
+    bodyMedium: defaultTextStyle, bodySmall: defaultTextStyle,
+    labelLarge: defaultTextStyle, labelMedium: defaultTextStyle,
+    labelSmall: defaultTextStyle,
+  );
   static const FontWeight regularWeight = FontWeight.w400;
   static const FontWeight mediumWeight = FontWeight.w600;
   static const FontWeight boldWeight = FontWeight.w800;
