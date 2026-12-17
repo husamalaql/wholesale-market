@@ -31,7 +31,7 @@ class AppDialogStyles {
 
   static BoxDecoration get panelDecoration => BoxDecoration(
         color: AppColors.white,
-        border: Border.all(color: const Color(0xFFdce4ee)),
+        border: Border.all(color: AppStyles.dialogPanelBorder),
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(panelRadius),
         ),
@@ -69,16 +69,16 @@ class AppDialogStyles {
       );
 
   static TextStyle get title => const TextStyle(
-        color: Color(0xFF1d2b42),
+        color: AppStyles.dialogTitleText,
         fontSize: AppTextSizes.dialogTitle,
         fontWeight: FontWeight.w800,
       );
 
   static TextStyle get body => const TextStyle(
-        color: Color(0xFF4c5c72),
+        color: AppStyles.dialogBodyText,
         fontSize: AppTextSizes.dialogBody,
         fontWeight: FontWeight.w600,
-        height: 1.85,
+        height: AppStyles.dialogBodyLineHeight,
       );
 
   static TextStyle actionText(Color foregroundColor) => TextStyle(
