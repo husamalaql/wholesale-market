@@ -637,10 +637,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
               child: Center(
                 child: Text(
                   _code?.toString() ?? '—',
-                  style: AppInputStyles.inputText.copyWith(
-                  fontSize: 18,
-                  color: value.isEmpty ? AppStyles.inputHint : AppInputStyles.inputText.color,
-                ),
+                  style: AppInputStyles.inputText.copyWith(fontSize: 18),
                 ),
               ),
             ),
