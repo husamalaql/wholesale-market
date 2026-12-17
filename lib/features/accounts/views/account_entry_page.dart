@@ -164,10 +164,13 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
   final _address = TextEditingController();
   final _reference = TextEditingController();
   final _unit = TextEditingController();
+  final _commissionValue = TextEditingController();
+  final _commissionPercentage = TextEditingController();
 
   int? _code;
   String? _id;
   String _expenseType = 'truck';
+  String _appliedCommission = 'value';
   bool _active = true;
   bool _busy = false;
   bool _loading = true;
@@ -186,6 +189,9 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
         changed('address', _address) ||
         changed('reference', _reference) ||
         changed('unit', _unit) ||
+        changed('commission_value', _commissionValue) ||
+        changed('commission_percentage', _commissionPercentage) ||
+        (old['applied_commission'] ?? 'value') != _appliedCommission ||
         (old['expense_type'] ?? 'truck') != _expenseType ||
         (old['status'] == 'active') != _active;
   }
@@ -200,7 +206,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
 
   bool get _canMoveNext => _editing && _currentRecordIndex > 0;
   List<TextEditingController> get _controllers =>
-      [_name, _phone, _address, _reference, _unit];
+      [_name, _phone, _address, _reference, _unit, _commissionValue, _commissionPercentage];
 
   @override
   void initState() {
@@ -250,6 +256,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
       _id = null;
       _original = null;
       _expenseType = 'truck';
+      _appliedCommission = 'value';
       _active = true;
       _loading = true;
     });
@@ -271,6 +278,9 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
         address: _address.text,
         reference: _reference.text,
         unit: _unit.text,
+        commissionValue: double.tryParse(_commissionValue.text.trim()) ?? 0,
+        commissionPercentage: double.tryParse(_commissionPercentage.text.trim()) ?? 0,
+        appliedCommission: _appliedCommission,
         expenseType: widget.type.expenseType ? _expenseType : null,
         active: _active,
       );
@@ -289,6 +299,9 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
           'address': _address.text.trim(),
           'reference': _reference.text.trim(),
           'unit': _unit.text.trim(),
+          'commission_value': double.tryParse(_commissionValue.text.trim()) ?? 0,
+          'commission_percentage': double.tryParse(_commissionPercentage.text.trim()) ?? 0,
+          'applied_commission': _appliedCommission,
           'status': _active ? 'active' : 'inactive',
         });
         return;
@@ -337,6 +350,9 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
       _address.text = row['address'] as String? ?? '';
       _reference.text = row['reference'] as String? ?? '';
       _unit.text = row['unit'] as String? ?? '';
+      _commissionValue.text = (row['commission_value'] ?? 0).toString();
+      _commissionPercentage.text = (row['commission_percentage'] ?? 0).toString();
+      _appliedCommission = row['applied_commission'] as String? ?? 'value';
       _expenseType = row['expense_type'] as String? ?? 'truck';
       _active = row['status'] == 'active';
       _original = Map<String, Object?>.from(row);
@@ -514,6 +530,26 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                               validator: (v) => v == null || v.trim().isEmpty
                                   ? 'أدخل وحدة الصنف'
                                   : null),
+                        if (widget.type.commission)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(child: _field(_commissionValue, 'العمولة قيمة', keyboard: const TextInputType.numberWithOptions(decimal: true))),
+                              Expanded(child: _field(_commissionPercentage, 'العمولة نسبة', keyboard: const TextInputType.numberWithOptions(decimal: true))),
+                              Expanded(
+                                child: AppControlSpacing.wrap(AppSelectionField(
+                                  label: 'العمولة المطبقة',
+                                  selectedValue: _appliedCommission,
+                                  options: const [
+                                    AppSelectionOption(value: 'value', label: 'قيمة'),
+                                    AppSelectionOption(value: 'percentage', label: 'نسبة'),
+                                  ],
+                                  onChanged: (value) => setState(() => _appliedCommission = value ?? 'value'),
+                                  decoration: AppInputStyles.decoration(label: 'العمولة المطبقة'),
+                                )),
+                              ),
+                            ],
+                          ),
                         if (widget.type.expenseType)
                           AppControlSpacing.wrap(AppSelectionField(
                             label: 'نوع المصروف',
