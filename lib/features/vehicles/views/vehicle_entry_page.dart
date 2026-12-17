@@ -20,6 +20,7 @@ import '../../../shared/widgets/app_message_dialog.dart';
 import '../../../shared/widgets/app_selection_dialog.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../../shared/widgets/app_text_form_field.dart';
 import '../../accounts/data/accounts_repository.dart';
 import '../../accounts/views/account_entry_page.dart';
 import '../data/vehicles_repository.dart';
@@ -1054,17 +1055,15 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       );
 
   Widget _field(TextEditingController controller, String label,
-          {TextInputType? keyboardType, List<TextInputFormatter>? inputFormatters}) =>
-      Padding(
-        padding: const EdgeInsets.all(AppControlSpacing.margin),
-        child: SizedBox(
-          child: TextFormField(
-          controller: controller,
-          keyboardType: keyboardType,
-          inputFormatters: inputFormatters,
-          decoration: _compactDecoration(label),
-          style: AppInputStyles.inputText.copyWith(fontSize: 18),
-          ),
-        ),
+          {TextInputType? keyboardType, List<TextInputFormatter>? inputFormatters,
+          GlobalKey<AppTextFormFieldState>? fieldKey}) =>
+      AppTextFormField(
+        key: fieldKey,
+        controller: controller,
+        label: label,
+        keyboardType: keyboardType,
+        inputFormatters: inputFormatters,
+        decoration: _compactDecoration(label),
+        style: AppInputStyles.inputText.copyWith(fontSize: 18),
       );
 }
