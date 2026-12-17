@@ -157,6 +157,7 @@ class _ToastOverlayState extends State<_ToastOverlay>
                   ),
                 ),
               ),
+            ),
           ),
         ),
       );
