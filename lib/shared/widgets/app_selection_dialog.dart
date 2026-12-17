@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_dialog_styles.dart';
 import '../../core/theme/app_input_styles.dart';
+import '../../core/theme/app_styles.dart';
 import '../../core/theme/app_vehicle_table_styles.dart';
 import 'app_svg_icon.dart';
 
@@ -62,10 +63,12 @@ class AppSelectionField extends StatelessWidget {
       child: InputDecorator(
         decoration: decoration.copyWith(suffixIcon: null),
         child: Text(
-          display.isEmpty ? 'اختر' : display,
+          display.isEmpty ? 'اختر $label' : display,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: textStyle,
+          style: textStyle.copyWith(
+            color: display.isEmpty ? AppStyles.inputHint : textStyle.color,
+          ),
         ),
       ),
     );
