@@ -595,7 +595,11 @@ class _HomePageState extends State<HomePage> {
           backgroundColor: AppColors.dashboardBar,
           foregroundColor: AppColors.dashboardBarIcon,
           surfaceTintColor: AppColors.dashboardBar,
-          systemOverlayStyle: SystemUiOverlayStyle.light,
+          systemOverlayStyle: SystemUiOverlayStyle(
+            statusBarColor: AppColors.dashboardBar,
+            statusBarIconBrightness: Brightness.light,
+            statusBarBrightness: Brightness.dark,
+          ),
           elevation: 0,
           automaticallyImplyLeading: false,
           title: Row(
@@ -733,6 +737,10 @@ class _HomePageState extends State<HomePage> {
         builder: (context, _) {
           final content = _content();
           return Scaffold(
+            // يوفّر اللون الأخضر خلف شريط الحالة الشفاف في وضع العرض من الحافة إلى الحافة.
+            backgroundColor: _auth.status == AuthStatus.dashboard
+                ? AppColors.dashboardBar
+                : AppColors.pageBackground,
             body: _auth.status == AuthStatus.dashboard
                 ? content
                 : SafeArea(child: content),
