@@ -17,6 +17,7 @@ on:
       - lib/core/theme/app_input_styles.dart
       - lib/core/theme/app_container_styles.dart
       - lib/core/constants/app_version.dart
+      - .github/workflows/shorebird-android-patch.yml
   workflow_dispatch:
 
 permissions:
@@ -24,10 +25,11 @@ permissions:
 
 concurrency:
   group: shorebird-android-ota-patch
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   patch:
+    if: github.event_name == 'workflow_dispatch'
     name: Publish OTA patch for installed 1.0.8 release
     runs-on: ubuntu-latest
     timeout-minutes: 45
