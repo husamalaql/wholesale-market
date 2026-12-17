@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
+import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_text_form_field.dart';
@@ -179,20 +180,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
           surfaceTintColor: AppColors.pageAppBar,
           title: const Text('بيانات المستخدم'),
           centerTitle: true,
-          actions: [
-            TextButton(
-              style: TextButton.styleFrom(foregroundColor: AppColors.dashboardBarIcon),
-              onPressed: () => Navigator.of(context).maybePop(),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('رجوع'),
-                  SizedBox(width: 8),
-                  Icon(Icons.arrow_back_rounded, size: 20, color: AppColors.dashboardBarIcon),
-                ],
-              ),
-            ),
-          ],
+          actions: const [AppBackButton()],
         ),
         body: SafeArea(
           child: SingleChildScrollView(
