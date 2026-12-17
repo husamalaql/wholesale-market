@@ -32,7 +32,7 @@ class AppDialogStyles {
   static BoxDecoration get panelDecoration => BoxDecoration(
         color: AppColors.white,
         border: Border.all(color: AppStyles.dialogPanelBorder),
-        borderRadius: BorderRadius.vertical(
+        borderRadius: const BorderRadius.vertical(
           top: Radius.circular(panelRadius),
         ),
       );
