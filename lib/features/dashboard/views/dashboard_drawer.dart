@@ -18,6 +18,7 @@ class DashboardDrawer extends StatefulWidget {
     required this.onOpenVehicle,
     required this.onOpenVehicleReturn,
     required this.onOpenSales,
+    required this.onOpenSalesReturn,
     required this.onOpenInstitution,
     required this.onOpenAccount,
   });
@@ -29,6 +30,7 @@ class DashboardDrawer extends StatefulWidget {
   final VoidCallback onOpenVehicle;
   final VoidCallback onOpenVehicleReturn;
   final VoidCallback onOpenSales;
+  final VoidCallback onOpenSalesReturn;
   final VoidCallback onOpenInstitution;
   final ValueChanged<AccountType> onOpenAccount;
 
@@ -39,6 +41,7 @@ class DashboardDrawer extends StatefulWidget {
 class _DashboardDrawerState extends State<DashboardDrawer> {
   bool _showSetup = false;
   bool _showVehicleOperations = false;
+  bool _showSalesOperations = false;
 
   static const _icons = <String, String>{
     'customers': 'drawer-users',
@@ -265,10 +268,27 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                           ),
                         ],
                         _item(
-                          label: 'تسجيل المبيعات',
+                          label: 'عمليات تسجيل المبيعات',
                           icon: 'drawer-boxes',
-                          onTap: () => _closeAndRun(widget.onOpenSales),
+                          expandable: true,
+                          expanded: _showSalesOperations,
+                          onTap: () => setState(() =>
+                              _showSalesOperations = !_showSalesOperations),
                         ),
+                        if (_showSalesOperations) ...[
+                          _item(
+                            label: 'تسجيل المبيعات',
+                            icon: 'drawer-boxes',
+                            subItem: true,
+                            onTap: () => _closeAndRun(widget.onOpenSales),
+                          ),
+                          _item(
+                            label: 'مرتجع المبيعات',
+                            icon: 'drawer-chart',
+                            subItem: true,
+                            onTap: () => _closeAndRun(widget.onOpenSalesReturn),
+                          ),
+                        ],
                       ],
                     ),
                   ),
