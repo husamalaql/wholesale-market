@@ -23,6 +23,7 @@ import '../viewmodels/update_view_model.dart';
 import 'settings_page.dart';
 import '../../accounts/views/account_entry_page.dart';
 import '../../dashboard/views/dashboard_drawer.dart';
+import '../../dashboard/views/dashboard_overview.dart';
 import '../../auth/views/user_profile_page.dart';
 import '../../auth/views/institution_page.dart';
 import '../../vehicles/views/vehicle_entry_page.dart';
@@ -728,9 +729,7 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
         ),
-        body: const SafeArea(
-          child: ColoredBox(color: Colors.white, child: SizedBox.expand()),
-        ),
+        body: const DashboardOverview(),
       );
 
   Widget _content() {
