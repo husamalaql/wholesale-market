@@ -26,7 +26,7 @@ class AppVehicleTableStyles {
   static const Border outerBorder = Border.fromBorderSide(outerBorderSide);
 
   static TextStyle get headerText => const TextStyle(
-        color: Color(0xFF202824),
+        color: AppStyles.tableText,
         fontSize: AppTextSizes.input,
         fontWeight: FontWeight.w800,
       );
