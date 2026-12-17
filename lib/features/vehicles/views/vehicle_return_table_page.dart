@@ -146,7 +146,7 @@ class _VehicleReturnTablePageState extends State<VehicleReturnTablePage> {
     const scale = 2.0;
     const headers = ['#', 'رقم المركبة', 'المورد', 'الهاتف', 'المرجع', 'البيان', 'الأصناف', 'الكمية', 'التاريخ', 'الوقت'];
     const width = pageWidth - margin * 2;
-    const columnWidth = width / headers.length;
+    final columnWidth = width / headers.length;
     const rowsPerPage = 18;
     final pageCount = (_visible.length / rowsPerPage).ceil();
     final document = pw.Document();
