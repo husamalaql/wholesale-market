@@ -12,6 +12,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
+import '../../../core/theme/app_vehicle_table_styles.dart';
 import '../../../core/utils/app_number_format.dart';
 import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/widgets/app_message_dialog.dart';
@@ -66,7 +67,7 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
   }
   String _display(String key,String? id){
     final r=_find(key,id);if(r==null)return '';
-    if(key=='vehicles')return '#' + r['code'].toString() + ' - ' + r['vehicle_number'].toString();
+    if(key=='vehicles')return '#${r['code']} - ${r['vehicle_number']} - ${r['supplier_name']}';
     return (r['name']??'').toString();
   }
   InputDecoration _dec(String label)=>AppInputStyles.decoration(label:label).copyWith(
@@ -231,16 +232,31 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
     await _loadRecord(_records[target]['id'] as String, false);
   }
 
+  /// يوحد شكل أزرار التنقل مع بقية صفحات التسجيل.
   Widget _navigationButton({required bool forward}) {
     final index = _recordIndex;
     final enabled = _editing && index >= 0 &&
       (forward ? index > 0 : index < _records.length - 1);
-    return SizedBox(width:48,height:56,child:OutlinedButton(
-      onPressed:enabled&&!_busy?()=>_navigate(forward:forward):null,
-      style:OutlinedButton.styleFrom(padding:EdgeInsets.zero,minimumSize:Size.zero,
-        fixedSize:const Size(48,56),tapTargetSize:MaterialTapTargetSize.shrinkWrap),
-      child:Transform.flip(flipX:forward,
-        child:const AppSvgIcon(name:'angle',size:19,color:AppColors.primary)),
+    return AppControlSpacing.wrap(SizedBox(
+      width: 48,
+      height: 56,
+      child: OutlinedButton(
+        onPressed: enabled && !_busy ? () => _navigate(forward: forward) : null,
+        style: AppButtonStyles.outlined(
+          foregroundColor: AppColors.primary,
+          backgroundColor: const Color(0xFFF1F4F2),
+        ).copyWith(
+          padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+          minimumSize: const WidgetStatePropertyAll(Size.zero),
+          fixedSize: const WidgetStatePropertyAll(Size(48, 56)),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          visualDensity: VisualDensity.compact,
+        ),
+        child: Transform.flip(
+          flipX: forward,
+          child: const AppSvgIcon(name: 'angle', size: 19, color: AppColors.primary),
+        ),
+      ),
     ));
   }
 
@@ -335,9 +351,6 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
                 headers:const ['رقم التسجيل','المركبة','المورد'],
                 cells:(r)=>[r['code'].toString(),r['vehicle_number'].toString(),r['supplier_name'].toString()])),
             ]),
-            AppControlSpacing.wrap(InputDecorator(decoration:_dec('المورد'),
-              child:Text(_supplierName.isEmpty?'يظهر تلقائياً عند اختيار المركبة':_supplierName,
-                style:AppInputStyles.inputText.copyWith(fontSize:18,color:_supplierName.isEmpty?Colors.grey:AppColors.textPrimary)))),
           ]else _select('cash_boxes','الصندوق',_cashBoxId,(v)=>setState(()=>_cashBoxId=v)),
           Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Expanded(flex:3,child:_field(_statement,'البيان')),
@@ -357,30 +370,67 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
                 visualDensity:VisualDensity.compact,
               ),child:const AppSvgIcon(name:'plus',color:Colors.white,size:20)))),
           ]),
-          Container(decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xFFDCE5DF)),
-            borderRadius:BorderRadius.circular(AppInputStyles.borderRadius)),child:Column(children:[
-            Container(height:38,color:AppColors.primary,child:const Row(children:[
-              Expanded(child:Center(child:Text('المصروف',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w800)))),
-              SizedBox(width:100,child:Center(child:Text('المبلغ',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w800)))),
-              SizedBox(width:40,child:Center(child:Text('حذف',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w800)))),
-            ])),
-            if(_items.isEmpty)const SizedBox(height:42,child:Center(child:Text('لم تتم إضافة مصروفات'))),
-            for(var i=0;i<_items.length;i++)Container(height:42,color:i.isEven?Colors.white:const Color(0xFFF1F6F4),
-              child:Row(children:[
-                Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:6),child:Text(
-                  (_items[i]['expense_name']??'').toString()+' '+(_items[i]['statement']??'').toString(),
-                  maxLines:1,overflow:TextOverflow.ellipsis,textAlign:TextAlign.center))),
-                SizedBox(width:100,child:Text(AppNumberFormat.format(_items[i]['amount']),textAlign:TextAlign.center)),
-                SizedBox(width:40,child:IconButton(onPressed:_busy?null:()=>setState(()=>_items.removeAt(i)),
-                  padding:EdgeInsets.zero,icon:const AppSvgIcon(name:'trash',color:AppColors.error,size:18))),
-              ])),
-            Container(height:42,color:const Color(0xFFE8F1EC),child:Row(children:[
-              const Expanded(child:Text('الإجمالي',textAlign:TextAlign.center,style:TextStyle(color:AppColors.primary,fontWeight:FontWeight.w900))),
-              SizedBox(width:100,child:Text(AppNumberFormat.format(_items.fold<double>(0,(s,r)=>s+(r['amount'] as num).toDouble())),
-                textAlign:TextAlign.center,style:const TextStyle(color:AppColors.primary,fontWeight:FontWeight.w900))),
-              const SizedBox(width:40),
-            ])),
-          ])),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: AppVehicleTableStyles.outerBorder,
+              borderRadius: BorderRadius.circular(AppVehicleTableStyles.borderRadius),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppVehicleTableStyles.clipRadius),
+              child: Column(children: [
+                Container(
+                  height: AppVehicleTableStyles.headerHeight,
+                  color: AppVehicleTableStyles.headerBackground,
+                  child: const Row(children: [
+                    Expanded(child: Center(child: Text('المصروف', style: AppVehicleTableStyles.headerText))),
+                    SizedBox(width: 100, child: Center(child: Text('المبلغ', style: AppVehicleTableStyles.headerText))),
+                    SizedBox(width: 40, child: Center(child: Text('حذف', style: AppVehicleTableStyles.headerText))),
+                  ]),
+                ),
+                if (_items.isEmpty)
+                  const SizedBox(height: 42, child: Center(child: Text('لم تتم إضافة مصروفات'))),
+                for (var i = 0; i < _items.length; i++)
+                  Container(
+                    height: AppVehicleTableStyles.rowHeight,
+                    color: i.isEven ? AppVehicleTableStyles.rowBackground : AppVehicleTableStyles.alternateRowBackground,
+                    child: Row(children: [
+                      Expanded(child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Text(
+                          '${_items[i]['expense_name'] ?? ''} ${_items[i]['statement'] ?? ''}',
+                          maxLines: 1, overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center, style: AppVehicleTableStyles.cellText,
+                        ),
+                      )),
+                      SizedBox(width: 100, child: Text(
+                        AppNumberFormat.format(_items[i]['amount']),
+                        textAlign: TextAlign.center, style: AppVehicleTableStyles.cellText,
+                      )),
+                      SizedBox(width: 40, child: IconButton(
+                        onPressed: _busy ? null : () => setState(() => _items.removeAt(i)),
+                        padding: EdgeInsets.zero,
+                        icon: const AppSvgIcon(name: 'trash', color: AppColors.error, size: 18),
+                      )),
+                    ]),
+                  ),
+                Container(
+                  height: AppVehicleTableStyles.rowHeight,
+                  color: const Color(0xFFE8F1EC),
+                  child: Row(children: [
+                    const Expanded(child: Text('الإجمالي', textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w900))),
+                    SizedBox(width: 100, child: Text(
+                      AppNumberFormat.format(_items.fold<double>(0, (sum, row) => sum + (row['amount'] as num).toDouble())),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w900),
+                    )),
+                    const SizedBox(width: 40),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
         ]),
       ),
   );
