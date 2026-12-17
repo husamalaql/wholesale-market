@@ -34,7 +34,7 @@ class _ExpenseOperationsTablePageState extends State<ExpenseOperationsTablePage>
     try{
       final values=await Future.wait([_repo.all(widget.type),_repo.allDrafts(widget.type)]);
       if(!mounted)return;
-      setState(()=>{_records=values[0],_drafts=values[1],_loading=false});
+      setState(() { _records=values[0]; _drafts=values[1]; _loading=false; });
       _filter();
     }catch(_){if(mounted){setState(()=>_loading=false);AppToast.show(context,message:'تعذر تحميل $_title',type:ToastType.error);}}
   }
