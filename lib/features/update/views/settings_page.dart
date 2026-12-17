@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
 
 import '../../../core/theme/app_button_styles.dart';
@@ -154,19 +155,7 @@ class SettingsPage extends StatelessWidget {
           automaticallyImplyLeading: false,
           title: const Text('الإعدادات'),
           centerTitle: true,
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).maybePop(),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('رجوع'),
-                  SizedBox(width: 8),
-                  Icon(Icons.arrow_back_rounded, size: 20, color: AppColors.dashboardBarIcon),
-                ],
-              ),
-            ),
-          ],
+          actions: const [AppBackButton()],
         ),
         body: SafeArea(
           child: Padding(
