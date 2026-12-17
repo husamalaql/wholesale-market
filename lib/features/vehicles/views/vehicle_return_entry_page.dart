@@ -117,8 +117,10 @@ class _VehicleReturnEntryPageState extends State<VehicleReturnEntryPage> {
       if (accepted) {
         try {
           await _saveDraft(id: _draftId);
+          if (!mounted) return false;
           AppToast.show(context, message: 'تم تحديث المسودة', type: ToastType.success);
         } catch (error) {
+          if (!mounted) return false;
           AppToast.show(context, message: _errorText(error), type: ToastType.error);
           return false;
         }
@@ -138,8 +140,10 @@ class _VehicleReturnEntryPageState extends State<VehicleReturnEntryPage> {
       if (accepted) {
         try {
           await _saveDraft();
+          if (!mounted) return false;
           AppToast.show(context, message: 'تم حفظ المسودة', type: ToastType.success);
         } catch (error) {
+          if (!mounted) return false;
           AppToast.show(context, message: _errorText(error), type: ToastType.error);
           return false;
         }
