@@ -62,7 +62,7 @@ class AccountsRepository {
     String? unit,
     String? expenseType,
     required bool active,
-    List<Map<String, Object?>> openingBalances = const [],
+    List<Map<String, Object?>>? openingBalances,
   }) async {
     final db = await _database.database;
     final savedId = id ?? _uuid();
@@ -88,7 +88,7 @@ class AccountsRepository {
       }
 
       final balanceTable = _openingBalanceTable(type);
-      if (balanceTable != null) {
+      if (balanceTable != null && openingBalances != null) {
         final ownerColumn = type.table == 'customers' ? 'customer_id' : 'cash_box_id';
         final balanceOwnerId = savedId;
         await txn.delete(
