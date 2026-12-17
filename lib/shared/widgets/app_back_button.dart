@@ -18,8 +18,8 @@ class AppBackButton extends StatelessWidget {
             AppToast.show(context, message: 'لا توجد صفحة سابقة');
           }
         },
-        icon: CustomPaint(
-          size: const Size(22, 22),
+        icon: const CustomPaint(
+          size: Size(22, 22),
           painter: _BackArrowPainter(color: AppColors.dashboardBarIcon),
         ),
       );
