@@ -26,7 +26,7 @@ class AppButtonStyles {
         ),
         textStyle: const TextStyle(
           fontSize: AppTextSizes.button,
-          fontWeight: FontWeight.w600,
+          fontWeight: AppStyles.mediumWeight,
         ),
       ).copyWith(
         backgroundColor: WidgetStateProperty.resolveWith((states) {
