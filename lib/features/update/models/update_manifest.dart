@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 /// بيانات ملف APK المنشور ضمن GitHub Release.
 class UpdateManifest {
   const UpdateManifest({
@@ -37,7 +39,26 @@ class UpdateManifest {
     );
   }
 
+  /// يحفظ بيانات الإصدار محلياً لاستعادة التنزيل حتى عند انقطاع الإنترنت.
+  Map<String, Object?> toJson() => {
+        'version': version,
+        'downloadUrl': downloadUrl,
+        'fileName': fileName,
+        'fileSize': fileSize,
+        'releaseNotes': releaseNotes,
+      };
+
+  factory UpdateManifest.fromJson(Map<String, dynamic> json) => UpdateManifest(
+        version: json['version'] as String,
+        downloadUrl: json['downloadUrl'] as String,
+        fileName: json['fileName'] as String,
+        fileSize: json['fileSize'] as int? ?? 0,
+        releaseNotes: json['releaseNotes'] as String? ?? '',
+      );
+
   String get formattedSize => fileSize <= 0
       ? 'غير معروف'
       : '${(fileSize / (1024 * 1024)).toStringAsFixed(1)} MB';
+
+  String toJsonString() => jsonEncode(toJson());
 }

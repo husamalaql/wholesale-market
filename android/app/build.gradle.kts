@@ -28,6 +28,11 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // تضمين المكتبات الأصلية الخاصة بمعمارية ARM64 فقط في حزمة التطبيق.
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
     }
 
     signingConfigs {
@@ -40,6 +45,20 @@ android {
                 keyAlias = releaseProperties.getProperty("keyAlias")
                 keyPassword = releaseProperties.getProperty("keyPassword")
             }
+        }
+    }
+
+    // استبعاد مكتبات المعماريات الأخرى من ملف APK النهائي.
+    packaging {
+        jniLibs {
+            excludes += setOf(
+                "lib/armeabi/**",
+                "lib/armeabi-v7a/**",
+                "lib/x86/**",
+                "lib/x86_64/**",
+                "lib/mips/**",
+                "lib/mips64/**"
+            )
         }
     }
 

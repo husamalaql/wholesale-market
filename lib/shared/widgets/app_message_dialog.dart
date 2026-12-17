@@ -4,11 +4,10 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dialog_styles.dart';
-import '../../core/theme/app_text_sizes.dart';
 
 enum MessageDialogType { information, success, warning, danger }
 
-/// نافذة رسائل موحدة تحاكي نافذة Quiz وتستخدمها جميع رسائل التطبيق.
+/// يعرض نافذة رسائل موحدة بثلاثة صفوف: الرسالة والفاصل ومنطقة الأزرار.
 class AppMessageDialog {
   AppMessageDialog._();
 
@@ -23,64 +22,68 @@ class AppMessageDialog {
     final result = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      barrierColor: const Color(0x7A081222),
+      barrierColor: AppDialogStyles.barrier,
       builder: (dialogContext) {
         final media = MediaQuery.of(dialogContext);
         return BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+          filter: ImageFilter.blur(
+            sigmaX: AppDialogStyles.blurSigma,
+            sigmaY: AppDialogStyles.blurSigma,
+          ),
           child: Dialog(
-            backgroundColor: Colors.transparent,
-            surfaceTintColor: Colors.transparent,
-            shadowColor: Colors.transparent,
-            elevation: 0,
-            insetPadding: const EdgeInsets.symmetric(horizontal: 18),
+            backgroundColor: AppDialogStyles.transparent,
+            surfaceTintColor: AppDialogStyles.transparent,
+            shadowColor: AppDialogStyles.transparent,
+            elevation: AppDialogStyles.dialogElevation,
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: AppDialogStyles.horizontalInset,
+            ),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(
                   maxWidth: AppDialogStyles.maxWidth,
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.only(
-                    top: AppDialogStyles.topOffset,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: double.infinity,
-                        constraints: BoxConstraints(
-                          maxHeight: media.size.height * 0.65,
-                        ),
-                        padding: AppDialogStyles.panelPadding,
-                        decoration: AppDialogStyles.panelDecoration,
-                        child: SingleChildScrollView(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                title,
-                                textAlign: TextAlign.center,
-                                style: AppDialogStyles.title,
-                              ),
-                              const SizedBox(height: 11),
-                              Text(
-                                message,
-                                textAlign: TextAlign.center,
-                                textDirection: TextDirection.rtl,
-                                style: AppDialogStyles.body,
-                              ),
-                            ],
-                          ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      constraints: BoxConstraints(
+                        maxHeight: media.size.height *
+                            AppDialogStyles.maxMessageHeightFactor,
+                      ),
+                      padding: AppDialogStyles.panelPadding,
+                      decoration: AppDialogStyles.panelDecoration,
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              title,
+                              textAlign: TextAlign.center,
+                              style: AppDialogStyles.title,
+                            ),
+                            const SizedBox(
+                              height: AppDialogStyles.titleMessageGap,
+                            ),
+                            Text(
+                              message,
+                              textAlign: TextAlign.center,
+                              textDirection: TextDirection.rtl,
+                              style: AppDialogStyles.body,
+                            ),
+                          ],
                         ),
                       ),
-                      _buildActions(
-                        dialogContext,
-                        confirmText: confirmText,
-                        cancelText: cancelText,
-                        color: _color(type),
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: AppDialogStyles.sectionGap),
+                    _buildActions(
+                      dialogContext,
+                      confirmText: confirmText,
+                      cancelText: cancelText,
+                      color: _color(type),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -101,10 +104,8 @@ class AppMessageDialog {
       return _DialogAction(
         label: confirmText,
         color: color,
-        foregroundColor: AppColors.white,
-        radius: const BorderRadius.vertical(
-          bottom: Radius.circular(AppDialogStyles.panelRadius),
-        ),
+        foregroundColor: AppDialogStyles.confirmForeground,
+        radius: AppDialogStyles.singleActionRadius,
         onPressed: () => Navigator.pop(context, true),
       );
     }
@@ -116,22 +117,18 @@ class AppMessageDialog {
           child: _DialogAction(
             label: confirmText,
             color: color,
-            foregroundColor: AppColors.white,
-            radius: const BorderRadius.only(
-              bottomRight: Radius.circular(AppDialogStyles.panelRadius),
-            ),
+            foregroundColor: AppDialogStyles.confirmForeground,
+            radius: AppDialogStyles.confirmActionRadius,
             onPressed: () => Navigator.pop(context, true),
           ),
         ),
-        const SizedBox(width: 2),
+        const SizedBox(width: AppDialogStyles.actionColumnGap),
         Expanded(
           child: _DialogAction(
             label: cancelText,
-            color: const Color(0xFFedf1f6),
-            foregroundColor: const Color(0xFF536176),
-            radius: const BorderRadius.only(
-              bottomLeft: Radius.circular(AppDialogStyles.panelRadius),
-            ),
+            color: AppDialogStyles.cancelBackground,
+            foregroundColor: AppDialogStyles.cancelForeground,
+            radius: AppDialogStyles.cancelActionRadius,
             onPressed: () => Navigator.pop(context, false),
           ),
         ),
@@ -146,9 +143,9 @@ class AppMessageDialog {
       case MessageDialogType.success:
         return AppColors.success;
       case MessageDialogType.warning:
-        return const Color(0xFFb77912);
+        return AppDialogStyles.warningAction;
       case MessageDialogType.danger:
-        return const Color(0xFFbd3549);
+        return AppDialogStyles.dangerAction;
     }
   }
 }
@@ -179,15 +176,11 @@ class _DialogAction extends StatelessWidget {
             height: AppDialogStyles.actionHeight,
             child: Center(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+                padding: AppDialogStyles.actionTextPadding,
                 child: Text(
                   label,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: foregroundColor,
-                    fontSize: AppTextSizes.dialogButton,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: AppDialogStyles.actionText(foregroundColor),
                 ),
               ),
             ),

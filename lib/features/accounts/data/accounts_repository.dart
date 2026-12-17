@@ -1,0 +1,193 @@
+import 'dart:math';
+
+import 'package:sqflite/sqflite.dart';
+
+import '../../auth/data/auth_database.dart';
+
+/// يعرّف أنواع السجلات وحقولها في صفحة البيانات الأساسية.
+class AccountType {
+  const AccountType({
+    required this.table,
+    required this.label,
+    required this.nameLabel,
+    this.phone = false,
+    this.address = false,
+    this.reference = false,
+    this.unit = false,
+    this.expenseType = false,
+  });
+
+  final String table;
+  final String label;
+  final String nameLabel;
+  final bool phone;
+  final bool address;
+  final bool reference;
+  final bool unit;
+  final bool expenseType;
+
+  static const all = <AccountType>[
+    AccountType(table: 'customers', label: 'عميل', nameLabel: 'اسم العميل', phone: true, address: true),
+    AccountType(table: 'suppliers', label: 'مورد', nameLabel: 'اسم المورد', phone: true, address: true),
+    AccountType(table: 'items', label: 'صنف', nameLabel: 'اسم الصنف', unit: true),
+    AccountType(table: 'cash_boxes', label: 'صندوق', nameLabel: 'اسم الصندوق', reference: true),
+    AccountType(table: 'employees', label: 'موظف', nameLabel: 'اسم الموظف', phone: true, address: true),
+    AccountType(table: 'revenues', label: 'إيراد', nameLabel: 'اسم الإيراد'),
+    AccountType(table: 'expenses', label: 'مصروف', nameLabel: 'اسم المصروف', expenseType: true),
+    AccountType(table: 'warehouses', label: 'مخزن', nameLabel: 'اسم المخزن'),
+  ];
+}
+
+/// ينفذ عمليات إدارة البيانات الأساسية داخل قاعدة SQLite المحلية.
+class AccountsRepository {
+  AccountsRepository({AuthDatabase? database})
+      : _database = database ?? AuthDatabase.instance;
+
+  final AuthDatabase _database;
+
+  Future<int> nextCode(AccountType type) async {
+    final db = await _database.database;
+    final rows = await db.rawQuery('SELECT COALESCE(MAX(code), 0) + 1 AS next_code FROM ${type.table}');
+    return rows.first['next_code'] as int;
+  }
+
+  Future<String> save({
+    required AccountType type,
+    int? code,
+    String? id,
+    required String name,
+    String? phone,
+    String? address,
+    String? reference,
+    String? unit,
+    String? expenseType,
+    required bool active,
+    List<Map<String, Object?>> openingBalances = const [],
+  }) async {
+    final db = await _database.database;
+    final savedId = id ?? _uuid();
+    await db.transaction((txn) async {
+      final next = code ?? ((await txn.rawQuery(
+        'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM ${type.table}',
+      )).first['n'] as int);
+      final values = <String, Object?>{
+        'id': savedId,
+        'code': next,
+        'name': name.trim(),
+        'status': active ? 'active' : 'inactive',
+      };
+      if (type.phone) values['phone'] = _clean(phone);
+      if (type.address) values['address'] = _clean(address);
+      if (type.reference) values['reference'] = _clean(reference);
+      if (type.unit) values['unit'] = _clean(unit);
+      if (type.expenseType) values['expense_type'] = expenseType;
+      if (id == null) {
+        await txn.insert(type.table, values, conflictAlgorithm: ConflictAlgorithm.abort);
+      } else {
+        await txn.update(type.table, values..remove('id'), where: 'id = ?', whereArgs: [id]);
+      }
+
+      final balanceTable = _openingBalanceTable(type);
+      if (balanceTable != null) {
+        final ownerColumn = type.table == 'customers' ? 'customer_id' : 'cash_box_id';
+        final balanceOwnerId = savedId;
+        await txn.delete(
+          balanceTable,
+          where: '$ownerColumn = ?',
+          whereArgs: [balanceOwnerId],
+        );
+        for (final balance in openingBalances) {
+          final currencyName = balance['currency_name'] as String?;
+          final currencySymbol = balance['currency_symbol'] as String?;
+          final amount = (balance['amount'] as num?)?.toDouble();
+          final side = balance['balance_side'] as String?;
+          if (currencyName == null || currencySymbol == null || amount == null || amount < 0 ||
+              (side != 'debit' && side != 'credit')) {
+            throw StateError('تحقق من الأرصدة الافتتاحية والعملات المحددة');
+          }
+          await txn.insert(balanceTable, {
+            'id': _uuid(),
+            ownerColumn: balanceOwnerId,
+            'currency_name': currencyName,
+            'currency_symbol': currencySymbol,
+            'amount': amount,
+            'balance_side': side,
+          });
+        }
+      }
+    });
+    return savedId;
+  }
+
+  Future<Map<String, Object?>?> institutionCurrency() async {
+    final db = await _database.database;
+    final rows = await db.query(
+      'institutions',
+      columns: ['currency_name', 'currency_symbol'],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<List<Map<String, Object?>>> all(AccountType type) async {
+    final db = await _database.database;
+    return db.query(type.table, orderBy: 'code ASC');
+  }
+
+  /// يعيد الأرصدة الافتتاحية للحساب مع اسم ورمز كل عملة.
+  Future<List<Map<String, Object?>>> openingBalances(
+    AccountType type,
+    String accountId,
+  ) async {
+    final table = _openingBalanceTable(type);
+    if (table == null) return const [];
+    final ownerColumn = type.table == 'customers' ? 'customer_id' : 'cash_box_id';
+    final db = await _database.database;
+    return db.rawQuery('''
+      SELECT ob.currency_name, ob.currency_symbol, ob.amount, ob.balance_side
+      FROM $table ob
+      WHERE ob.$ownerColumn = ?
+      ORDER BY c.code
+    ''', [accountId]);
+  }
+
+  String? _openingBalanceTable(AccountType type) {
+    if (type.table == 'customers') return 'customer_opening_balances';
+    if (type.table == 'cash_boxes') return 'cash_box_opening_balances';
+    return null;
+  }
+
+  Future<void> delete(AccountType type, String id) async {
+    final db = await _database.database;
+    await db.transaction((txn) async {
+      if (type.table == 'customers' || type.table == 'cash_boxes') {
+        final saleType = type.table == 'customers' ? 'deferred' : 'cash';
+        final sales = await txn.query(
+          'sales',
+          columns: ['id'],
+          where: 'account_id = ? AND sale_type = ?',
+          whereArgs: [id, saleType],
+          limit: 1,
+        );
+        if (sales.isNotEmpty) {
+          throw StateError('لا يمكن حذف الحساب لوجود مبيعات مرتبطة به');
+        }
+      }
+      await txn.delete(type.table, where: 'id = ?', whereArgs: [id]);
+    });
+  }
+
+  String _uuid() {
+    final random = Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+  }
+
+  String? _clean(String? value) {
+    final text = value?.trim();
+    return text == null || text.isEmpty ? null : text;
+  }
+}

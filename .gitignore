@@ -13,4 +13,3 @@ local.properties
 key.properties
 *.jks
 *.keystore
-shorebird.yaml
