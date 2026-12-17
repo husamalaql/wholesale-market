@@ -6,8 +6,8 @@ class AppStyles {
 
   // الخطوط
   static const double fontSize = 18;
-  static const double numericPasswordFontSize = 25;
-  static const double numericPasswordHintFontSize = 23;
+  static const double numericPasswordFontSize = fontSize;
+  static const double numericPasswordHintFontSize = fontSize;
   static const double numericPasswordLetterSpacing = 8;
   static const TextStyle defaultTextStyle = TextStyle(fontSize: fontSize);
   static const TextTheme textTheme = TextTheme(
