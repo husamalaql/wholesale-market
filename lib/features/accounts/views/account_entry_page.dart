@@ -200,7 +200,9 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
     return changed('name', _name) ||
         changed('phone', _phone) ||
         changed('address', _address) ||
-        (widget.type.creditLimit && changed('credit_limit', _creditLimit)) ||
+        (widget.type.creditLimit &&
+            (old['credit_limit'] as num?)?.toDouble() !=
+                double.tryParse(_creditLimit.text.trim())) ||
         changed('reference', _reference) ||
         changed('unit', _unit) ||
         changed('commission_value', _commissionValue) ||
