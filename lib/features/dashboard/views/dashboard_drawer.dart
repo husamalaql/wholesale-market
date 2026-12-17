@@ -17,6 +17,9 @@ class DashboardDrawer extends StatefulWidget {
     required this.onLogout,
     required this.onOpenVehicle,
     required this.onOpenVehicleReturn,
+    required this.onOpenVehicleClosure,
+    required this.onOpenTruckExpenses,
+    required this.onOpenGeneralExpenses,
     required this.onOpenSales,
     required this.onOpenSalesReturn,
     required this.onOpenInstitution,
@@ -29,6 +32,9 @@ class DashboardDrawer extends StatefulWidget {
   final VoidCallback onLogout;
   final VoidCallback onOpenVehicle;
   final VoidCallback onOpenVehicleReturn;
+  final VoidCallback onOpenVehicleClosure;
+  final VoidCallback onOpenTruckExpenses;
+  final VoidCallback onOpenGeneralExpenses;
   final VoidCallback onOpenSales;
   final VoidCallback onOpenSalesReturn;
   final VoidCallback onOpenInstitution;
@@ -42,6 +48,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
   bool _showSetup = false;
   bool _showVehicleOperations = false;
   bool _showSalesOperations = false;
+  bool _showExpenses = false;
 
   static const _icons = <String, String>{
     'customers': 'drawer-users',
@@ -266,6 +273,12 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                             subItem: true,
                             onTap: () => _closeAndRun(widget.onOpenVehicleReturn),
                           ),
+                          _item(
+                            label: 'إقفال المركبة',
+                            icon: 'drawer-lock',
+                            subItem: true,
+                            onTap: () => _closeAndRun(widget.onOpenVehicleClosure),
+                          ),
                         ],
                         _item(
                           label: 'عمليات تسجيل المبيعات',
@@ -287,6 +300,27 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                             icon: 'drawer-chart',
                             subItem: true,
                             onTap: () => _closeAndRun(widget.onOpenSalesReturn),
+                          ),
+                        ],
+                        _item(
+                          label: 'المصروفات',
+                          icon: 'drawer-wallet',
+                          expandable: true,
+                          expanded: _showExpenses,
+                          onTap: () => setState(() => _showExpenses = !_showExpenses),
+                        ),
+                        if (_showExpenses) ...[
+                          _item(
+                            label: 'مصروفات مركبة',
+                            icon: 'drawer-truck',
+                            subItem: true,
+                            onTap: () => _closeAndRun(widget.onOpenTruckExpenses),
+                          ),
+                          _item(
+                            label: 'مصروفات عامة',
+                            icon: 'drawer-wallet',
+                            subItem: true,
+                            onTap: () => _closeAndRun(widget.onOpenGeneralExpenses),
                           ),
                         ],
                       ],
