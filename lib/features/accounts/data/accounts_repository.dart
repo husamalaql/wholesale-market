@@ -51,7 +51,7 @@ class AccountsRepository {
     return rows.first['next_code'] as int;
   }
 
-  Future<void> save({
+  Future<String> save({
     required AccountType type,
     int? code,
     String? id,
@@ -65,12 +65,13 @@ class AccountsRepository {
     List<Map<String, Object?>> openingBalances = const [],
   }) async {
     final db = await _database.database;
+    final savedId = id ?? _uuid();
     await db.transaction((txn) async {
       final next = code ?? ((await txn.rawQuery(
         'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM ${type.table}',
       )).first['n'] as int);
       final values = <String, Object?>{
-        'id': id ?? _uuid(),
+        'id': savedId,
         'code': next,
         'name': name.trim(),
         'status': active ? 'active' : 'inactive',
@@ -89,11 +90,11 @@ class AccountsRepository {
       final balanceTable = _openingBalanceTable(type);
       if (balanceTable != null) {
         final ownerColumn = type.table == 'customers' ? 'customer_id' : 'cash_box_id';
-        final savedId = id ?? values['id'] as String;
+        final balanceOwnerId = savedId;
         await txn.delete(
           balanceTable,
           where: '$ownerColumn = ?',
-          whereArgs: [savedId],
+          whereArgs: [balanceOwnerId],
         );
         for (final balance in openingBalances) {
           final currencyName = balance['currency_name'] as String?;
@@ -106,7 +107,7 @@ class AccountsRepository {
           }
           await txn.insert(balanceTable, {
             'id': _uuid(),
-            ownerColumn: savedId,
+            ownerColumn: balanceOwnerId,
             'currency_name': currencyName,
             'currency_symbol': currencySymbol,
             'amount': amount,
@@ -115,6 +116,7 @@ class AccountsRepository {
         }
       }
     });
+    return savedId;
   }
 
   Future<Map<String, Object?>?> institutionCurrency() async {
