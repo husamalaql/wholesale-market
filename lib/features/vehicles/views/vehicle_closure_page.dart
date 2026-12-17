@@ -86,7 +86,7 @@ class _VehicleClosurePageState extends State<VehicleClosurePage> {
     if (id == null) return;
     try {
       final values = await Future.wait([
-        _repository.salesSummary(id), _repository.expenseSummary(id),
+        _repository.salesSummary(id), _repository.expenseSummary(id), _repository.nextCode(),
       ]);
       final vehicle = _vehicles.firstWhere((row) => row['id'] == id);
       final active = _records.where((row) => row['vehicle_id'] == id && row['status'] == 'closed');
@@ -98,11 +98,16 @@ class _VehicleClosurePageState extends State<VehicleClosurePage> {
         _expenses = values[1] as List<Map<String, Object?>>;
         _closed = active.isNotEmpty;
         _closureId = active.isEmpty ? null : active.first['id'] as String;
+        _code = active.isEmpty ? values[2] as int : active.first['code'] as int;
         if (active.isNotEmpty) {
           _code = active.first['code'] as int;
           _date = DateTime.tryParse(active.first['date']?.toString() ?? '') ?? DateTime.now();
           _reference.text = active.first['reference']?.toString() ?? '';
           _statement.text = active.first['statement']?.toString() ?? '';
+        } else {
+          _date = DateTime.now();
+          _reference.clear();
+          _statement.clear();
         }
       });
     } catch (_) {
@@ -223,7 +228,9 @@ class _VehicleClosurePageState extends State<VehicleClosurePage> {
       final records = await _repository.all();
       final vehicles = await _repository.vehicles();
       if (!mounted) return;
-      setState(() { _records = records; _vehicles = vehicles; _closed = false; _closureId = null; });
+      final nextCode = await _repository.nextCode();
+      if (!mounted) return;
+      setState(() { _records = records; _vehicles = vehicles; _closed = false; _closureId = null; _code = nextCode; });
       AppToast.show(context, message: 'تم إلغاء الإقفال', type: ToastType.success);
     } catch (e) {
       if (mounted) AppToast.show(context,
@@ -374,7 +381,7 @@ class _VehicleClosurePageState extends State<VehicleClosurePage> {
       SingleChildScrollView(padding:const EdgeInsets.fromLTRB(6,2,6,8),
         child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Row(children:[
-            Expanded(child:_action('إقفال','lock',AppColors.primary,_busy||_closed?null:_closeVehicle)),
+            Expanded(child:_action('إقفال','lock',AppColors.primary,_busy||_closed||_closureId!=null?null:_closeVehicle)),
             Expanded(child:_action('السجل','table',const Color(0xFF287C83),_busy?null:_history)),
             Expanded(child:_action('إلغاء إقفال','unlock',AppColors.error,_busy||!_closed?null:_cancelClosure)),
             Expanded(child:_action('جديد','plus',const Color(0xFF9A6A20),_busy?null:_new)),
