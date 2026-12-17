@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_styles.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
+import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/app_selection_dialog.dart';
 import '../../../shared/widgets/app_message_dialog.dart';
@@ -50,20 +51,7 @@ class AccountsPage extends StatelessWidget {
           automaticallyImplyLeading: false,
           title: const Text('الحسابات والأصناف'),
           centerTitle: true,
-          actions: [
-            TextButton(
-              style: TextButton.styleFrom(foregroundColor: AppColors.dashboardBarIcon),
-              onPressed: () => Navigator.of(context).maybePop(),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('رجوع'),
-                  SizedBox(width: 8),
-                  Icon(Icons.arrow_back_rounded, size: 20, color: AppColors.dashboardBarIcon),
-                ],
-              ),
-            ),
-          ],
+          actions: const [AppBackButton()],
         ),
         body: SafeArea(
           child: SingleChildScrollView(
@@ -487,20 +475,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
           centerTitle: true,
           title: Text(widget.type.label),
 
-          actions: [
-            TextButton(
-              style: TextButton.styleFrom(foregroundColor: AppColors.dashboardBarIcon),
-              onPressed: () => Navigator.of(context).maybePop(),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('رجوع'),
-                  SizedBox(width: 8),
-                  AppSvgIcon(name: 'arrow-left', size: 20, color: AppColors.dashboardBarIcon),
-                ],
-              ),
-            ),
-          ],
+          actions: const [AppBackButton()],
         ),
         body: SafeArea(
           child: _loading
