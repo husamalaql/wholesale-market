@@ -19,7 +19,7 @@ class AppBackButton extends StatelessWidget {
           }
         },
         icon: const Icon(
-          Icons.arrow_back,
+          Icons.arrow_forward,
           size: 22,
           color: AppColors.dashboardBarIcon,
         ),
