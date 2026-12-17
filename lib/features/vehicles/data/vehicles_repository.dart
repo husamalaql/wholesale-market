@@ -196,10 +196,10 @@ class VehiclesRepository {
     final db = await _database.database;
     final closed = await db.query(
       'vehicle_closures', columns: ['id'],
-      where: "vehicle_id = ? AND status = 'closed'",
+      where: 'vehicle_id = ?',
       whereArgs: [id], limit: 1,
     );
-    if (closed.isNotEmpty) throw StateError('لا يمكن حذف مركبة مقفلة');
+    if (closed.isNotEmpty) throw StateError('لا يمكن حذف مركبة لها سجل إقفال');
     final sales = await db.query(
       'sales',
       columns: ['id'],
