@@ -144,7 +144,7 @@ class _SalesReturnTablePageState extends State<SalesReturnTablePage> {
     const tableTop = 72.0;
     const rowHeight = 25.0;
     const scale = 2.0;
-    const headers = ['#', 'رقم الفاتورة', 'البائع', 'العميل / الصندوق', 'نوع البيع', 'الأصناف', 'الكمية', 'الإجمالي', 'التاريخ', 'الوقت'];
+    const headers = ['#', 'رقم الفاتورة', 'البائع', 'العميل / الصندوق', 'نوع البيع', 'المرجع', 'البيان', 'الأصناف', 'الكمية', 'الإجمالي', 'التاريخ', 'الوقت'];
     const width = pageWidth - margin * 2;
     final columnWidth = width / headers.length;
     const rowsPerPage = 18;
@@ -208,8 +208,9 @@ class _SalesReturnTablePageState extends State<SalesReturnTablePage> {
                 ? const ui.Color(0xFFF1F6F4) : const ui.Color(0xFFFFFFFF));
         final values = [
           row['code'], row['sales_code'], row['employee_name'], row['account_name'],
-          row['sale_type'] == 'deferred' ? 'آجل' : 'نقد', row['item_names'],
-          row['total_quantity'], row['total_amount'], _dateText(row['date']), _timeText(row['time']),
+          row['sale_type'] == 'deferred' ? 'آجل' : 'نقد', row['reference'], row['statement'],
+          row['item_names'], row['total_quantity'], row['total_amount'],
+          _dateText(row['date']), _timeText(row['time']),
         ];
         for (var i = 0; i < values.length; i++) {
           drawText((values[i] ?? '—').toString(), pageWidth - margin - (i + 1) * columnWidth,
