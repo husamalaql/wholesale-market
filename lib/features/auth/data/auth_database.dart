@@ -13,7 +13,7 @@ class AuthDatabase {
     final databasePath = path.join(await getDatabasesPath(), 'wholesale_market.db');
     _database = await openDatabase(
       databasePath,
-      version: 9,
+      version: 10,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -42,6 +42,7 @@ class AuthDatabase {
           await _createSalesDraftTables(db);
         }
         if (oldVersion < 9) await _migrateToSingleInstitutionCurrency(db);
+        if (oldVersion < 10) await _migrateToSeparateTimeAndRemoveRecordFields(db);
       },
     );
     return _database!;
@@ -125,7 +126,7 @@ class AuthDatabase {
     }
   }
 
-  /// ينشئ تسجيلات المركبات مع حفظ اسم ورمز العملة كسجل تاريخي.
+  /// ينشئ تسجيلات المركبات مع فصل وقت التسجيل عن التاريخ.
   Future<void> _createVehicleTables(DatabaseExecutor db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS vehicles (
@@ -137,11 +138,8 @@ class AuthDatabase {
         reference TEXT,
         statement TEXT,
         date TEXT NOT NULL,
-        currency_name TEXT NOT NULL,
-        currency_symbol TEXT NOT NULL,
-        warehouse_id TEXT NOT NULL,
-        FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT,
-        FOREIGN KEY (warehouse_id) REFERENCES warehouses(id) ON DELETE RESTRICT
+        time TEXT NOT NULL,
+        FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT
       )
     ''');
     await db.execute('''
@@ -161,7 +159,7 @@ class AuthDatabase {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_items_vehicle ON vehicle_items(vehicle_id)');
   }
 
-  /// ينشئ مسودات المركبات دون ربطها بجدول عملات.
+  /// ينشئ مسودات المركبات مع حفظ وقت إنشائها.
   Future<void> _createVehicleDraftTables(DatabaseExecutor db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS vehicle_drafts (
@@ -173,11 +171,8 @@ class AuthDatabase {
         reference TEXT,
         statement TEXT,
         date TEXT NOT NULL,
-        currency_name TEXT,
-        currency_symbol TEXT,
-        warehouse_id TEXT,
-        FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT,
-        FOREIGN KEY (warehouse_id) REFERENCES warehouses(id) ON DELETE RESTRICT
+        time TEXT NOT NULL,
+        FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT
       )
     ''');
     await db.execute('''
@@ -197,7 +192,7 @@ class AuthDatabase {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_draft_items_draft ON vehicle_draft_items(draft_id)');
   }
 
-  /// ينشئ المبيعات مع الاحتفاظ بعملة كل سجل تاريخياً.
+  /// ينشئ المبيعات مع فصل وقت التسجيل عن التاريخ.
   Future<void> _createSalesTables(DatabaseExecutor db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS sales (
@@ -205,15 +200,13 @@ class AuthDatabase {
         code INTEGER NOT NULL UNIQUE,
         employee_id TEXT NOT NULL,
         vehicle_id TEXT NOT NULL,
-        currency_name TEXT NOT NULL,
-        currency_symbol TEXT NOT NULL,
         sale_type TEXT NOT NULL CHECK (sale_type IN ('deferred', 'cash')),
         account_id TEXT,
         account_name TEXT NOT NULL,
         reference TEXT,
         statement TEXT,
         date TEXT NOT NULL,
-        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        time TEXT NOT NULL,
         total_quantity REAL NOT NULL DEFAULT 0,
         total_amount REAL NOT NULL DEFAULT 0,
         FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE RESTRICT,
@@ -239,7 +232,7 @@ class AuthDatabase {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_items_source ON sales_items(vehicle_item_id)');
   }
 
-  /// ينشئ مسودات المبيعات مع حفظ عملة المؤسسة وقت إنشاء المسودة.
+  /// ينشئ مسودات المبيعات مع حفظ وقت إنشائها.
   Future<void> _createSalesDraftTables(DatabaseExecutor db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS sales_drafts (
@@ -247,8 +240,6 @@ class AuthDatabase {
         code INTEGER NOT NULL,
         employee_id TEXT,
         vehicle_id TEXT,
-        currency_name TEXT,
-        currency_symbol TEXT,
         sale_type TEXT NOT NULL DEFAULT 'deferred'
           CHECK (sale_type IN ('deferred', 'cash')),
         account_id TEXT,
@@ -256,7 +247,7 @@ class AuthDatabase {
         reference TEXT,
         statement TEXT,
         date TEXT NOT NULL,
-        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        time TEXT NOT NULL
       )
     ''');
     await db.execute('''
@@ -467,4 +458,146 @@ class AuthDatabase {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_customer_opening_currency ON customer_opening_balances(currency_name, currency_symbol)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_cash_box_opening_currency ON cash_box_opening_balances(currency_name, currency_symbol)');
   }
+
+  /// يعيد بناء جداول العمليات لإزالة الحقول غير المستخدمة وإضافة وقت مستقل.
+  Future<void> _migrateToSeparateTimeAndRemoveRecordFields(DatabaseExecutor db) async {
+    await db.execute('PRAGMA defer_foreign_keys = ON');
+
+    // تحفظ تفاصيل السجلات التابعة قبل إعادة بناء الجداول الأب ذات علاقات الحذف المتتابع.
+    await db.execute('CREATE TABLE vehicle_items_v10_backup AS SELECT * FROM vehicle_items');
+    await db.execute('CREATE TABLE vehicle_draft_items_v10_backup AS SELECT * FROM vehicle_draft_items');
+    await db.execute('CREATE TABLE sales_items_v10_backup AS SELECT * FROM sales_items');
+    await db.execute('CREATE TABLE sales_draft_items_v10_backup AS SELECT * FROM sales_draft_items');
+
+    await db.execute('''
+      CREATE TABLE vehicles_v10 (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL UNIQUE,
+        supplier_id TEXT NOT NULL,
+        vehicle_number TEXT NOT NULL,
+        driver_name TEXT NOT NULL,
+        reference TEXT,
+        statement TEXT,
+        date TEXT NOT NULL,
+        time TEXT NOT NULL,
+        FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('''
+      INSERT INTO vehicles_v10
+      SELECT id, code, supplier_id, vehicle_number, driver_name, reference,
+             statement, date,
+             COALESCE(NULLIF(strftime('%H:%M:%S', date), ''), '00:00:00')
+      FROM vehicles
+    ''');
+
+    await db.execute('''
+      CREATE TABLE vehicle_drafts_v10 (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL,
+        supplier_id TEXT,
+        vehicle_number TEXT NOT NULL DEFAULT '',
+        driver_name TEXT NOT NULL DEFAULT '',
+        reference TEXT,
+        statement TEXT,
+        date TEXT NOT NULL,
+        time TEXT NOT NULL,
+        FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('''
+      INSERT INTO vehicle_drafts_v10
+      SELECT id, code, supplier_id, vehicle_number, driver_name, reference,
+             statement, date,
+             COALESCE(NULLIF(strftime('%H:%M:%S', date), ''), '00:00:00')
+      FROM vehicle_drafts
+    ''');
+
+    await db.execute('''
+      CREATE TABLE sales_v10 (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL UNIQUE,
+        employee_id TEXT NOT NULL,
+        vehicle_id TEXT NOT NULL,
+        sale_type TEXT NOT NULL CHECK (sale_type IN ('deferred', 'cash')),
+        account_id TEXT,
+        account_name TEXT NOT NULL,
+        reference TEXT,
+        statement TEXT,
+        date TEXT NOT NULL,
+        time TEXT NOT NULL,
+        total_quantity REAL NOT NULL DEFAULT 0,
+        total_amount REAL NOT NULL DEFAULT 0,
+        FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE RESTRICT,
+        FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('''
+      INSERT INTO sales_v10
+      SELECT id, code, employee_id, vehicle_id, sale_type, account_id,
+             account_name, reference, statement, date,
+             COALESCE(NULLIF(strftime('%H:%M:%S', created_at), ''),
+                      NULLIF(strftime('%H:%M:%S', date), ''), '00:00:00'),
+             total_quantity, total_amount
+      FROM sales
+    ''');
+
+    await db.execute('''
+      CREATE TABLE sales_drafts_v10 (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL,
+        employee_id TEXT,
+        vehicle_id TEXT,
+        sale_type TEXT NOT NULL DEFAULT 'deferred'
+          CHECK (sale_type IN ('deferred', 'cash')),
+        account_id TEXT,
+        account_name TEXT NOT NULL DEFAULT '',
+        reference TEXT,
+        statement TEXT,
+        date TEXT NOT NULL,
+        time TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
+      INSERT INTO sales_drafts_v10
+      SELECT id, code, employee_id, vehicle_id, sale_type, account_id,
+             account_name, reference, statement, date,
+             COALESCE(NULLIF(strftime('%H:%M:%S', created_at), ''),
+                      NULLIF(strftime('%H:%M:%S', date), ''), '00:00:00')
+      FROM sales_drafts
+    ''');
+
+    // تحذف الجداول القديمة بعد نسخ التفاصيل، ثم تعاد الأسماء النهائية للجداول الجديدة.
+    await db.execute('DROP TABLE sales');
+    await db.execute('DROP TABLE sales_drafts');
+    await db.execute('DROP TABLE vehicles');
+    await db.execute('DROP TABLE vehicle_drafts');
+    await db.execute('ALTER TABLE vehicles_v10 RENAME TO vehicles');
+    await db.execute('ALTER TABLE vehicle_drafts_v10 RENAME TO vehicle_drafts');
+    await db.execute('ALTER TABLE sales_v10 RENAME TO sales');
+    await db.execute('ALTER TABLE sales_drafts_v10 RENAME TO sales_drafts');
+
+    // تستعاد تفاصيل العمليات بعد إنشاء الجداول الأب الجديدة.
+    await db.execute('INSERT INTO vehicle_items SELECT * FROM vehicle_items_v10_backup');
+    await db.execute('INSERT INTO vehicle_draft_items SELECT * FROM vehicle_draft_items_v10_backup');
+    await db.execute('INSERT INTO sales_items SELECT * FROM sales_items_v10_backup');
+    await db.execute('INSERT INTO sales_draft_items SELECT * FROM sales_draft_items_v10_backup');
+    await db.execute('DROP TABLE vehicle_items_v10_backup');
+    await db.execute('DROP TABLE vehicle_draft_items_v10_backup');
+    await db.execute('DROP TABLE sales_items_v10_backup');
+    await db.execute('DROP TABLE sales_draft_items_v10_backup');
+
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicles_supplier ON vehicles(supplier_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicles_date ON vehicles(date)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_items_vehicle ON vehicle_items(vehicle_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_drafts_date ON vehicle_drafts(date)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_draft_items_draft ON vehicle_draft_items(draft_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_date ON sales(date)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_vehicle ON sales(vehicle_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_items_source ON sales_items(vehicle_item_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_drafts_date ON sales_drafts(date)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_draft_items_draft ON sales_draft_items(draft_id)');
+    await db.execute('PRAGMA defer_foreign_keys = OFF');
+  }
+
 }
