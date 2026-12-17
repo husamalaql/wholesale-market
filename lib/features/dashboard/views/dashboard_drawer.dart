@@ -232,12 +232,12 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                       children: [
                         _item(
                           label: 'بيانات المؤسسة أو الوكالة',
-                          icon: 'drawer-settings',
+                          icon: 'drawer-institution',
                           onTap: () => _closeAndRun(widget.onOpenInstitution),
                         ),
                         _item(
                           label: 'الحسابات و الاصناف',
-                          icon: 'drawer-settings',
+                          icon: 'drawer-account-catalog',
                           expandable: true,
                           expanded: _showSetup,
                           onTap: () => setState(() => _showSetup = !_showSetup),
