@@ -14,6 +14,7 @@ import '../../../core/theme/app_button_styles.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_input_styles.dart';
+import '../../../core/theme/app_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
 import '../../../core/theme/app_vehicle_table_styles.dart';
 import '../../../shared/widgets/app_back_button.dart';
@@ -319,7 +320,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
           tooltip: 'Excel',
           splashRadius: 21,
           icon: _exporting
-              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF16834A)))
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppStyles.exportExcel))
               : const AppSvgIcon(name: 'file-excel', color: Color(0xFF16834A), size: 23),
         ),
         IconButton(
@@ -327,7 +328,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
           tooltip: 'PDF',
           splashRadius: 21,
           icon: _exporting
-              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.dashboardBarIcon))
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppStyles.exportPdf))
               : const AppSvgIcon(name: 'file-pdf', color: AppColors.dashboardBarIcon, size: 23),
         ),
         const AppBackButton(),
