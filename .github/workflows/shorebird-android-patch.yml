@@ -1,25 +1,6 @@
 name: Shorebird Android OTA Patch
 
 on:
-  push:
-    branches:
-      - feature/auth-sqlite-setup
-    paths:
-      - lib/features/accounts/views/account_table_page.dart
-      - lib/features/accounts/views/account_entry_page.dart
-      - lib/features/sales/**
-      - lib/features/vehicles/**
-      - lib/features/auth/data/auth_database.dart
-      - lib/features/auth/views/user_profile_page.dart
-      - lib/features/update/views/home_page.dart
-      - lib/shared/widgets/app_svg_icon.dart
-      - lib/shared/widgets/app_back_button.dart
-      - lib/features/dashboard/views/dashboard_drawer.dart
-      - lib/core/theme/app_button_styles.dart
-      - lib/core/theme/app_input_styles.dart
-      - lib/core/theme/app_container_styles.dart
-      - lib/core/constants/app_version.dart
-      - .github/workflows/shorebird-android-patch.yml
   workflow_dispatch:
 
 permissions:
