@@ -533,13 +533,13 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                     ),
                     Expanded(
                       flex: 2,
-                      child: AppControlSpacing.wrap(TextFormField(
+                      child: AppTextFormField(
                         controller: _openingBalances[index].amount,
+                        label: 'المبلغ',
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         inputFormatters: [ThousandsDecimalInputFormatter()],
                         decoration: AppInputStyles.decoration(label: 'المبلغ'),
-                        style: AppInputStyles.inputText,
-                      )),
+                      ),
                     ),
                     Expanded(
                       flex: 2,
