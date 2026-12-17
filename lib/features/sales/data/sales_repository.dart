@@ -70,9 +70,9 @@ class SalesRepository {
       SELECT a.id, a.code, a.name, ${isDeferred ? 'a.phone' : 'NULL AS phone'},
              COALESCE(ob.opening_signed, 0) AS opening_signed,
              COALESCE((
-               SELECT s.total_amount - COALESCE((
+               SELECT SUM(s.total_amount - COALESCE((
                  SELECT SUM(sr.total_amount) FROM sales_returns sr WHERE sr.sales_id = s.id
-               ), 0)
+               ), 0))
                FROM sales s
                WHERE s.account_id = a.id
                  AND s.sale_type = ?
