@@ -25,13 +25,13 @@ import '../data/sales_returns_repository.dart';
 
 /// تعرض سجل مرتجع المبيعات ومسوداتها مع البحث والتصفية والتصدير.
 class SalesReturnTablePage extends StatefulWidget {
-  const VehicleReturnTablePage({super.key});
+  const SalesReturnTablePage({super.key});
 
   @override
-  State<VehicleReturnTablePage> createState() => _SalesReturnTablePageState();
+  State<SalesReturnTablePage> createState() => _SalesReturnTablePageState();
 }
 
-class _VehicleReturnTablePageState extends State<VehicleReturnTablePage> {
+class _SalesReturnTablePageState extends State<SalesReturnTablePage> {
   final _repository = SalesReturnsRepository();
   final _filter = TextEditingController();
   List<Map<String, Object?>> _all = [];
