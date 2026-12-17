@@ -565,13 +565,13 @@ class _VehicleReturnEntryPageState extends State<VehicleReturnEntryPage> {
                     label: 'رقم تسجيل المركبة',
                     selectedValue: _vehicleId,
                     selectedText: vehicle == null ? null :
-                        '${vehicle['vehicle_number']} - ${vehicle['supplier_name']}',
+                        '#${vehicle['code']} - ${vehicle['supplier_name']}',
                     options: _vehicles.map((row) => AppSelectionOption(
                       value: row['id'] as String,
-                      label: '${row['vehicle_number']} - ${row['supplier_name']}',
-                      cells: [row['vehicle_number']?.toString() ?? '', row['supplier_name']?.toString() ?? '', row['supplier_phone']?.toString() ?? '—'],
+                      label: '#${row['code']} - ${row['supplier_name']}',
+                      cells: [row['code']?.toString() ?? '', row['vehicle_number']?.toString() ?? '', row['supplier_name']?.toString() ?? '', row['supplier_phone']?.toString() ?? '—'],
                     )).toList(),
-                    columnHeaders: const ['رقم المركبة', 'المورد', 'الهاتف'],
+                    columnHeaders: const ['رقم التسجيل', 'رقم المركبة', 'المورد', 'الهاتف'],
                     onChanged: (value) { if (!_busy) _selectVehicle(value); },
                     decoration: _decoration('رقم تسجيل المركبة'),
                     textStyle: AppInputStyles.inputText.copyWith(fontSize: 18),
