@@ -32,7 +32,7 @@ class AppVehicleTableStyles {
       );
 
   static TextStyle get cellText => const TextStyle(
-        color: Color(0xFF202824),
+        color: AppStyles.tableText,
         fontSize: AppTextSizes.input,
         fontWeight: FontWeight.w600,
       );
