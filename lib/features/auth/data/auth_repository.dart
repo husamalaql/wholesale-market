@@ -95,6 +95,46 @@ class AuthRepository {
     });
   }
 
+  /// يحدث بيانات المؤسسة المسجلة مع الاحتفاظ بمعرف السجل الحالي.
+  Future<Map<String, Object?>> updateInstitution({
+    required String id,
+    required String name,
+    required String latinName,
+    required String currencyName,
+    required String currencySymbol,
+    String? phone,
+    String? address,
+    String? owner,
+    List<int>? logoWebp,
+  }) async {
+    final db = await _database.database;
+    await db.update(
+      'institutions',
+      {
+        'name': name.trim(),
+        'latin_name': latinName.trim(),
+        'currency_name': currencyName.trim(),
+        'currency_symbol': currencySymbol.trim(),
+        'phone': _nullable(phone),
+        'address': _nullable(address),
+        'owner': _nullable(owner),
+        'logo_webp': logoWebp,
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    final rows = await db.query(
+      'institutions',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      throw StateError('تعذر العثور على بيانات المؤسسة بعد الحفظ');
+    }
+    return rows.first;
+  }
+
   Future<Map<String, Object?>> createFirstUserWithDevice({
     required String username,
     required PasswordDigest password,
