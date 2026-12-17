@@ -106,6 +106,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
       final lookups = results[0] as Map<String, List<Map<String, Object?>>>;
       setState(() {
         _lookups = lookups;
+        _recordCurrencyName = lookups['currency']?.isEmpty == true ? null : lookups['currency']?.first['currency_name']?.toString();
+        _recordCurrencySymbol = lookups['currency']?.isEmpty == true ? null : lookups['currency']?.first['currency_symbol']?.toString();
         _code = results[1] as int;
         _records = results[2] as List<Map<String, Object?>>;
         _employeeId = _firstId(lookups['employees'] ?? []);
@@ -478,8 +480,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
       setState(() {
         _recordId = null;
         _draftId = id;
-        _recordCurrencyName = record['currency_name']?.toString();
-        _recordCurrencySymbol = record['currency_symbol']?.toString();
         _code = record['code'] as int;
         _employeeId = record['employee_id'] as String?;
         _vehicleId = vehicleId;
@@ -523,8 +523,6 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
       setState(() {
         _recordId = id;
         _draftId = null;
-        _recordCurrencyName = record['currency_name']?.toString();
-        _recordCurrencySymbol = record['currency_symbol']?.toString();
         _code = record['code'] as int;
         _employeeId = record['employee_id'] as String;
         _vehicleId = vehicleId;
