@@ -133,9 +133,11 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
   @override
   Widget build(BuildContext context) {
     final photo = widget.user?['photo'];
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Drawer(
+    return Padding(
+      padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Drawer(
         width: 260,
         backgroundColor: AppColors.dashboardBar,
         elevation: 16,
@@ -156,12 +158,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                   child: InkWell(
                   onTap: () => _closeAndRun(widget.onEditProfile),
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      MediaQuery.of(context).padding.top + 16,
-                      16,
-                      16,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                     child: Row(
                       children: [
                         CircleAvatar(
@@ -267,6 +264,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
             ),
           ),
         ),
+      ),
       ),
     );
   }
