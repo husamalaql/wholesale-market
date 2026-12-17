@@ -404,9 +404,11 @@ class _VehicleClosurePageState extends State<VehicleClosurePage> {
       draw('التاريخ: ${_dateText(_date.toIso8601String())} - المرجع: ${_reference.text}');
       draw('البيان: ${_statement.text}');
       y+=6; draw('المبيعات',size:15,bold:true);
-      for(final r in _sales) draw('${_weekday(r['sale_date'])} ${_dateText(r['sale_date'])} | ${r['item_name']} | ${r['item_unit']} | ${AppNumberFormat.format(r['quantity'])} | ${AppNumberFormat.format(r['selling_price'])}');
+      for(final r in _sales) draw('${_weekday(r['sale_date'])} | ${_dateText(r['sale_date'])} | ${r['item_name']} | ${r['item_unit']} | ${AppNumberFormat.format(r['quantity'])} | ${AppNumberFormat.format(r['selling_price'])} | ${AppNumberFormat.format(r['amount'])}');
+      draw('الإجمالي: كمية ${AppNumberFormat.format(_sales.fold<double>(0, (sum, row) => sum + (row['quantity'] as num).toDouble()))} - مبلغ ${AppNumberFormat.format(_sales.fold<double>(0, (sum, row) => sum + (row['amount'] as num).toDouble()))}',bold:true);
       y+=6; draw('المصروفات',size:15,bold:true);
-      for(final r in _expenses) draw('${_dateText(r['expense_date'])} | ${AppNumberFormat.format(r['total_amount'])}');
+      for(final r in _expenses) draw('${_weekday(r['expense_date'])} | ${_dateText(r['expense_date'])} | ${r['expense_name']} | ${AppNumberFormat.format(r['total_amount'])}');
+      draw('إجمالي المصروفات: ${AppNumberFormat.format(_expenses.fold<double>(0, (sum, row) => sum + (row['total_amount'] as num).toDouble()))}',bold:true);
       final picture=recorder.endRecording();
       final image=await picture.toImage((w*scale).round(),(h*scale).round());
       final data=await image.toByteData(format:ui.ImageByteFormat.png);
@@ -460,7 +462,7 @@ class _VehicleClosurePageState extends State<VehicleClosurePage> {
           ),
           _vehicleField(),
           Row(children:[Expanded(flex:3,child:_field(_statement,'البيان')),
-            const SizedBox(width:5),Expanded(flex:1,child:_field(_reference,'المرجع'))]),
+            Expanded(flex:1,child:_field(_reference,'المرجع'))]),
           if(_closed) const Padding(padding:EdgeInsets.all(4),
             child:Text('المركبة مقفلة',textAlign:TextAlign.center,
               style:TextStyle(color:AppColors.success,fontWeight:FontWeight.w800))),
