@@ -682,9 +682,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
   Widget _dateField() {
     final dateText =
         '${_date.year.toString().padLeft(4, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.day.toString().padLeft(2, '0')}';
-    return Padding(
-      padding: const EdgeInsets.all(AppControlSpacing.margin),
-      child: IntrinsicWidth(
+    return AppControlSpacing.wrap(
+      IntrinsicWidth(
         child: InkWell(
         borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
         onTap: () async {
@@ -720,10 +719,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     required String value,
     required VoidCallback onTap,
     bool showSearchIcon = true,
-  }) =>
-      Padding(
-        padding: const EdgeInsets.all(AppControlSpacing.margin),
-        child: Material(
+  }) => AppControlSpacing.wrap(
+        Material(
           color: Colors.transparent,
           child: InkWell(
             borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
@@ -825,9 +822,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                                 child: TextField(
                                   controller: search,
                                   onChanged: (_) => setDialogState(() {}),
-                                  decoration: AppInputStyles.decoration(
-                                    label: 'بحث',
-                                  ).copyWith(
+                                  decoration: _compactDecoration('بحث').copyWith(
                                     prefixIcon: const Padding(
                                       padding: EdgeInsets.all(14),
                                       child: AppSvgIcon(name: 'search', size: 20),
@@ -850,6 +845,9 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                                     foregroundColor: Colors.white,
                                     elevation: 0,
                                     minimumSize: const Size(0, AppDialogStyles.selectionCloseHeight),
+                                    maximumSize: const Size(double.infinity, AppDialogStyles.selectionCloseHeight),
+                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    visualDensity: VisualDensity.compact,
                                     padding: const EdgeInsets.symmetric(horizontal: 12),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),
@@ -867,6 +865,9 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                                   foregroundColor: AppDialogStyles.selectionCloseForeground,
                                   elevation: 0,
                                   minimumSize: const Size(0, AppDialogStyles.selectionCloseHeight),
+                                  maximumSize: const Size(double.infinity, AppDialogStyles.selectionCloseHeight),
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  visualDensity: VisualDensity.compact,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 12,
                                   ),
@@ -1136,9 +1137,8 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     List<String>? columnHeaders,
     List<String> Function(Map<String, Object?> row)? cellValues,
     String? addType,
-  }) => Padding(
-        padding: const EdgeInsets.all(AppControlSpacing.margin),
-        child: AppSelectionField(
+  }) => AppControlSpacing.wrap(
+        AppSelectionField(
           label: label,
           selectedValue: value,
           options: rows.map((row) => AppSelectionOption(
