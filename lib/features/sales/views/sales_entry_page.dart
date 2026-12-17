@@ -1098,12 +1098,14 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
   /// يبدل نوع البيع ويعكس لونه حسب الحالة: الأحمر للآجل والأخضر للنقد.
   Widget _saleTypeButton() {
     final deferred = _saleType == 'deferred';
-    return AppSegmentedToggleStyles.build(
-      label: deferred ? 'أجل' : 'نقد',
-      color: deferred ? AppColors.error : AppColors.success,
-      selected: deferred,
-      enabled: !_busy,
-      onTap: () => _changeSaleType(deferred ? 'cash' : 'deferred'),
+    return AppControlSpacing.wrap(
+      AppSegmentedToggleStyles.build(
+        label: deferred ? 'أجل' : 'نقد',
+        color: deferred ? AppColors.error : AppColors.success,
+        selected: deferred,
+        enabled: !_busy,
+        onTap: () => _changeSaleType(deferred ? 'cash' : 'deferred'),
+      ),
     );
   }
 
