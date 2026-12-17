@@ -72,9 +72,10 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
   }
   InputDecoration _dec(String label)=>AppInputStyles.decoration(label:label).copyWith(
     constraints:const BoxConstraints(minHeight:56,maxHeight:56));
+  /// ينشئ حقلاً نصياً بهوامش موحدة يطبقها المكون المشترك مرة واحدة.
   Widget _field(TextEditingController c,String label,{TextInputType? keyboardType})=>
-    AppControlSpacing.wrap(AppTextFormField(controller:c,label:label,keyboardType:keyboardType,
-      decoration:_dec(label),style:AppInputStyles.inputText.copyWith(fontSize:18)));
+    AppTextFormField(controller:c,label:label,keyboardType:keyboardType,
+      decoration:_dec(label),style:AppInputStyles.inputText.copyWith(fontSize:18));
   Widget _select(String key,String label,String? value,ValueChanged<String?> changed,
       {List<String>? headers,List<String> Function(Map<String,Object?>)? cells}) {
     final source = _lookups[key] ?? const <Map<String,Object?>>[];
