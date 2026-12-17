@@ -17,6 +17,8 @@ class AppColors {
   static const Color error = AppStyles.error;
   static const Color neutral = AppStyles.neutral;
   static const Color white = AppStyles.white;
+  static const Color pageAppBar = AppStyles.pageAppBar;
+  static const Color pageAppBarForeground = AppStyles.pageAppBarForeground;
   static const Color dashboardBar = AppStyles.dashboardBar;
   static const Color dashboardBarIcon = AppStyles.dashboardBarIcon;
   static const Color drawerItemBackground = AppStyles.drawerItemBackground;
