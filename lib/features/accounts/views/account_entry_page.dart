@@ -14,6 +14,7 @@ import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/app_selection_dialog.dart';
 import '../../../shared/widgets/app_message_dialog.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../../shared/widgets/app_text_form_field.dart';
 import '../data/accounts_repository.dart';
 import 'account_table_page.dart';
 
@@ -467,13 +468,14 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
   Widget _field(TextEditingController controller, String label,
       {TextInputType? keyboard, String? Function(String?)? validator,
       List<TextInputFormatter>? inputFormatters}) =>
-      AppControlSpacing.wrap(TextFormField(
-          controller: controller,
-          keyboardType: keyboard,
-          inputFormatters: inputFormatters,
-          decoration: AppInputStyles.decoration(label: label),
-          validator: validator,
-        ));
+      AppTextFormField(
+        controller: controller,
+        label: label,
+        keyboardType: keyboard,
+        inputFormatters: inputFormatters,
+        decoration: AppInputStyles.decoration(label: label),
+        validator: validator,
+      );
 
   /// يعرض الأرصدة الافتتاحية مع اسم العملة الثابت واتجاه الرصيد.
   Widget _openingBalancesSection() => Container(
