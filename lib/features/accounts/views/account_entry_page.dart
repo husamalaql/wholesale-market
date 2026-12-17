@@ -18,7 +18,15 @@ import 'account_table_page.dart';
 
 /// يقبل أرقام العمولة مع منزلتين عشريتين كحد أقصى.
 class _CommissionInputFormatter extends TextInputFormatter {
-  static final _pattern = RegExp(r'^\\d*\\.?\\d{0,2}
+  static final _pattern = RegExp(r'^\d*\.?\d{0,2}$');
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) =>
+      _pattern.hasMatch(newValue.text) ? newValue : oldValue;
+}
 
 /// تعرض أنواع الحسابات والأصناف المتاحة للتهيئة.
 class AccountsPage extends StatelessWidget {
@@ -265,7 +273,12 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
   String _formatCommissionNumber(Object? value) {
     final number = double.tryParse((value ?? 0).toString()) ?? 0;
     if (number == 0) return '0';
-    return number.toStringAsFixed(2).replaceFirst(RegExp(r'\\.?0+
+    return number
+        .toStringAsFixed(2)
+        .replaceFirst(RegExp(r'0+$'), '')
+        .replaceFirst(RegExp(r'\.$'), '');
+  }
+
   /// يجلب رقم السجل التالي وقائمة السجلات لاستخدام أزرار التنقل.
   Future<void> _loadNextCode() async {
     final results = await Future.wait([
