@@ -73,14 +73,19 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
     AppControlSpacing.wrap(AppTextFormField(controller:c,label:label,keyboardType:keyboardType,
       decoration:_dec(label),style:AppInputStyles.inputText.copyWith(fontSize:18)));
   Widget _select(String key,String label,String? value,ValueChanged<String?> changed,
-      {List<String>? headers,List<String> Function(Map<String,Object?>)? cells})=>
-    AppControlSpacing.wrap(AppSelectionField(label:label,selectedValue:value,
-      selectedText:value==null?null:_display(key,value),
-      options:(_lookups[key]??const <Map<String,Object?>>[]).map((r)=>AppSelectionOption(
+      {List<String>? headers,List<String> Function(Map<String,Object?>)? cells}) {
+    final source = _lookups[key] ?? const <Map<String,Object?>>[];
+    final rows = key == 'vehicles'
+        ? source.where((row) => row['is_closed'] != 1 || row['id'] == value).toList()
+        : source;
+    return AppControlSpacing.wrap(AppSelectionField(
+      label:label,selectedValue:value,selectedText:value==null?null:_display(key,value),
+      options:rows.map((r)=>AppSelectionOption(
         value:r['id'].toString(),label:_display(key,r['id'] as String),
         cells:cells?.call(r)??[(r['name']??'').toString()])).toList(),
       columnHeaders:headers,onChanged:changed,decoration:_dec(label),
       textStyle:AppInputStyles.inputText.copyWith(fontSize:18)));
+  }
   Widget _dateField()=>AppControlSpacing.wrap(InkWell(
     onTap:_busy?null:()async{final d=await showDatePicker(context:context,initialDate:_date,firstDate:DateTime(2000),lastDate:DateTime(2100));if(d!=null&&mounted)setState(()=>_date=d);},
     child:InputDecorator(decoration:_dec('التاريخ'),child:Text(
