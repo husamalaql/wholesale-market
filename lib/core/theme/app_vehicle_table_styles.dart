@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'app_styles.dart';
-import 'app_text_sizes.dart';
 
 /// يجمع ألوان وأبعاد وخطوط جداول المركبات لتوحيد مظهرها بين التسجيل والسجل.
 class AppVehicleTableStyles {
@@ -27,7 +26,7 @@ class AppVehicleTableStyles {
 
   static TextStyle get headerText => const TextStyle(
         color: AppStyles.tableText,
-        fontSize: AppTextSizes.input,
+        fontSize: 16,
         fontWeight: FontWeight.w800,
       );
 
