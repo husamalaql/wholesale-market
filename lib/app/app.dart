@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/theme/app_colors.dart';
+import '../core/theme/app_styles.dart';
 import '../features/update/services/github_update_service.dart';
 import '../features/update/services/shorebird_update_service.dart';
 import '../features/update/viewmodels/update_view_model.dart';
@@ -60,6 +61,7 @@ class _WholesaleMarketAppState extends State<WholesaleMarketApp> {
           useMaterial3: true,
           scaffoldBackgroundColor: AppColors.pageBackground,
           colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primary),
+          textTheme: AppStyles.textTheme,
         ),
         home: _showSplash
             ? const _BrandSplashScreen()
