@@ -355,8 +355,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       setState(() {
         _recordId = null;
         _draftId = id;
-        _recordCurrencyName = record['currency_name']?.toString();
-        _recordCurrencySymbol = record['currency_symbol']?.toString();
         _code = record['code'] as int;
         _supplierId = record['supplier_id'] as String?;
         _supplierSearch.text = _supplierDisplay(_supplierId);
@@ -386,8 +384,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       setState(() {
         _recordId = record['id'] as String;
         _draftId = null;
-        _recordCurrencyName = record['currency_name']?.toString();
-        _recordCurrencySymbol = record['currency_symbol']?.toString();
         _code = record['code'] as int;
         _supplierId = record['supplier_id'] as String;
         _supplierSearch.text = _supplierDisplay(_supplierId);
