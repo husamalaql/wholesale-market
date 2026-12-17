@@ -71,6 +71,14 @@ class VehiclesRepository {
     final db = await _database.database;
     final vehicleId = id ?? _uuid();
     await db.transaction((txn) async {
+      if (id != null) {
+        final closed = await txn.query(
+          'vehicle_closures', columns: ['id'],
+          where: "vehicle_id = ? AND status = 'closed'",
+          whereArgs: [vehicleId], limit: 1,
+        );
+        if (closed.isNotEmpty) throw StateError('لا يمكن تعديل مركبة مقفلة؛ ألغِ الإقفال أولاً');
+      }
       final nextCode = code ??
           ((await txn.rawQuery(
             'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM vehicles',
@@ -186,6 +194,12 @@ class VehiclesRepository {
 
   Future<void> delete(String id) async {
     final db = await _database.database;
+    final closed = await db.query(
+      'vehicle_closures', columns: ['id'],
+      where: "vehicle_id = ? AND status = 'closed'",
+      whereArgs: [id], limit: 1,
+    );
+    if (closed.isNotEmpty) throw StateError('لا يمكن حذف مركبة مقفلة');
     final sales = await db.query(
       'sales',
       columns: ['id'],
