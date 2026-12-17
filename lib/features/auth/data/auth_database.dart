@@ -461,6 +461,7 @@ class AuthDatabase {
   /// يعيد بناء جداول العمليات لإزالة الحقول غير المستخدمة وإضافة وقت مستقل.
   Future<void> _migrateToSeparateTimeAndRemoveRecordFields(DatabaseExecutor db) async {
     await db.execute('PRAGMA defer_foreign_keys = ON');
+    await db.delete('app_settings', where: 'setting_key = ?', whereArgs: ['vehicle_last_warehouse_id']);
 
     // تحفظ رؤوس العمليات وتفاصيلها مؤقتاً قبل حذف الجداول القديمة ذات العلاقات المتتابعة.
     await db.execute('CREATE TABLE vehicles_v10_backup AS SELECT * FROM vehicles');
