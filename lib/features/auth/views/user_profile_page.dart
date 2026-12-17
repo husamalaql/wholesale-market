@@ -6,6 +6,7 @@ import '../../../core/theme/app_button_styles.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_input_styles.dart';
+import '../../../core/theme/app_styles.dart';
 import '../../../core/theme/app_toast_styles.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/app_toast.dart';
@@ -220,9 +221,9 @@ class _UserProfilePageState extends State<UserProfilePage> {
                       AppControlSpacing.wrap(
                         InkWell(
                           onTap: _pickPhoto,
-                          borderRadius: BorderRadius.circular(42),
+                          borderRadius: BorderRadius.circular(AppStyles.avatarRadius),
                           child: CircleAvatar(
-                            radius: 42,
+                            radius: AppStyles.avatarRadius,
                             backgroundColor:
                                 AppColors.primary.withValues(alpha: .10),
                             backgroundImage:
