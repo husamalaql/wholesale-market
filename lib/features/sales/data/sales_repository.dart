@@ -70,7 +70,9 @@ class SalesRepository {
       SELECT a.id, a.code, a.name, ${isDeferred ? 'a.phone' : 'NULL AS phone'},
              COALESCE(ob.opening_signed, 0) AS opening_signed,
              COALESCE((
-               SELECT SUM(s.total_amount)
+               SELECT s.total_amount - COALESCE((
+                 SELECT SUM(sr.total_amount) FROM sales_returns sr WHERE sr.sales_id = s.id
+               ), 0)
                FROM sales s
                WHERE s.account_id = a.id
                  AND s.sale_type = ?
@@ -128,7 +130,11 @@ class SalesRepository {
              vi.quantity AS original_quantity,
              vi.selling_price AS source_selling_price,
              COALESCE((
-               SELECT SUM(si.quantity)
+               SELECT SUM(si.quantity - COALESCE((
+                  SELECT SUM(sri.quantity)
+                  FROM sales_return_items sri
+                  WHERE sri.sales_item_id = si.id
+                ), 0))
                FROM sales_items si
                JOIN sales s ON s.id = si.sales_id
                WHERE si.vehicle_item_id = vi.id
@@ -141,7 +147,11 @@ class SalesRepository {
              ), 0) AS returned_quantity,
              vi.quantity
                - COALESCE((
-                   SELECT SUM(si.quantity)
+                   SELECT SUM(si.quantity - COALESCE((
+                  SELECT SUM(sri.quantity)
+                  FROM sales_return_items sri
+                  WHERE sri.sales_item_id = si.id
+                ), 0))
                    FROM sales_items si
                    JOIN sales s ON s.id = si.sales_id
                    WHERE si.vehicle_item_id = vi.id
@@ -233,7 +243,11 @@ class SalesRepository {
         final stockRows = await txn.rawQuery('''
           SELECT vi.quantity
             - COALESCE((
-                SELECT SUM(si.quantity)
+                SELECT SUM(si.quantity - COALESCE((
+                  SELECT SUM(sri.quantity)
+                  FROM sales_return_items sri
+                  WHERE sri.sales_item_id = si.id
+                ), 0))
                 FROM sales_items si
                 JOIN sales s ON s.id = si.sales_id
                 WHERE si.vehicle_item_id = vi.id
@@ -290,10 +304,12 @@ class SalesRepository {
             WHERE customer_id = ? AND currency_name = ? AND currency_symbol = ?
           ''', [accountId, currencyName, currencySymbol]);
           final otherSalesRows = await txn.rawQuery('''
-            SELECT COALESCE(SUM(total_amount), 0) AS amount
-            FROM sales
-            WHERE sale_type = 'deferred' AND account_id = ?
-              AND (? IS NULL OR id <> ?)
+            SELECT COALESCE(SUM(s.total_amount - COALESCE((
+              SELECT SUM(sr.total_amount) FROM sales_returns sr WHERE sr.sales_id = s.id
+            ), 0)), 0) AS amount
+            FROM sales s
+            WHERE s.sale_type = 'deferred' AND s.account_id = ?
+              AND (? IS NULL OR s.id <> ?)
           ''', [accountId, id, id]);
           final balanceWithoutCurrentSale =
               (openingRows.first['balance'] as num).toDouble() +
