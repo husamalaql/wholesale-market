@@ -28,9 +28,14 @@ import 'vehicle_table_page.dart';
 
 /// تعرض نموذج تسجيل المركبة وأصنافها، وتدعم الحفظ والتعديل والحذف.
 class VehicleEntryPage extends StatefulWidget {
-  const VehicleEntryPage({super.key, this.returnCreatedOnSave = false});
+  const VehicleEntryPage({
+    super.key,
+    this.returnCreatedOnSave = false,
+    this.initialVehicleId,
+  });
 
   final bool returnCreatedOnSave;
+  final String? initialVehicleId;
 
   @override
   State<VehicleEntryPage> createState() => _VehicleEntryPageState();
@@ -110,6 +115,10 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         _loading = false;
       });
       _captureBaseline();
+      final initialId = widget.initialVehicleId;
+      if (initialId != null && initialId.isNotEmpty) {
+        await _loadRecord(initialId);
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() => _loading = false);
