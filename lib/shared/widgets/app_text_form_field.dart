@@ -45,10 +45,10 @@ class AppTextFormField extends StatefulWidget {
   final InputDecoration? decoration;
 
   @override
-  State<AppTextFormField> createState() => _AppTextFormFieldState();
+  State<AppTextFormField> createState() => AppTextFormFieldState();
 }
 
-class _AppTextFormFieldState extends State<AppTextFormField>
+class AppTextFormFieldState extends State<AppTextFormField>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _shake;
@@ -71,7 +71,8 @@ class _AppTextFormFieldState extends State<AppTextFormField>
     ]).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
   }
 
-  void _showInvalid(String message) {
+  /// يهز الحقل ويعرض رسالة الخطأ عبر Toast عند فشل التحقق.
+  void showInvalid(String message) {
     _errorTimer?.cancel();
     if (mounted) setState(() => _invalid = true);
     _controller.forward(from: 0);
@@ -135,7 +136,7 @@ class _AppTextFormFieldState extends State<AppTextFormField>
             ),
             validator: (value) {
               final error = widget.validator?.call(value);
-              if (error != null && error.isNotEmpty) _showInvalid(error);
+              if (error != null && error.isNotEmpty) showInvalid(error);
               return error;
             },
             onChanged: (value) {
