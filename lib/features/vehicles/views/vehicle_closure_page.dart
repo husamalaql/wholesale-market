@@ -157,30 +157,52 @@ class _VehicleClosurePageState extends State<VehicleClosurePage> {
     return '${d.year.toString().padLeft(4,'0')}/${d.month.toString().padLeft(2,'0')}/${d.day.toString().padLeft(2,'0')}';
   }
 
-  Widget _dateField() => AppControlSpacing.wrap(InkWell(
-    onTap: _busy ? null : () async {
-      final selected = await showDatePicker(context: context, initialDate: _date,
-        firstDate: DateTime(2000), lastDate: DateTime(2100));
-      if (selected != null && mounted) setState(() => _date = selected);
-    },
-    child: InputDecorator(decoration: _decoration('التاريخ'),
-      child: Text(_dateText(_date.toIso8601String()), textDirection: TextDirection.ltr,
-        style: AppInputStyles.inputText.copyWith(fontSize: 18))),
+  /// يعرض التاريخ بعرض المحتوى وبنفس أبعاد حقول صفحات التسجيل.
+  Widget _dateField() => AppControlSpacing.wrap(IntrinsicWidth(
+    child: InkWell(
+      borderRadius: BorderRadius.circular(AppInputStyles.borderRadius),
+      onTap: _busy ? null : () async {
+        final selected = await showDatePicker(context: context, initialDate: _date,
+          firstDate: DateTime(2000), lastDate: DateTime(2100));
+        if (selected != null && mounted) setState(() => _date = selected);
+      },
+      child: InputDecorator(
+        decoration: _decoration('').copyWith(
+          labelText: null,
+          floatingLabelBehavior: FloatingLabelBehavior.never,
+        ),
+        child: Text(_dateText(_date.toIso8601String()), textDirection: TextDirection.ltr,
+          style: AppInputStyles.inputText.copyWith(fontSize: 18)),
+      ),
+    ),
   ));
 
+  /// يبرز رقم العملية بين علامتي # بنفس تنسيق صفحات التسجيل.
   Widget _codeField() => AppControlSpacing.wrap(SizedBox(width: 100,
-    child: InputDecorator(decoration: _decoration(''),
-      child: Text('#${_code ?? '—'}#', textAlign: TextAlign.center,
-        style: AppInputStyles.inputText.copyWith(fontSize: 18))),
+    child: InputDecorator(decoration: _decoration('').copyWith(
+      labelText: null,
+      floatingLabelBehavior: FloatingLabelBehavior.never,
+    ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('#', style: TextStyle(color: AppColors.primary, fontSize: 18, fontWeight: FontWeight.w300)),
+          const SizedBox(width: 3),
+          Text(_code?.toString() ?? '—', style: AppInputStyles.inputText.copyWith(fontSize: 18)),
+          const SizedBox(width: 3),
+          const Text('#', style: TextStyle(color: AppColors.primary, fontSize: 18, fontWeight: FontWeight.w300)),
+        ],
+      )),
   ));
 
   Widget _action(String label, String icon, Color color, VoidCallback? onTap) =>
-    AppControlSpacing.wrap(SizedBox(height: 54,
+    AppControlSpacing.wrap(SizedBox(height: 56,
       child: ElevatedButton.icon(onPressed: onTap,
         style: AppButtonStyles.primary(color),
         icon: AppSvgIcon(name: icon, color: Colors.white, size: 18),
         label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
       ),
     ));
 
@@ -270,13 +292,28 @@ class _VehicleClosurePageState extends State<VehicleClosurePage> {
     final index = _recordIndex;
     final enabled = _closureId != null && index >= 0 &&
       (forward ? index > 0 : index < _records.length - 1);
-    return SizedBox(width: 48, height: 56, child: OutlinedButton(
-      onPressed: enabled && !_busy ? () => _navigate(forward: forward) : null,
-      style: OutlinedButton.styleFrom(padding: EdgeInsets.zero,minimumSize: Size.zero,
-        fixedSize: const Size(48,56),tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-      child: Transform.flip(
-        flipX: forward,
-        child: const AppSvgIcon(name: 'angle', size: 19, color: AppColors.primary),
+    return AppControlSpacing.wrap(SizedBox(
+      width: 48,
+      height: 56,
+      child: Tooltip(
+        message: forward ? 'التسجيل التالي' : 'التسجيل السابق',
+        child: OutlinedButton(
+          onPressed: enabled && !_busy ? () => _navigate(forward: forward) : null,
+          style: AppButtonStyles.outlined(
+            foregroundColor: AppColors.primary,
+            backgroundColor: const Color(0xFFF1F4F2),
+          ).copyWith(
+            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+            minimumSize: const WidgetStatePropertyAll(Size.zero),
+            fixedSize: const WidgetStatePropertyAll(Size(48, 56)),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.compact,
+          ),
+          child: Transform.flip(
+            flipX: forward,
+            child: const AppSvgIcon(name: 'angle', size: 19, color: AppColors.primary),
+          ),
+        ),
       ),
     ));
   }
@@ -381,7 +418,7 @@ class _VehicleClosurePageState extends State<VehicleClosurePage> {
         const AppBackButton(),
       ]),
     body:_loading?const Center(child:CircularProgressIndicator()):
-      SingleChildScrollView(padding:const EdgeInsets.fromLTRB(6,2,6,8),
+      SingleChildScrollView(padding:const EdgeInsets.fromLTRB(9,1,9,3),
         child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Row(children:[
             Expanded(child:_action('إقفال','lock',AppColors.primary,_busy||_closed||_closureId!=null?null:_closeVehicle)),
@@ -389,15 +426,25 @@ class _VehicleClosurePageState extends State<VehicleClosurePage> {
             Expanded(child:_action('إلغاء إقفال','unlock',AppColors.error,_busy||!_closed?null:_cancelClosure)),
             Expanded(child:_action('جديد','plus',const Color(0xFF9A6A20),_busy?null:_new)),
           ]),
-          Row(textDirection:TextDirection.ltr,children:[
-            Expanded(child:_dateField()),
-            const SizedBox(width:4),
-            _navigationButton(forward:true),
-            const SizedBox(width:2),
-            _codeField(),
-            const SizedBox(width:2),
-            _navigationButton(forward:false),
-          ]),
+          Row(
+            textDirection: TextDirection.ltr,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              _dateField(),
+              const Spacer(),
+              Directionality(
+                textDirection: TextDirection.rtl,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _navigationButton(forward: true),
+                    _codeField(),
+                    _navigationButton(forward: false),
+                  ],
+                ),
+              ),
+            ],
+          ),
           _vehicleField(),_supplierField(),
           Row(children:[Expanded(flex:3,child:_field(_statement,'البيان')),
             const SizedBox(width:5),Expanded(flex:1,child:_field(_reference,'المرجع'))]),
