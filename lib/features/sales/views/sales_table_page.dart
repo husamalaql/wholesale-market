@@ -1,12 +1,28 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:excel/excel.dart' as xl;
+import 'package:flutter/material.dart';
+import 'package:path/path.dart' as path;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:printing/printing.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_button_styles.dart';
 import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_input_styles.dart';
+import '../../../core/theme/app_styles.dart';
+import '../../../core/theme/app_toast_styles.dart';
 import '../../../core/theme/app_vehicle_table_styles.dart';
 import '../../../core/utils/app_number_format.dart';
 import '../../../shared/widgets/app_back_button.dart';
+import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../data/sales_repository.dart';
 
@@ -28,6 +44,7 @@ class _SalesTablePageState extends State<SalesTablePage> {
   DateTime _to = DateTime.now();
   bool _showDrafts = false;
   bool _loading = true;
+  bool _exporting = false;
 
   @override
   void initState() {
@@ -117,6 +134,260 @@ class _SalesTablePageState extends State<SalesTablePage> {
     return '${parts[0].padLeft(2, '0')}:${parts[1].padLeft(2, '0')}';
   }
 
+  /// يصدر السجلات الظاهرة حالياً إلى ملف Excel مع احترام البحث والفترة المحددة.
+  Future<void> _exportExcel() async {
+    if (_exporting || _visible.isEmpty) return;
+    setState(() => _exporting = true);
+    final title = _showDrafts ? 'مسودات تسجيل المبيعات' : 'سجل المبيعات';
+    try {
+      final workbook = xl.Excel.createExcel();
+      final sheet = workbook[title];
+      const headers = [
+        '#', 'اسم البائع', 'رقم تسجيل المركبة', 'المورد',
+        'الحساب (العميل أو الصندوق)', 'الأصناف', 'الكمية', 'الإجمالي',
+        'العملة', 'النوع', 'التاريخ', 'الوقت',
+      ];
+      sheet.appendRow(headers.map((value) => xl.TextCellValue(value)).toList());
+      for (final row in _visible) {
+        final deferred = row['sale_type'] == 'deferred';
+        final values = [
+          row['code'],
+          row['employee_name'],
+          row['vehicle_code'] == null
+              ? '—'
+              : '${row['vehicle_code']} - ${row['vehicle_number'] ?? ''}',
+          row['supplier_name'],
+          row['account_name'],
+          row['item_names'],
+          AppNumberFormat.format(row['total_quantity']),
+          AppNumberFormat.format(row['total_amount']),
+          row['currency_symbol'],
+          deferred ? 'آجل' : 'نقد',
+          _dateText(row['date']),
+          _timeText(row['time']),
+        ];
+        sheet.appendRow(values.map((value) =>
+            xl.TextCellValue((value ?? '—').toString())).toList());
+      }
+      final bytes = workbook.encode();
+      if (bytes == null) throw StateError('تعذر إنشاء ملف Excel');
+      final dir = await getTemporaryDirectory();
+      final stamp = DateTime.now().toIso8601String()
+          .substring(0, 10).replaceAll('-', '');
+      final file = File(path.join(dir.path, '$title-$stamp.xlsx'));
+      await file.writeAsBytes(bytes, flush: true);
+      await Share.shareXFiles([XFile(file.path)], text: '$title-$stamp');
+    } catch (_) {
+      if (mounted) {
+        AppToast.show(context,
+            message: 'تعذر تصدير ملف Excel', type: ToastType.error);
+      }
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  /// يرسم تقرير المبيعات على صفحات A4 أفقية مع دعم اتجاه النص العربي.
+  Future<Uint8List> _createPdf() async {
+    const pageWidth = 841.89;
+    const pageHeight = 595.28;
+    const margin = 18.0;
+    const tableTop = 72.0;
+    const footerTop = 565.0;
+    const rowHeight = 25.0;
+    const scale = 2.0;
+    const availableWidth = pageWidth - margin * 2;
+    const columnCount = 12;
+    const columnWidth = availableWidth / columnCount;
+    const rowsPerPage = 18;
+    final pageCount = (_visible.length / rowsPerPage).ceil();
+    final now = DateTime.now();
+    final stamp = '${now.year.toString().padLeft(4, '0')}/'
+        '${now.month.toString().padLeft(2, '0')}/'
+        '${now.day.toString().padLeft(2, '0')}';
+    final title = _showDrafts ? 'مسودات تسجيل المبيعات' : 'سجل المبيعات';
+    const headers = [
+      '#', 'اسم البائع', 'رقم تسجيل المركبة', 'المورد',
+      'الحساب', 'الأصناف', 'الكمية', 'الإجمالي',
+      'العملة', 'النوع', 'التاريخ', 'الوقت',
+    ];
+    final document = pw.Document();
+
+    for (var pageIndex = 0; pageIndex < pageCount; pageIndex++) {
+      final pageRows = _visible.skip(pageIndex * rowsPerPage)
+          .take(rowsPerPage).toList();
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder)..scale(scale);
+      canvas.drawRect(
+        const ui.Rect.fromLTWH(0, 0, pageWidth, pageHeight),
+        ui.Paint()..color = const ui.Color(0xFFFFFFFF),
+      );
+
+      void drawText(String value, double x, double y, double width,
+          {double fontSize = 5.8,
+          ui.Color color = const ui.Color(0xFF263238),
+          bool bold = false}) {
+        final painter = TextPainter(
+          text: TextSpan(
+            text: value,
+            style: TextStyle(
+              color: color,
+              fontSize: fontSize,
+              fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+            ),
+          ),
+          textDirection: TextDirection.rtl,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          ellipsis: '…',
+        )..layout(maxWidth: width - 4);
+        painter.paint(canvas, ui.Offset(
+          x + (width - painter.width) / 2,
+          y + (rowHeight - painter.height) / 2,
+        ));
+      }
+
+      final titlePainter = TextPainter(
+        text: TextSpan(
+          text: title,
+          style: const TextStyle(
+            color: ui.Color(0xFF145C43),
+            fontSize: 17,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        textDirection: TextDirection.rtl,
+      )..layout(maxWidth: availableWidth * .65);
+      titlePainter.paint(
+        canvas,
+        ui.Offset(pageWidth - margin - titlePainter.width, 20),
+      );
+      final datePainter = TextPainter(
+        text: TextSpan(
+          text: 'تاريخ الطباعة: $stamp',
+          style: const TextStyle(
+            color: ui.Color(0xFF68757A),
+            fontSize: 8,
+          ),
+        ),
+        textDirection: TextDirection.rtl,
+      )..layout(maxWidth: availableWidth * .35);
+      datePainter.paint(canvas, const ui.Offset(margin, 25));
+
+      canvas.drawRect(
+        const ui.Rect.fromLTWH(margin, tableTop, availableWidth, rowHeight),
+        ui.Paint()..color = const ui.Color(0xFF145C43),
+      );
+      for (var i = 0; i < headers.length; i++) {
+        final x = pageWidth - margin - (i + 1) * columnWidth;
+        drawText(headers[i], x, tableTop, columnWidth,
+            color: const ui.Color(0xFFFFFFFF), bold: true, fontSize: 5.4);
+      }
+
+      for (var rowIndex = 0; rowIndex < pageRows.length; rowIndex++) {
+        final row = pageRows[rowIndex];
+        final y = tableTop + rowHeight * (rowIndex + 1);
+        canvas.drawRect(
+          ui.Rect.fromLTWH(margin, y, availableWidth, rowHeight),
+          ui.Paint()
+            ..color = rowIndex.isOdd
+                ? const ui.Color(0xFFF1F6F4)
+                : const ui.Color(0xFFFFFFFF),
+        );
+        final deferred = row['sale_type'] == 'deferred';
+        final values = [
+          row['code'],
+          row['employee_name'],
+          row['vehicle_code'] == null
+              ? '—'
+              : '${row['vehicle_code']} - ${row['vehicle_number'] ?? ''}',
+          row['supplier_name'],
+          row['account_name'],
+          row['item_names'],
+          AppNumberFormat.format(row['total_quantity']),
+          AppNumberFormat.format(row['total_amount']),
+          row['currency_symbol'],
+          deferred ? 'آجل' : 'نقد',
+          _dateText(row['date']),
+          _timeText(row['time']),
+        ];
+        for (var i = 0; i < values.length; i++) {
+          final x = pageWidth - margin - (i + 1) * columnWidth;
+          drawText((values[i] ?? '—').toString(), x, y, columnWidth);
+        }
+      }
+
+      final bottom = tableTop + rowHeight * (pageRows.length + 1);
+      final line = ui.Paint()
+        ..color = const ui.Color(0xFFDCE5DF)
+        ..strokeWidth = .6
+        ..style = ui.PaintingStyle.stroke;
+      canvas.drawRect(
+        ui.Rect.fromLTWH(margin, tableTop, availableWidth, bottom - tableTop),
+        line,
+      );
+      for (var i = 1; i < columnCount; i++) {
+        final x = pageWidth - margin - i * columnWidth;
+        canvas.drawLine(ui.Offset(x, tableTop), ui.Offset(x, bottom), line);
+      }
+      final footer = TextPainter(
+        text: TextSpan(
+          text: 'صفحة ${pageIndex + 1} من $pageCount',
+          style: const TextStyle(
+            color: ui.Color(0xFF68757A),
+            fontSize: 8,
+          ),
+        ),
+        textDirection: TextDirection.rtl,
+      )..layout(maxWidth: availableWidth);
+      footer.paint(canvas, const ui.Offset(margin, footerTop - 10));
+
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(
+        (pageWidth * scale).round(),
+        (pageHeight * scale).round(),
+      );
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      picture.dispose();
+      if (data == null) throw StateError('تعذر إنشاء صورة صفحة PDF');
+      document.addPage(pw.Page(
+        pageFormat: PdfPageFormat.a4.landscape,
+        margin: pw.EdgeInsets.zero,
+        build: (_) => pw.Image(
+          pw.MemoryImage(data.buffer.asUint8List()),
+          fit: pw.BoxFit.contain,
+        ),
+      ));
+    }
+    return document.save();
+  }
+
+  /// يشارك ملف PDF للسجلات الظاهرة مع الاحتفاظ بفلاتر الصفحة الحالية.
+  Future<void> _exportPdf() async {
+    if (_exporting || _visible.isEmpty) return;
+    setState(() => _exporting = true);
+    final title = _showDrafts ? 'مسودات تسجيل المبيعات' : 'سجل المبيعات';
+    try {
+      final bytes = await _createPdf();
+      final now = DateTime.now();
+      final stamp = '${now.year.toString().padLeft(4, '0')}'
+          '${now.month.toString().padLeft(2, '0')}'
+          '${now.day.toString().padLeft(2, '0')}';
+      await Printing.sharePdf(
+        bytes: bytes,
+        filename: '$title-$stamp.pdf',
+      );
+    } catch (_) {
+      if (mounted) {
+        AppToast.show(context,
+            message: 'تعذر تصدير ملف PDF', type: ToastType.error);
+      }
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
   Widget _dateFilterField({
     required String label,
     required DateTime value,
@@ -150,7 +421,47 @@ class _SalesTablePageState extends State<SalesTablePage> {
           automaticallyImplyLeading: false,
           centerTitle: true,
           title: Text(_showDrafts ? 'مسودات تسجيل المبيعات' : 'سجل المبيعات'),
-          actions: const [AppBackButton()],
+          actions: [
+            IconButton(
+              onPressed: _exporting || _visible.isEmpty ? null : _exportExcel,
+              tooltip: 'Excel',
+              splashRadius: 21,
+              icon: _exporting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppStyles.exportExcel,
+                      ),
+                    )
+                  : const AppSvgIcon(
+                      name: 'file-excel',
+                      color: AppStyles.exportExcel,
+                      size: 23,
+                    ),
+            ),
+            IconButton(
+              onPressed: _exporting || _visible.isEmpty ? null : _exportPdf,
+              tooltip: 'PDF',
+              splashRadius: 21,
+              icon: _exporting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppStyles.exportPdf,
+                      ),
+                    )
+                  : const AppSvgIcon(
+                      name: 'file-pdf',
+                      color: AppStyles.exportPdf,
+                      size: 23,
+                    ),
+            ),
+            const AppBackButton(),
+          ],
         ),
         body: SafeArea(
           child: Padding(
