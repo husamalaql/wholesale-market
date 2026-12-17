@@ -768,7 +768,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
           tooltip: 'PDF',
           icon: _sharingPdf
               ? const SizedBox(width: 19, height: 19, child: CircularProgressIndicator(strokeWidth: 2))
-              : const AppSvgIcon(name: 'file-pdf', color: AppColors.dashboardBarIcon, size: 23),
+              : const AppSvgIcon(name: 'file-pdf', color: AppStyles.exportPdf, size: 23),
         ),
         const AppBackButton(),
       ],
@@ -847,7 +847,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                 child: Padding(
                   padding: EdgeInsets.zero,
                   child: Text('إضافة الأصناف', style: TextStyle(
-                    color: AppColors.primary, fontSize: 20, fontWeight: FontWeight.w800,
+                    color: AppColors.primary, fontSize: AppStyles.fontSize, fontWeight: FontWeight.w800,
                   )),
                 ),
               ),
@@ -869,9 +869,9 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                     onChanged: (v) => setState(() => _itemId = v),
                   )),
                   const SizedBox(width: 0),
-                  Expanded(flex: 2, child: _field(_quantity, 'الكمية', keyboardType: TextInputType.number)),
+                  Expanded(flex: 2, child: _field(_quantity, 'الكمية', keyboardType: TextInputType.number, fieldKey: _quantityFieldKey)),
                   const SizedBox(width: 0),
-                  Expanded(flex: 3, child: _field(_sellingPrice, _priceLabel, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: [ThousandsDecimalInputFormatter()])),
+                  Expanded(flex: 3, child: _field(_sellingPrice, _priceLabel, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: [ThousandsDecimalInputFormatter()], fieldKey: _sellingPriceFieldKey)),
                   const SizedBox(width: 0),
                   AppControlSpacing.wrap(SizedBox(
                       width: 43,
