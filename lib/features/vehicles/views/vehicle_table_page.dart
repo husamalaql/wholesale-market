@@ -111,6 +111,13 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
     return '${date.year.toString().padLeft(4, '0')}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}';
   }
 
+  /// يعرض اسم يوم التسجيل في عمود مستقل عن التاريخ.
+  String _weekdayText(Object? value) {
+    final date = DateTime.tryParse(value?.toString() ?? '');
+    if (date == null) return '—';
+    return const ['الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد'][date.weekday - 1];
+  }
+
   /// يعرض محدد التاريخ بإطار وعنوان عائم موحدين مع حقول الإدخال.
   Widget _dateFilterField({
     required String label,
@@ -153,13 +160,13 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
     try {
       final workbook = xl.Excel.createExcel();
       final sheet = workbook['سجل المركبات'];
-      const headers = ['الرقم التسلسلي','اسم المورد','هاتف المورد','المركبة','اسم السائق','المرجع','البيان','الأصناف','التاريخ','الوقت'];
+      const headers = ['الرقم التسلسلي','اسم المورد','هاتف المورد','المركبة','اسم السائق','المرجع','البيان','الأصناف','اليوم','التاريخ','الوقت'];
       sheet.appendRow(headers.map((v) => xl.TextCellValue(v)).toList());
       for (final row in _visible) {
         final values = [
           row['code'], row['supplier_name'], row['supplier_phone'], row['vehicle_number'],
           row['driver_name'], row['reference'], row['statement'], row['item_names'],
-          _dateText(row['date']), _timeText(row['time']),
+          _weekdayText(row['date']), _dateText(row['date']), _timeText(row['time']),
         ];
         sheet.appendRow(values.map((v) => xl.TextCellValue((v ?? '—').toString())).toList());
       }
@@ -187,7 +194,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
     const rowHeight = 25.0;
     const scale = 2.0;
     const availableWidth = pageWidth - margin * 2;
-    const columnWidth = availableWidth / 10;
+    const columnWidth = availableWidth / 11;
     const rowsPerPage = 18;
     final pageCount = (_visible.length / rowsPerPage).ceil();
     final now = DateTime.now();
@@ -424,7 +431,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
                           DataColumn(label: Text('الهاتف')), DataColumn(label: Text('المركبة')),
                           DataColumn(label: Text('السائق')), DataColumn(label: Text('المرجع')),
                           DataColumn(label: Text('البيان')), DataColumn(label: Text('الأصناف')),
-                          DataColumn(label: Text('التاريخ')), DataColumn(label: Text('الوقت')),
+                          DataColumn(label: Text('اليوم')), DataColumn(label: Text('التاريخ')), DataColumn(label: Text('الوقت')),
                         ],
                         rows: _visible.asMap().entries.map((entry) {
                           final row = entry.value;
@@ -444,6 +451,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
                             DataCell(Text((row['reference'] ?? '—').toString())),
                             DataCell(Text((row['statement'] ?? '—').toString())),
                             DataCell(Text((row['item_names'] ?? '—').toString())),
+                            DataCell(Text(_weekdayText(row['date']))),
                             DataCell(Text(_dateText(row['date']))),
                             DataCell(Text(_timeText(row['time']))),
                           ],
