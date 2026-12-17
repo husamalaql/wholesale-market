@@ -25,6 +25,11 @@ class AppTextFormField extends StatefulWidget {
     this.textInputAction = TextInputAction.next,
     this.onFieldSubmitted,
     this.maxLines = 1,
+    this.maxLength,
+    this.obscureText = false,
+    this.obscuringCharacter = '•',
+    this.textDirection,
+    this.textAlign = TextAlign.start,
     this.style = AppInputStyles.inputText,
     this.decoration,
   });
@@ -41,6 +46,11 @@ class AppTextFormField extends StatefulWidget {
   final TextInputAction textInputAction;
   final ValueChanged<String>? onFieldSubmitted;
   final int maxLines;
+  final int? maxLength;
+  final bool obscureText;
+  final String obscuringCharacter;
+  final TextDirection? textDirection;
+  final TextAlign textAlign;
   final TextStyle style;
   final InputDecoration? decoration;
 
@@ -105,6 +115,11 @@ class AppTextFormFieldState extends State<AppTextFormField>
             focusNode: widget.focusNode,
             textInputAction: widget.textInputAction,
             maxLines: widget.maxLines,
+            maxLength: widget.maxLength,
+            obscureText: widget.obscureText,
+            obscuringCharacter: widget.obscuringCharacter,
+            textDirection: widget.textDirection,
+            textAlign: widget.textAlign,
             style: widget.style,
             decoration: (widget.decoration ??
                     AppInputStyles.decoration(label: widget.label, hint: widget.hint))
