@@ -320,7 +320,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
       return;
     }
     if (quantity > _availableForSelected) {
-      AppToast.show(context, message: 'الكمية أكبر من المتبقي');
+      _quantityFieldKey.currentState?.showInvalid('الكمية أكبر من المتبقي');
       return;
     }
 
