@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../../core/theme/app_button_styles.dart';
 import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_styles.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/utils/app_number_format.dart';
 import '../../../core/theme/app_toast_styles.dart';
@@ -100,7 +101,7 @@ class AccountsPage extends StatelessWidget {
                                       _names[type.table] ?? type.label,
                                       style: const TextStyle(
                                         color: AppColors.textPrimary,
-                                        fontSize: 17,
+                                        fontSize: AppStyles.fontSize,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
@@ -158,7 +159,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: AppStyles.fontSize, fontWeight: FontWeight.w700),
           ),
           style: AppButtonStyles.primary(color).copyWith(
             elevation: const WidgetStatePropertyAll(1),
@@ -477,7 +478,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                     'الأرصدة الافتتاحية',
                     style: TextStyle(
                       color: AppColors.primary,
-                      fontSize: 16,
+                      fontSize: AppStyles.fontSize,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -586,7 +587,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                 _code?.toString() ?? '—',
                 style: const TextStyle(
                   color: AppColors.primary,
-                  fontSize: 17,
+                  fontSize: AppStyles.fontSize,
                   fontWeight: FontWeight.w800,
                   fontFeatures: [FontFeature.tabularFigures()],
                 ),
