@@ -33,8 +33,7 @@ class ExpenseOperationsRepository {
   Future<int> nextCode(String type) async {
     final db = await _database.database;
     final rows = await db.rawQuery(
-      'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM expense_operations WHERE expense_type = ?',
-      [type],
+      'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM expense_operations',
     );
     return rows.first['n'] as int;
   }
@@ -134,14 +133,12 @@ class ExpenseOperationsRepository {
       final nextCode = old.isNotEmpty
           ? old.first['code'] as int
           : (await txn.rawQuery(
-              'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM expense_operations WHERE expense_type = ?',
-              [type],
+              'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM expense_operations',
             )).first['n'] as int;
       final time = old.isNotEmpty
           ? old.first['time'].toString()
           : (draft.isNotEmpty ? draft.first['time'].toString() : _time());
 
-      final validExpenses = <String, Map<String, Object?>>{};
       for (final row in items) {
         final expenseId = row['expense_id'] as String?;
         final amount = (row['amount'] as num?)?.toDouble() ?? 0;
@@ -153,7 +150,6 @@ class ExpenseOperationsRepository {
         if (expenseRows.isEmpty || expenseRows.first['expense_type'] != type) {
           throw StateError('نوع المصروف لا يتوافق مع الصفحة');
         }
-        validExpenses[expenseId] = expenseRows.first;
       }
 
       await txn.insert('expense_operations', {
