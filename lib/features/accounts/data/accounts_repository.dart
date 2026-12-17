@@ -216,6 +216,33 @@ class AccountsRepository {
           throw StateError('لا يمكن حذف الحساب لوجود مبيعات مرتبطة به');
         }
       }
+      if (type.table == 'cash_boxes') {
+        final expenses = await txn.query('expense_operations',
+          columns: ['id'], where: 'cash_box_id = ?', whereArgs: [id], limit: 1);
+        final drafts = await txn.query('expense_drafts',
+          columns: ['id'], where: 'cash_box_id = ?', whereArgs: [id], limit: 1);
+        if (expenses.isNotEmpty || drafts.isNotEmpty) {
+          throw StateError('لا يمكن حذف الصندوق لوجود مصروفات مرتبطة به');
+        }
+      }
+      if (type.table == 'employees') {
+        final expenses = await txn.query('expense_operations',
+          columns: ['id'], where: 'employee_id = ?', whereArgs: [id], limit: 1);
+        final drafts = await txn.query('expense_drafts',
+          columns: ['id'], where: 'employee_id = ?', whereArgs: [id], limit: 1);
+        if (expenses.isNotEmpty || drafts.isNotEmpty) {
+          throw StateError('لا يمكن حذف البائع لوجود مصروفات مرتبطة به');
+        }
+      }
+      if (type.table == 'expenses') {
+        final entries = await txn.query('expense_operation_items',
+          columns: ['id'], where: 'expense_id = ?', whereArgs: [id], limit: 1);
+        final drafts = await txn.query('expense_draft_items',
+          columns: ['id'], where: 'expense_id = ?', whereArgs: [id], limit: 1);
+        if (entries.isNotEmpty || drafts.isNotEmpty) {
+          throw StateError('لا يمكن حذف نوع مصروف مستخدم في عمليات أو مسودات');
+        }
+      }
       await txn.delete(type.table, where: 'id = ?', whereArgs: [id]);
     });
   }
