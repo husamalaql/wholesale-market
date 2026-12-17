@@ -114,9 +114,9 @@ class _DashboardOverviewState extends State<DashboardOverview>
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: const Color(0xFF145C43),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E9E4)),
+        border: Border.all(color: const Color(0xFF0D4934)),
       ),
       child: Row(
         children: [
@@ -130,7 +130,7 @@ class _DashboardOverviewState extends State<DashboardOverview>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: AppStyles.textPrimary,
+                    color: Colors.white,
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                   ),
@@ -141,9 +141,9 @@ class _DashboardOverviewState extends State<DashboardOverview>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: AppStyles.textSecondary,
+                    color: const Color(0xFFE2F0E7),
                     fontSize: 14,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -153,7 +153,7 @@ class _DashboardOverviewState extends State<DashboardOverview>
             width: 1,
             height: 46,
             margin: const EdgeInsets.symmetric(horizontal: 16),
-            color: const Color(0xFFE5EBE7),
+            color: const Color(0xFF6F9B82),
           ),
           Expanded(
             flex: 2,
@@ -164,7 +164,7 @@ class _DashboardOverviewState extends State<DashboardOverview>
                 child: Text(
                   weekday,
                   style: const TextStyle(
-                    color: AppStyles.primary,
+                    color: Colors.white,
                     fontSize: 25,
                     fontWeight: FontWeight.w800,
                   ),
@@ -195,7 +195,7 @@ class _DashboardOverviewState extends State<DashboardOverview>
               child: Divider(
                 height: 1,
                 thickness: 1,
-                color: Color(0xFFE1E7E3),
+                color: Color(0xFFBCCBC1),
               ),
             ),
           ],
@@ -258,7 +258,7 @@ class _DashboardOverviewState extends State<DashboardOverview>
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFE7ECE8)),
+          const Divider(height: 1, color: Color(0xFFC8D5CC)),
           if (vehicles.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 24, horizontal: 12),
@@ -279,7 +279,7 @@ class _DashboardOverviewState extends State<DashboardOverview>
                   height: 1,
                   indent: 14,
                   endIndent: 14,
-                  color: Color(0xFFE9EDE9),
+                  color: Color(0xFFD0DBD3),
                 ),
             ],
             if (total > vehicles.length)
@@ -408,7 +408,7 @@ class _DashboardOverviewState extends State<DashboardOverview>
   Widget _vehicleMeta(String value) => Text(
         value,
         style: const TextStyle(
-          color: Color(0xFF7A857F),
+          color: Color(0xFF536158),
           fontSize: 11,
           fontWeight: FontWeight.w500,
         ),
@@ -417,7 +417,7 @@ class _DashboardOverviewState extends State<DashboardOverview>
   BoxDecoration get _cardDecoration => BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE1E8E3)),
+        border: Border.all(color: const Color(0xFFB9C9BE)),
       );
 
   /// يرتب مؤشرات اليوم كملخص مالي واحد بدلاً من بطاقات متداخلة.
@@ -441,9 +441,9 @@ class _DashboardOverviewState extends State<DashboardOverview>
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  color: AppStyles.textSecondary,
+                  color: const Color(0xFF4F5E55),
                   fontSize: 12,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 5),
@@ -659,7 +659,7 @@ class _DashboardOverviewState extends State<DashboardOverview>
   @override
   Widget build(BuildContext context) => SafeArea(
         child: ColoredBox(
-          color: const Color(0xFFF6F8F6),
+          color: const Color(0xFFEEF2EF),
           child: _content(),
         ),
       );
