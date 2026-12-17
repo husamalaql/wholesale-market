@@ -41,24 +41,12 @@ class VehiclesRepository {
         ORDER BY i.name COLLATE NOCASE
       '''),
       db.query('institutions', columns: ['currency_name', 'currency_symbol'], limit: 1),
-      db.query('warehouses', where: "status = 'active'", orderBy: 'name COLLATE NOCASE'),
     ]);
     return {
       'suppliers': results[0],
       'items': results[1],
       'currency': results[2],
-      'warehouses': results[3],
     };
-  }
-
-  Future<Map<String, Object?>> lastSelections() async {
-    final db = await _database.database;
-    final rows = await db.query(
-      'app_settings',
-      where: 'setting_key = ?',
-      whereArgs: ['vehicle_last_warehouse_id'],
-    );
-    return {for (final row in rows) row['setting_key'] as String: row['setting_value']};
   }
 
   Future<void> save({
@@ -70,7 +58,6 @@ class VehiclesRepository {
     String? reference,
     String? statement,
     required DateTime date,
-    required String warehouseId,
     required List<Map<String, Object?>> items,
   }) async {
     if (items.isEmpty) throw StateError('أضف صنفاً واحداً على الأقل');
@@ -81,16 +68,13 @@ class VehiclesRepository {
             'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM vehicles',
           )).first['n'] as int);
       final vehicleId = id ?? _uuid();
-      final institutionRows = await txn.query('institutions', columns: ['currency_name', 'currency_symbol'], limit: 1);
-      if (institutionRows.isEmpty) throw StateError('بيانات العملة غير مسجلة');
-      final existingCurrency = id == null
+      final existingTime = id == null
           ? <Map<String, Object?>>[]
           : await txn.query('vehicles',
-              columns: ['currency_name', 'currency_symbol'],
-              where: 'id = ?', whereArgs: [vehicleId], limit: 1);
-      final institutionCurrency = existingCurrency.isNotEmpty
-          ? existingCurrency.first
-          : institutionRows.first;
+              columns: ['time'], where: 'id = ?', whereArgs: [vehicleId], limit: 1);
+      final recordTime = existingTime.isNotEmpty
+          ? existingTime.first['time']
+          : _currentTime();
       final values = <String, Object?>{
         'id': vehicleId,
         'code': nextCode,
@@ -100,9 +84,7 @@ class VehiclesRepository {
         'reference': _clean(reference),
         'statement': _clean(statement),
         'date': date.toIso8601String(),
-        'currency_name': institutionCurrency['currency_name'],
-        'currency_symbol': institutionCurrency['currency_symbol'],
-        'warehouse_id': warehouseId,
+        'time': recordTime,
       };
       if (id == null) {
         await txn.insert('vehicles', values, conflictAlgorithm: ConflictAlgorithm.abort);
@@ -180,10 +162,6 @@ class VehiclesRepository {
         await txn.delete('vehicle_items', where: 'id = ?', whereArgs: [oldId]);
       }
 
-      await txn.insert('app_settings', {
-        'setting_key': 'vehicle_last_warehouse_id',
-        'setting_value': warehouseId,
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
     });
   }
 
@@ -212,11 +190,9 @@ class VehiclesRepository {
   Future<Map<String, Object?>?> byId(String id) async {
     final db = await _database.database;
     final rows = await db.rawQuery('''
-      SELECT v.*, s.name AS supplier_name, s.phone AS supplier_phone,
-             w.name AS warehouse_name
+      SELECT v.*, s.name AS supplier_name, s.phone AS supplier_phone
       FROM vehicles v
       JOIN suppliers s ON s.id = v.supplier_id
-      JOIN warehouses w ON w.id = v.warehouse_id
       WHERE v.id = ?
     ''', [id]);
     if (rows.isEmpty) return null;
@@ -240,9 +216,7 @@ class VehiclesRepository {
     final db = await _database.database;
     return db.rawQuery('''
       SELECT v.id, v.code, v.vehicle_number, v.driver_name, v.reference,
-             v.statement, v.date, s.name AS supplier_name, s.phone AS supplier_phone,
-             v.currency_name, v.currency_symbol,
-             w.name AS warehouse_name,
+             v.statement, v.date, v.time, s.name AS supplier_name, s.phone AS supplier_phone,
              (SELECT GROUP_CONCAT(
                        (CASE
                          WHEN vi.quantity = CAST(vi.quantity AS INTEGER)
@@ -255,7 +229,6 @@ class VehiclesRepository {
                WHERE vi.vehicle_id = v.id) AS item_names
       FROM vehicles v
       JOIN suppliers s ON s.id = v.supplier_id
-      JOIN warehouses w ON w.id = v.warehouse_id
       ORDER BY v.code DESC
     ''');
   }
@@ -270,27 +243,17 @@ class VehiclesRepository {
     String? reference,
     String? statement,
     required DateTime date,
-    String? warehouseId,
     required List<Map<String, Object?>> items,
   }) async {
     final db = await _database.database;
     final draftId = id ?? _uuid();
     await db.transaction((txn) async {
       final existing = id == null ? <Map<String, Object?>>[] : await txn.query(
-        'vehicle_drafts', columns: ['code'], where: 'id = ?', whereArgs: [draftId],
+        'vehicle_drafts', columns: ['code', 'time'], where: 'id = ?', whereArgs: [draftId],
       );
       final codeRows = await txn.rawQuery(
         'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM vehicle_drafts',
       );
-      final institutionRows = await txn.query('institutions', columns: ['currency_name', 'currency_symbol'], limit: 1);
-      final existingCurrency = id == null
-          ? <Map<String, Object?>>[]
-          : await txn.query('vehicle_drafts',
-              columns: ['currency_name', 'currency_symbol'],
-              where: 'id = ?', whereArgs: [draftId], limit: 1);
-      final institutionCurrency = existingCurrency.isNotEmpty
-          ? existingCurrency.first
-          : (institutionRows.isEmpty ? <String, Object?>{} : institutionRows.first);
       await txn.insert('vehicle_drafts', {
         'id': draftId,
         'code': existing.isEmpty ? codeRows.first['n'] : existing.first['code'],
@@ -300,9 +263,7 @@ class VehiclesRepository {
         'reference': _clean(reference),
         'statement': _clean(statement),
         'date': date.toIso8601String(),
-        'currency_name': institutionCurrency['currency_name'],
-        'currency_symbol': institutionCurrency['currency_symbol'],
-        'warehouse_id': warehouseId,
+        'time': existing.isNotEmpty ? existing.first['time'] : _currentTime(),
       }, conflictAlgorithm: ConflictAlgorithm.replace);
       await txn.delete('vehicle_draft_items', where: 'draft_id = ?', whereArgs: [draftId]);
       for (final item in items) {
@@ -330,12 +291,9 @@ class VehiclesRepository {
   Future<Map<String, Object?>?> draftById(String id) async {
     final db = await _database.database;
     final rows = await db.rawQuery('''
-      SELECT d.*, s.name AS supplier_name, s.phone AS supplier_phone,
-             d.currency_name, d.currency_symbol,
-             w.name AS warehouse_name
+      SELECT d.*, s.name AS supplier_name, s.phone AS supplier_phone
       FROM vehicle_drafts d
       LEFT JOIN suppliers s ON s.id = d.supplier_id
-      LEFT JOIN warehouses w ON w.id = d.warehouse_id
       WHERE d.id = ?
     ''', [id]);
     if (rows.isEmpty) return null;
@@ -356,9 +314,7 @@ class VehiclesRepository {
     final db = await _database.database;
     return db.rawQuery('''
       SELECT d.id, d.code, d.vehicle_number, d.driver_name, d.reference,
-             d.statement, d.date, s.name AS supplier_name, s.phone AS supplier_phone,
-             d.currency_name, d.currency_symbol,
-             w.name AS warehouse_name,
+             d.statement, d.date, d.time, s.name AS supplier_name, s.phone AS supplier_phone,
              (SELECT GROUP_CONCAT(
                        (CASE
                          WHEN vi.quantity = CAST(vi.quantity AS INTEGER)
@@ -370,7 +326,6 @@ class VehiclesRepository {
                WHERE vi.draft_id = d.id) AS item_names
       FROM vehicle_drafts d
       LEFT JOIN suppliers s ON s.id = d.supplier_id
-      LEFT JOIN warehouses w ON w.id = d.warehouse_id
       ORDER BY d.code DESC
     ''');
   }
@@ -388,7 +343,6 @@ class VehiclesRepository {
     String? reference,
     String? statement,
     required DateTime date,
-    required String warehouseId,
     required List<Map<String, Object?>> items,
   }) async {
     if (items.isEmpty) throw StateError('أضف صنفاً واحداً على الأقل');
@@ -398,17 +352,11 @@ class VehiclesRepository {
         'SELECT COALESCE(MAX(code), 0) + 1 AS n FROM vehicles',
       );
       final vehicleId = _uuid();
-      final institutionRows = await txn.query('institutions', columns: ['currency_name', 'currency_symbol'], limit: 1);
-      if (institutionRows.isEmpty) throw StateError('بيانات العملة غير مسجلة');
       final draftRows = await txn.query(
-        'vehicle_drafts',
-        columns: ['currency_name', 'currency_symbol'],
+        'vehicle_drafts', columns: ['time'],
         where: 'id = ?', whereArgs: [draftId], limit: 1,
       );
-      final draftCurrency = draftRows.isEmpty ? <String, Object?>{} : draftRows.first;
-      final institutionCurrency = draftCurrency['currency_name'] == null
-          ? institutionRows.first
-          : draftCurrency;
+      final recordTime = draftRows.isEmpty ? _currentTime() : draftRows.first['time'];
       await txn.insert('vehicles', {
         'id': vehicleId,
         'code': codeRows.first['n'],
@@ -418,9 +366,7 @@ class VehiclesRepository {
         'reference': _clean(reference),
         'statement': _clean(statement),
         'date': date.toIso8601String(),
-        'currency_name': institutionCurrency['currency_name'],
-        'currency_symbol': institutionCurrency['currency_symbol'],
-        'warehouse_id': warehouseId,
+        'time': recordTime,
       });
       for (final item in items) {
         await txn.insert('vehicle_items', {
@@ -433,11 +379,13 @@ class VehiclesRepository {
         });
       }
       await txn.delete('vehicle_drafts', where: 'id = ?', whereArgs: [draftId]);
-      await txn.insert('app_settings', {
-        'setting_key': 'vehicle_last_warehouse_id',
-        'setting_value': warehouseId,
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
     });
+  }
+
+  /// يعيد وقت الجهاز بصيغة مستقلة عن التاريخ.
+  String _currentTime() {
+    final now = DateTime.now();
+    return '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}';
   }
 
   String _uuid() {
