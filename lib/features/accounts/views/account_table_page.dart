@@ -16,6 +16,7 @@ import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_styles.dart';
+import '../../../core/utils/app_number_format.dart';
 import '../../../core/theme/app_toast_styles.dart';
 import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
