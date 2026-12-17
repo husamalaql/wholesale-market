@@ -76,7 +76,7 @@ class AppInputStyles {
   static TextStyle passwordTextStyle({required bool numeric}) =>
       inputText.copyWith(
         fontSize: numeric ? AppStyles.numericPasswordFontSize : inputText.fontSize,
-        letterSpacing: numeric ? 8 : 0,
+        letterSpacing: numeric ? AppStyles.numericPasswordLetterSpacing : 0,
       );
 
   /// ينشئ زخرفة كلمة المرور مع إخفاء عداد الأحرف.
@@ -105,7 +105,7 @@ class AppInputStyles {
   }
 
   static const TextStyle inputText = TextStyle(
-    color: Color(0xFF111111),
+    color: AppStyles.inputText,
     fontSize: AppTextSizes.input,
     fontWeight: FontWeight.w700,
   );
