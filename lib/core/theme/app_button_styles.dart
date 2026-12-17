@@ -51,7 +51,7 @@ class AppButtonStyles {
         backgroundColor: backgroundColor,
         minimumSize: const Size.fromHeight(controlHeight),
         padding: AppStyles.buttonPadding,
-        side: const BorderSide(
+        side: BorderSide(
           color: borderColor,
           width: AppStyles.buttonBorderWidth,
         ),
