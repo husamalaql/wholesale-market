@@ -108,6 +108,9 @@ class AuthDatabase {
         EXISTS (SELECT 1 FROM vehicle_drafts LIMIT 1) OR
         EXISTS (SELECT 1 FROM sales LIMIT 1) OR
         EXISTS (SELECT 1 FROM sales_drafts LIMIT 1) OR
+        EXISTS (SELECT 1 FROM vehicle_closures LIMIT 1) OR
+        EXISTS (SELECT 1 FROM expense_operations LIMIT 1) OR
+        EXISTS (SELECT 1 FROM expense_drafts LIMIT 1) OR
         EXISTS (SELECT 1 FROM customer_opening_balances LIMIT 1) OR
         EXISTS (SELECT 1 FROM cash_box_opening_balances LIMIT 1)
       )
