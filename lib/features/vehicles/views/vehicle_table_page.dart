@@ -138,19 +138,27 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
         ),
       );
 
+  /// يعرض وقت التسجيل المستقل بصيغة الساعة والدقيقة.
+  String _timeText(Object? value) {
+    final text = value?.toString() ?? '';
+    final parts = text.split(':');
+    if (parts.length < 2) return '—';
+    return '${parts[0].padLeft(2, '0')}:${parts[1].padLeft(2, '0')}';
+  }
+
   Future<void> _exportExcel() async {
     if (_exporting || _visible.isEmpty) return;
     setState(() => _exporting = true);
     try {
       final workbook = xl.Excel.createExcel();
       final sheet = workbook['سجل المركبات'];
-      const headers = ['الرقم التسلسلي','اسم المورد','هاتف المورد','المركبة','اسم السائق','المرجع','البيان','الأصناف','المخزن','العملة','التاريخ'];
+      const headers = ['الرقم التسلسلي','اسم المورد','هاتف المورد','المركبة','اسم السائق','المرجع','البيان','الأصناف','التاريخ','الوقت'];
       sheet.appendRow(headers.map((v) => xl.TextCellValue(v)).toList());
       for (final row in _visible) {
         final values = [
           row['code'], row['supplier_name'], row['supplier_phone'], row['vehicle_number'],
           row['driver_name'], row['reference'], row['statement'], row['item_names'],
-          row['warehouse_name'], row['currency_name'], _dateText(row['date']),
+          _dateText(row['date']), _timeText(row['time']),
         ];
         sheet.appendRow(values.map((v) => xl.TextCellValue((v ?? '—').toString())).toList());
       }
@@ -178,12 +186,12 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
     const rowHeight = 25.0;
     const scale = 2.0;
     const availableWidth = pageWidth - margin * 2;
-    const columnWidth = availableWidth / 11;
+    const columnWidth = availableWidth / 10;
     const rowsPerPage = 18;
     final pageCount = (_visible.length / rowsPerPage).ceil();
     final now = DateTime.now();
     final stamp = '${now.year.toString().padLeft(4, '0')}/${now.month.toString().padLeft(2, '0')}/${now.day.toString().padLeft(2, '0')}';
-    const headers = ['الرقم التسلسلي','اسم المورد','هاتف المورد','المركبة','اسم السائق','المرجع','البيان','الأصناف','المخزن','العملة','التاريخ'];
+    const headers = ['الرقم التسلسلي','اسم المورد','هاتف المورد','المركبة','اسم السائق','المرجع','البيان','الأصناف','التاريخ','الوقت'];
     final document = pw.Document();
 
     for (var pageIndex = 0; pageIndex < pageCount; pageIndex++) {
@@ -243,7 +251,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
         final values = [
           row['code'], row['supplier_name'], row['supplier_phone'], row['vehicle_number'],
           row['driver_name'], row['reference'], row['statement'], row['item_names'],
-          row['warehouse_name'], row['currency_name'], _dateText(row['date']),
+          _dateText(row['date']), _timeText(row['time']),
         ];
         for (var i = 0; i < values.length; i++) {
           final x = pageWidth - margin - (i + 1) * columnWidth;
@@ -257,7 +265,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
         ..strokeWidth = .6
         ..style = ui.PaintingStyle.stroke;
       canvas.drawRect(ui.Rect.fromLTWH(margin, tableTop, availableWidth, bottom - tableTop), line);
-      for (var i = 1; i < 11; i++) {
+      for (var i = 1; i < 10; i++) {
         final x = pageWidth - margin - i * columnWidth;
         canvas.drawLine(ui.Offset(x, tableTop), ui.Offset(x, bottom), line);
       }
@@ -415,8 +423,7 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
                           DataColumn(label: Text('الهاتف')), DataColumn(label: Text('المركبة')),
                           DataColumn(label: Text('السائق')), DataColumn(label: Text('المرجع')),
                           DataColumn(label: Text('البيان')), DataColumn(label: Text('الأصناف')),
-                          DataColumn(label: Text('المخزن')), DataColumn(label: Text('العملة')),
-                          DataColumn(label: Text('التاريخ')),
+                          DataColumn(label: Text('التاريخ')), DataColumn(label: Text('الوقت')),
                         ],
                         rows: _visible.asMap().entries.map((entry) {
                           final row = entry.value;
@@ -436,9 +443,8 @@ class _VehicleTablePageState extends State<VehicleTablePage> {
                             DataCell(Text((row['reference'] ?? '—').toString())),
                             DataCell(Text((row['statement'] ?? '—').toString())),
                             DataCell(Text((row['item_names'] ?? '—').toString())),
-                            DataCell(Text((row['warehouse_name'] ?? '—').toString())),
-                            DataCell(Text((row['currency_name'] ?? '—').toString())),
                             DataCell(Text(_dateText(row['date']))),
+                            DataCell(Text(_timeText(row['time']))),
                           ],
                         );
                         }).toList(),
