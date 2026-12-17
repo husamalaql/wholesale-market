@@ -46,6 +46,10 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   final _statement = TextEditingController();
   final _quantity = TextEditingController();
   final _sellingPrice = TextEditingController();
+  final _vehicleNumberFieldKey = GlobalKey<AppTextFormFieldState>();
+  final _driverNameFieldKey = GlobalKey<AppTextFormFieldState>();
+  final _quantityFieldKey = GlobalKey<AppTextFormFieldState>();
+  final _sellingPriceFieldKey = GlobalKey<AppTextFormFieldState>();
 
   Map<String, List<Map<String, Object?>>> _lookups = {};
   List<Map<String, Object?>> _vehicleItems = [];
@@ -234,14 +238,26 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   }
 
   void _addItem() {
-    if (_itemId == null || _quantity.text.trim().isEmpty || _sellingPrice.text.trim().isEmpty) {
-      AppToast.show(context, message: 'حدد الصنف والكمية وسعر البيع', type: ToastType.error);
+    if (_itemId == null) {
+      AppToast.show(context, message: 'اختر الصنف', type: ToastType.error);
+      return;
+    }
+    if (_quantity.text.trim().isEmpty) {
+      _quantityFieldKey.currentState?.showInvalid('أدخل الكمية');
+      return;
+    }
+    if (_sellingPrice.text.trim().isEmpty) {
+      _sellingPriceFieldKey.currentState?.showInvalid('أدخل سعر البيع');
       return;
     }
     final quantity = double.tryParse(_quantity.text.trim());
     final price = AppNumberFormat.parse(_sellingPrice.text);
-    if (quantity == null || quantity <= 0 || price == null || price < 0) {
-      AppToast.show(context, message: 'أدخل كمية وسعر بيع صحيحين', type: ToastType.error);
+    if (quantity == null || quantity <= 0) {
+      _quantityFieldKey.currentState?.showInvalid('أدخل كمية صحيحة');
+      return;
+    }
+    if (price == null || price < 0) {
+      _sellingPriceFieldKey.currentState?.showInvalid('أدخل سعر بيع صحيحاً');
       return;
     }
     final item = _lookups['items']!.firstWhere((row) => row['id'] == _itemId);
@@ -267,11 +283,11 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       return;
     }
     if (_vehicleNumber.text.trim().isEmpty) {
-      AppToast.show(context, message: 'أدخل رقم المركبة', type: ToastType.error);
+      _vehicleNumberFieldKey.currentState?.showInvalid('أدخل رقم المركبة');
       return;
     }
     if (_driverName.text.trim().isEmpty) {
-      AppToast.show(context, message: 'أدخل اسم السائق', type: ToastType.error);
+      _driverNameFieldKey.currentState?.showInvalid('أدخل اسم السائق');
       return;
     }
     if (_vehicleItems.isEmpty) {
@@ -722,9 +738,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
     }
   }
 
-  String get _priceLabel => _recordCurrencySymbol?.isNotEmpty == true
-      ? 'سعر البيع ($_recordCurrencySymbol)'
-      : 'سعر البيع';
+  String get _priceLabel => 'سعر البيع';
 
   String get _amountLabel => 'المبلغ';
 
@@ -811,17 +825,18 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(flex: 3, child: _field(_vehicleNumber, 'رقم المركبة')),
+                        Expanded(flex: 3, child: _field(_vehicleNumber, 'رقم المركبة', fieldKey: _vehicleNumberFieldKey)),
                         const SizedBox(width: 0),
-                        Expanded(flex: 3, child: _field(_driverName, 'اسم السائق')),
+                        Expanded(flex: 3, child: _field(_driverName, 'اسم السائق', fieldKey: _driverNameFieldKey)),
                         const SizedBox(width: 0),
-                        Expanded(flex: 2, child: _field(_reference, 'المرجع')),
                       ],
                     ),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: _field(_statement, 'البيان')),
+                        Expanded(flex: 3, child: _field(_statement, 'البيان')),
+                        const SizedBox(width: 0),
+                        Expanded(flex: 1, child: _field(_reference, 'المرجع')),
                       ],
                     ),
                   ],
@@ -832,7 +847,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                 child: Padding(
                   padding: EdgeInsets.zero,
                   child: Text('إضافة الأصناف', style: TextStyle(
-                    color: AppColors.primary, fontSize: AppStyles.fontSize, fontWeight: FontWeight.w800,
+                    color: AppColors.primary, fontSize: 20, fontWeight: FontWeight.w800,
                   )),
                 ),
               ),
