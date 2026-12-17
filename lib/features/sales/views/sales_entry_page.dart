@@ -11,6 +11,7 @@ import '../../../core/theme/app_button_styles.dart';
 import '../../../core/theme/app_control_spacing.dart';
 import '../../../core/theme/app_dialog_styles.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_styles.dart';
 import '../../../core/theme/app_input_styles.dart';
 import '../../../core/theme/app_segmented_toggle_styles.dart';
 import '../../../core/theme/app_vehicle_table_styles.dart';
@@ -1080,7 +1081,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
           'المتبقي بعد الكمية: ${AppNumberFormat.format(_remainingAfterInput)}',
           style: TextStyle(
             color: _remainingAfterInput < 0 ? AppColors.error : AppColors.textSecondary,
-            fontSize: 13,
+            fontSize: AppStyles.fontSize,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -1698,7 +1699,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                         'إضافة الأصناف',
                         style: TextStyle(
                           color: AppColors.primary,
-                          fontSize: 15,
+                          fontSize: AppStyles.fontSize,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
