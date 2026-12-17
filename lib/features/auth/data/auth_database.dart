@@ -13,7 +13,7 @@ class AuthDatabase {
     final databasePath = path.join(await getDatabasesPath(), 'wholesale_market.db');
     _database = await openDatabase(
       databasePath,
-      version: 15,
+      version: 16,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -29,6 +29,9 @@ class AuthDatabase {
         await _createVehicleReturnDraftTables(db);
         await _createSalesReturnTables(db);
         await _createSalesReturnDraftTables(db);
+        await _createVehicleClosureTables(db);
+        await _createExpenseOperationTables(db);
+        await _createExpenseDraftTables(db);
         await _createOpeningBalanceTables(db);
         await _createInstitutionCurrencyLockTrigger(db);
       },
@@ -67,6 +70,11 @@ class AuthDatabase {
         if (oldVersion < 15) {
           await _createSalesReturnTables(db);
           await _createSalesReturnDraftTables(db);
+        }
+        if (oldVersion < 16) {
+          await _createVehicleClosureTables(db);
+          await _createExpenseOperationTables(db);
+          await _createExpenseDraftTables(db);
         }
       },
     );
@@ -467,6 +475,104 @@ class AuthDatabase {
     ''');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_return_drafts_date ON sales_return_drafts(date)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_return_draft_items_draft ON sales_return_draft_items(draft_id)');
+  }
+
+  /// ينشئ سجلات إقفال المركبات مع الاحتفاظ بتاريخ الإقفالات الملغاة.
+  Future<void> _createVehicleClosureTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS vehicle_closures (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL UNIQUE,
+        vehicle_id TEXT NOT NULL,
+        reference TEXT,
+        statement TEXT,
+        date TEXT NOT NULL,
+        time TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'closed'
+          CHECK (status IN ('closed', 'cancelled')),
+        cancelled_at TEXT,
+        FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('''
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_vehicle_closures_active_vehicle
+      ON vehicle_closures(vehicle_id) WHERE status = 'closed'
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_closures_date ON vehicle_closures(date)');
+  }
+
+  /// ينشئ عمليات المصروفات وتفاصيلها مع فصل مصروف المركبة عن المصروف العام.
+  Future<void> _createExpenseOperationTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS expense_operations (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL UNIQUE,
+        expense_type TEXT NOT NULL CHECK (expense_type IN ('truck', 'general')),
+        employee_id TEXT,
+        vehicle_id TEXT,
+        cash_box_id TEXT,
+        reference TEXT,
+        statement TEXT,
+        date TEXT NOT NULL,
+        time TEXT NOT NULL,
+        total_amount REAL NOT NULL DEFAULT 0 CHECK (total_amount >= 0),
+        CHECK (
+          (expense_type = 'truck' AND vehicle_id IS NOT NULL AND cash_box_id IS NULL) OR
+          (expense_type = 'general' AND vehicle_id IS NULL AND employee_id IS NULL AND cash_box_id IS NOT NULL)
+        ),
+        FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE RESTRICT,
+        FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE RESTRICT,
+        FOREIGN KEY (cash_box_id) REFERENCES cash_boxes(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS expense_operation_items (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL,
+        operation_id TEXT NOT NULL,
+        expense_id TEXT NOT NULL,
+        amount REAL NOT NULL CHECK (amount > 0),
+        statement TEXT,
+        FOREIGN KEY (operation_id) REFERENCES expense_operations(id) ON DELETE CASCADE,
+        FOREIGN KEY (expense_id) REFERENCES expenses(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_expense_operations_type_date ON expense_operations(expense_type, date)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_expense_operations_vehicle ON expense_operations(vehicle_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_expense_operations_cash_box ON expense_operations(cash_box_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_expense_operation_items_operation ON expense_operation_items(operation_id)');
+  }
+
+  /// ينشئ مسودات المصروفات وتفاصيلها دون التأثير على أرصدة الصناديق أو الموردين.
+  Future<void> _createExpenseDraftTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS expense_drafts (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL,
+        expense_type TEXT NOT NULL CHECK (expense_type IN ('truck', 'general')),
+        employee_id TEXT,
+        vehicle_id TEXT,
+        cash_box_id TEXT,
+        reference TEXT,
+        statement TEXT,
+        date TEXT NOT NULL,
+        time TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS expense_draft_items (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL,
+        draft_id TEXT NOT NULL,
+        expense_id TEXT NOT NULL,
+        amount REAL NOT NULL CHECK (amount > 0),
+        statement TEXT,
+        FOREIGN KEY (draft_id) REFERENCES expense_drafts(id) ON DELETE CASCADE,
+        FOREIGN KEY (expense_id) REFERENCES expenses(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_expense_drafts_type_date ON expense_drafts(expense_type, date)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_expense_draft_items_draft ON expense_draft_items(draft_id)');
   }
 
   /// ينشئ الأرصدة الافتتاحية مع لقطة نصية للعملة دون مفاتيح عملات خارجية.
