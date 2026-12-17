@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_styles.dart';
+import '../core/theme/app_text_sizes.dart';
 import '../features/update/services/github_update_service.dart';
 import '../features/update/services/shorebird_update_service.dart';
 import '../features/update/viewmodels/update_view_model.dart';
@@ -65,7 +66,7 @@ class _WholesaleMarketAppState extends State<WholesaleMarketApp> {
           appBarTheme: const AppBarTheme(
             titleTextStyle: TextStyle(
               color: AppStyles.pageAppBarForeground,
-              fontSize: 20,
+              fontSize: AppTextSizes.title,
               fontWeight: FontWeight.w700,
             ),
             backgroundColor: AppStyles.pageAppBar,
