@@ -332,7 +332,6 @@ class AuthDatabase {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_sales_draft_items_draft ON sales_draft_items(draft_id)');
   }
 
-  /// ينشئ الأرصدة الافتتاحية مع لقطة نصية للعملة دون مفاتيح عملات خارجية.
   /// ينشئ مردودات المركبات ويربط تفاصيل كل مردود بالصنف الأصلي.
   Future<void> _createVehicleReturnTables(DatabaseExecutor db) async {
     await db.execute('''
@@ -396,6 +395,7 @@ class AuthDatabase {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_vehicle_return_draft_items_draft ON vehicle_return_draft_items(draft_id)');
   }
 
+  /// ينشئ الأرصدة الافتتاحية مع لقطة نصية للعملة دون مفاتيح عملات خارجية.
   Future<void> _createOpeningBalanceTables(DatabaseExecutor db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS customer_opening_balances (
