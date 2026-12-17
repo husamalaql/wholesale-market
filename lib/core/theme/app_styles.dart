@@ -117,4 +117,8 @@ class AppStyles {
   static const double avatarRadius = 42;
   static const double authCardPadding = 18;
   static const double authCardRadius = 12;
+  static const double authCardTitleGap = 18;
+  static const double imagePickerSize = 96;
+  static const double imagePickerRadius = 14;
+  static const double imagePickerIconSize = 38;
 }
