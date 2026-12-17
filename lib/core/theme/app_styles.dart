@@ -44,6 +44,14 @@ class AppStyles {
   static const Color inputBorder = Color(0xFF718178);
   static const Color inputLabel = Color(0xFF8A9690);
   static const Color inputHint = Color(0xFFB8C2BC);
+  static const Color inputText = Color(0xFF111111);
+  static const Color authCardBorder = Color(0x52145C43);
+  static const Color authCardShadow = Color(0x12000000);
+  static const Color dialogPanelBorder = Color(0xFFdce4ee);
+  static const Color dialogTitleText = Color(0xFF1d2b42);
+  static const Color dialogBodyText = Color(0xFF4c5c72);
+  static const Color tableText = Color(0xFF202824);
+  static const Color toastShadow = Color(0x22000000);
 
   // المقاسات العامة
   static const double controlHeight = 56;
@@ -56,6 +64,11 @@ class AppStyles {
   static const double inputFocusBorderWidth = 2.1;
   static const double inputErrorBorderWidth = 1.8;
   static const double buttonBorderWidth = 1.3;
+  static const double buttonDisabledOpacity = .35;
+  static const double buttonElevation = 0;
+  static const double homeButtonHeight = 50;
+  static const double authCardShadowBlur = 18;
+  static const Offset authCardShadowOffset = Offset(0, 6);
   static const EdgeInsets buttonPadding =
       EdgeInsets.symmetric(horizontal: 4, vertical: 15);
 
@@ -71,6 +84,7 @@ class AppStyles {
   static const double dialogSectionGap = 5;
   static const double dialogActionGap = 5;
   static const double dialogActionHeight = 51;
+  static const double dialogBodyLineHeight = 1.85;
   static const EdgeInsets dialogActionPadding =
       EdgeInsets.symmetric(horizontal: 4);
   static const Color dialogBarrier = Color(0x7A081222);
@@ -114,6 +128,11 @@ class AppStyles {
   static const double segmentedTrackHeight = 24;
   static const double segmentedThumbSize = 18;
   static const double segmentedLabelGap = 2;
+  static const EdgeInsets toastPadding =
+      EdgeInsets.symmetric(horizontal: 16, vertical: 13);
+  static const double toastRadius = 11;
+  static const double toastShadowBlur = 12;
+  static const Offset toastShadowOffset = Offset(0, 4);
   static const double avatarRadius = 42;
   static const double authCardPadding = 18;
   static const double authCardRadius = 12;
