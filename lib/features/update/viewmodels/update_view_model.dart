@@ -161,7 +161,7 @@ class UpdateViewModel extends ChangeNotifier {
     _downloadingApk = false;
     _setState(UpdateUiState.downloading);
     try {
-      await _shorebirdService.downloadUpdate();
+      await _shorebirdService.downloadUpdateAndRestart();
       _setState(UpdateUiState.updated);
     } catch (error) {
       _errorMessage = error.toString();
