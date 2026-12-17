@@ -213,52 +213,55 @@ class _DashboardOverviewState extends State<DashboardOverview>
     );
   }
 
-  /// يعرض المركبات المفتوحة كسجل حركة مختصر قابل للفتح والتعديل.
+  /// يعرض المركبات المفتوحة كسجل موجز ببيانات واضحة وصفوف قابلة للفتح.
   Widget _vehicleListCard(
     List<Map<String, Object?>> vehicles,
     int total,
   ) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
       decoration: _cardDecoration,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'مركبات مفتوحة',
-                  style: TextStyle(
-                    color: AppStyles.textPrimary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 13, 14, 11),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'المركبات غير المقفلة',
+                    style: TextStyle(
+                      color: AppStyles.textPrimary,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEAF3ED),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
+                Text(
                   AppNumberFormat.format(total),
                   style: const TextStyle(
                     color: AppStyles.primary,
-                    fontSize: 13,
+                    fontSize: 15,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 5),
+                const Text(
+                  'مركبة',
+                  style: TextStyle(
+                    color: AppStyles.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 7),
           const Divider(height: 1, color: Color(0xFFE7ECE8)),
           if (vehicles.isEmpty)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 22),
+              padding: EdgeInsets.symmetric(vertical: 24, horizontal: 12),
               child: Text(
                 'لا توجد مركبات مفتوحة حالياً',
                 textAlign: TextAlign.center,
@@ -272,13 +275,18 @@ class _DashboardOverviewState extends State<DashboardOverview>
             for (var index = 0; index < vehicles.length; index++) ...[
               _vehicleRow(vehicles[index]),
               if (index < vehicles.length - 1)
-                const Divider(height: 1, color: Color(0xFFE7ECE8)),
+                const Divider(
+                  height: 1,
+                  indent: 14,
+                  endIndent: 14,
+                  color: Color(0xFFE9EDE9),
+                ),
             ],
             if (total > vehicles.length)
               Padding(
-                padding: const EdgeInsets.only(top: 8, bottom: 3),
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 11),
                 child: Text(
-                  'يعرض أحدث ${vehicles.length} من أصل ${AppNumberFormat.format(total)} مركبة',
+                  'أحدث ${vehicles.length} من أصل ${AppNumberFormat.format(total)} مركبة',
                   textAlign: TextAlign.start,
                   style: const TextStyle(
                     color: AppStyles.textSecondary,
@@ -292,7 +300,7 @@ class _DashboardOverviewState extends State<DashboardOverview>
     );
   }
 
-  /// يوضح رقم المركبة وموردها وتاريخها وحركة فواتيرها دون جمع وحدات مختلفة.
+  /// يوضح رقم المركبة والمورد وتاريخ التسجيل وحركة البيع.
   Widget _vehicleRow(Map<String, Object?> vehicle) {
     final code = vehicle['code']?.toString() ?? '';
     final number = vehicle['vehicle_number']?.toString().trim() ?? '';
@@ -311,9 +319,8 @@ class _DashboardOverviewState extends State<DashboardOverview>
       color: Colors.transparent,
       child: InkWell(
         onTap: () => _openVehicle(vehicle),
-        borderRadius: BorderRadius.circular(10),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 3),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
               Expanded(
@@ -341,43 +348,35 @@ class _DashboardOverviewState extends State<DashboardOverview>
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'تسجيل #$code  •  $dateText',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF7A857F),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '$itemCount أصناف  •  $invoiceCount فواتير',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF7A857F),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                      ),
+                    const SizedBox(height: 7),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 3,
+                      children: [
+                        _vehicleMeta('تسجيل #$code'),
+                        _vehicleMeta(dateText),
+                        _vehicleMeta('$itemCount أصناف'),
+                        _vehicleMeta('$invoiceCount فواتير'),
+                      ],
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: hasSales
                           ? const Color(0xFFEAF3ED)
                           : const Color(0xFFF2F3F1),
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(5),
                     ),
                     child: Text(
                       hasSales ? 'قيد البيع' : 'بانتظار البيع',
@@ -405,34 +404,37 @@ class _DashboardOverviewState extends State<DashboardOverview>
     );
   }
 
+  /// يعرض بيانات الحركة الثانوية بنمط موحد وخفيف.
+  Widget _vehicleMeta(String value) => Text(
+        value,
+        style: const TextStyle(
+          color: Color(0xFF7A857F),
+          fontSize: 11,
+          fontWeight: FontWeight.w500,
+        ),
+      );
+
   BoxDecoration get _cardDecoration => BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFFE1E8E3)),
       );
 
-  /// يعرض صافي المبيعات بوضوح مع مؤشرات إجمالي البيع والمرتجعات والفواتير.
+  /// يرتب مؤشرات اليوم كملخص مالي واحد بدلاً من بطاقات متداخلة.
   Widget _metrics(Map<String, Object?> stats) {
     final currency = (stats['currency_symbol'] ?? '').toString();
     final netSales = AppNumberFormat.format(stats['net_sales'] ?? 0);
 
-    Widget metricTile({
+    Widget metric({
       required String title,
       required Object? value,
       String? suffix,
     }) {
       return Expanded(
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 82),
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFAFBFA),
-            border: Border.all(color: const Color(0xFFE7ECE8)),
-            borderRadius: BorderRadius.circular(10),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
                 title,
@@ -441,10 +443,10 @@ class _DashboardOverviewState extends State<DashboardOverview>
                 style: const TextStyle(
                   color: AppStyles.textSecondary,
                   fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
-              const SizedBox(height: 7),
+              const SizedBox(height: 5),
               Row(
                 children: [
                   Flexible(
@@ -455,7 +457,7 @@ class _DashboardOverviewState extends State<DashboardOverview>
                         AppNumberFormat.format(value ?? 0),
                         style: const TextStyle(
                           color: AppStyles.textPrimary,
-                          fontSize: 19,
+                          fontSize: 18,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -463,12 +465,16 @@ class _DashboardOverviewState extends State<DashboardOverview>
                   ),
                   if (suffix != null && suffix.isNotEmpty) ...[
                     const SizedBox(width: 4),
-                    Text(
-                      suffix,
-                      style: const TextStyle(
-                        color: AppStyles.textSecondary,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
+                    Flexible(
+                      child: Text(
+                        suffix,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppStyles.textSecondary,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ],
@@ -482,93 +488,88 @@ class _DashboardOverviewState extends State<DashboardOverview>
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(13),
       decoration: _cardDecoration,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(13, 12, 13, 13),
-            decoration: BoxDecoration(
-              color: const Color(0xFFEFF5F0),
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(color: const Color(0xFFDCE9DF)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(15, 13, 15, 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                const Text(
-                  'صافي المبيعات',
-                  style: TextStyle(
-                    color: AppStyles.textSecondary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                const Expanded(
+                  child: Text(
+                    'صافي المبيعات',
+                    style: TextStyle(
+                      color: AppStyles.textSecondary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 5),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(
-                          netSales,
-                          style: const TextStyle(
-                            color: AppStyles.primary,
-                            fontSize: 31,
-                            fontWeight: FontWeight.w800,
-                            height: 1.1,
-                          ),
-                        ),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Text(
+                      netSales,
+                      style: const TextStyle(
+                        color: AppStyles.primary,
+                        fontSize: 29,
+                        fontWeight: FontWeight.w800,
+                        height: 1.1,
                       ),
                     ),
-                    if (currency.isNotEmpty) ...[
-                      const SizedBox(width: 7),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 3),
-                        child: Text(
-                          currency,
-                          style: const TextStyle(
-                            color: AppStyles.primary,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
+                if (currency.isNotEmpty) ...[
+                  const SizedBox(width: 6),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 3),
+                    child: Text(
+                      currency,
+                      style: const TextStyle(
+                        color: AppStyles.primary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          const Divider(height: 1, color: Color(0xFFE7ECE8)),
           Row(
             children: [
-              metricTile(
+              metric(
                 title: 'إجمالي المبيعات',
                 value: stats['gross_sales'],
                 suffix: currency,
               ),
-              const SizedBox(width: 8),
-              metricTile(
+              Container(width: 1, height: 42, color: const Color(0xFFE9EDE9)),
+              metric(
                 title: 'مردودات المبيعات',
                 value: stats['sales_returns_amount'],
                 suffix: currency,
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const Divider(
+            height: 1,
+            indent: 12,
+            endIndent: 12,
+            color: Color(0xFFE9EDE9),
+          ),
           Row(
             children: [
-              metricTile(
+              metric(
                 title: 'فواتير اليوم',
                 value: stats['invoice_count'],
                 suffix: 'فاتورة',
               ),
-              const SizedBox(width: 8),
-              metricTile(
+              Container(width: 1, height: 42, color: const Color(0xFFE9EDE9)),
+              metric(
                 title: 'مركبات البيع',
                 value: stats['selling_vehicle_count'],
                 suffix: 'مركبة',
