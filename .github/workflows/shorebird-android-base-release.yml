@@ -1,6 +1,13 @@
 name: Shorebird Android Base Release
 
 on:
+  push:
+    branches:
+      - feature/auth-sqlite-setup
+    paths:
+      - .github/workflows/shorebird-android-base-release.yml
+      - pubspec.yaml
+      - lib/core/constants/app_version.dart
   workflow_dispatch:
 
 permissions:
@@ -31,8 +38,8 @@ jobs:
           VERSION_CODE="${VERSION_LINE##*+}"
           APP_VERSION="$(grep -oE "static const String current = '[^']+';" lib/core/constants/app_version.dart | sed -E "s/.*'([^']+)'.*/\1/")"
           [[ "$VERSION_NAME" == "1.0.0" ]] || { echo "::error::Unexpected Android versionName: $VERSION_NAME"; exit 1; }
-          [[ "$VERSION_CODE" == "5010" ]] || { echo "::error::Unexpected Android versionCode: $VERSION_CODE"; exit 1; }
-          [[ "$APP_VERSION" == "1.0.0.1" ]] || { echo "::error::Unexpected Shorebird app version: $APP_VERSION"; exit 1; }
+          [[ "$VERSION_CODE" == "5011" ]] || { echo "::error::Unexpected Android versionCode: $VERSION_CODE"; exit 1; }
+          [[ "$APP_VERSION" == "1.0.0.2" ]] || { echo "::error::Unexpected Shorebird app version: $APP_VERSION"; exit 1; }
           grep -Eq '^app_id: 83713905-1730-4ad0-a8fe-e311a3f3c337$' shorebird.yaml
           echo "ANDROID_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           echo "ANDROID_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
@@ -102,14 +109,14 @@ jobs:
           set -e
           printf '%s\\n' "$RELEASE_OUTPUT"
           if [ "$RELEASE_STATUS" -ne 0 ]; then
-            if grep -Fq "existing android release for version 1.0.0+5009" <<< "$RELEASE_OUTPUT"; then
+            if grep -Fq "existing android release for version 1.0.0+5010" <<< "$RELEASE_OUTPUT"; then
               echo "Shorebird base release already exists; rebuilding the same version without publishing a duplicate."
               set +e
               DRY_RUN_OUTPUT="$(shorebird release android --artifact apk --target-platform android-arm64 --flutter-version 3.47.9 --dry-run 2>&1)"
               DRY_RUN_STATUS=$?
               set -e
               printf '%s\\n' "$DRY_RUN_OUTPUT"
-              if [ "$DRY_RUN_STATUS" -ne 0 ] && ! grep -Fq "existing android release for version 1.0.0+5009" <<< "$DRY_RUN_OUTPUT"; then
+              if [ "$DRY_RUN_STATUS" -ne 0 ] && ! grep -Fq "existing android release for version 1.0.0+5010" <<< "$DRY_RUN_OUTPUT"; then
                 exit "$DRY_RUN_STATUS"
               fi
             else
@@ -168,10 +175,10 @@ jobs:
           body: |
             ## سوق الجملة ${{ steps.verify.outputs.app_version }}
 
-            - إصدار Android جديد يتضمن تصدير الجداول بصيغتي Excel وPDF.
+            - إصدار Android جديد يتضمن تحسينات لوحة التحكم وإدارة العمليات.
             - ملف APK موقّع ومتوافق مع Shorebird.
             - معمارية Android: ARM64 (arm64-v8a).
-            - رقم Android: 1.0.0 (versionCode 5010).
+            - رقم Android: 1.0.0 (versionCode 5011).
           draft: false
           prerelease: false
           make_latest: true
