@@ -42,7 +42,7 @@ class _ExpenseOperationsTablePageState extends State<ExpenseOperationsTablePage>
     final q=_search.text.trim().toLowerCase();
     final source=_draftMode?_drafts:_records;
     final rows=source.where((r)=>[r['code'],r['vehicle_number'],r['supplier_name'],
-      r['employee_name'],r['cash_box_name'],r['reference'],r['statement'],r['expense_names']]
+      r['employee_name'],r['cash_box_name'],r['reference'],r['statement'],r['item_references'],r['item_statements'],r['expense_names']]
       .join(' ').toLowerCase().contains(q)).toList();
     if(mounted)setState(()=>_visible=rows);
   }
@@ -64,8 +64,8 @@ class _ExpenseOperationsTablePageState extends State<ExpenseOperationsTablePage>
         ['العملية','المركبة','المورد','البائع','المصروفات','المبلغ','اليوم','التاريخ','المرجع','البيان'];
       sheet.appendRow(headers.map((v)=>xl.TextCellValue(v)).toList());
       for(final r in _visible){
-        final vals=_general?[r['code'],r['cash_box_name'],r['expense_names'],r['total_amount'],_weekday(r['date']),_date(r['date']),r['reference'],r['statement']]:
-          [r['code'],r['vehicle_number'],r['supplier_name'],r['employee_name'],r['expense_names'],r['total_amount'],_weekday(r['date']),_date(r['date']),r['reference'],r['statement']];
+        final vals=_general?[r['code'],r['cash_box_name'],r['expense_names'],r['total_amount'],_weekday(r['date']),_date(r['date']),r['item_references']??r['reference'],r['item_statements']??r['statement']]:
+          [r['code'],r['vehicle_number'],r['supplier_name'],r['employee_name'],r['expense_names'],r['total_amount'],_weekday(r['date']),_date(r['date']),r['item_references']??r['reference'],r['item_statements']??r['statement']];
         sheet.appendRow(vals.map((v)=>xl.TextCellValue((v??'—').toString())).toList());
       }
       final bytes=book.encode();if(bytes==null)throw StateError('Excel');
@@ -112,6 +112,14 @@ class _ExpenseOperationsTablePageState extends State<ExpenseOperationsTablePage>
                     Text(title,style:const TextStyle(fontWeight:FontWeight.w700)),
                     Text('${r['expense_names']??'—'}',
                       style:const TextStyle(color:Colors.black54)),
+                    if ((r['item_statements']??r['statement']??'').toString().isNotEmpty)
+                      Text('البيان: ${r['item_statements']??r['statement']}',
+                        maxLines:1,overflow:TextOverflow.ellipsis,
+                        style:const TextStyle(color:Colors.black54)),
+                    if ((r['item_references']??r['reference']??'').toString().isNotEmpty)
+                      Text('المرجع: ${r['item_references']??r['reference']}',
+                        maxLines:1,overflow:TextOverflow.ellipsis,
+                        style:const TextStyle(color:Colors.black54)),
                     Text('${_weekday(r['date'])} • ${_date(r['date'])}',
                       style:const TextStyle(color:Colors.black54)),
                   ])),
