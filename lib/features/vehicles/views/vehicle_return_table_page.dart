@@ -216,7 +216,7 @@ class _VehicleReturnTablePageState extends State<VehicleReturnTablePage> {
         final values = [
           row['code'], row['vehicle_number'], row['supplier_name'], row['supplier_phone'],
           row['reference'], row['statement'], row['item_names'], row['total_quantity'],
-          _dateText(row['date']), _timeText(row['time']),
+          _weekdayText(row['date']), _dateText(row['date']), _timeText(row['time']),
         ];
         for (var i = 0; i < values.length; i++) {
           drawText((values[i] ?? '—').toString(), pageWidth - margin - (i + 1) * columnWidth,
