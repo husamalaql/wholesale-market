@@ -116,7 +116,7 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
       label:Text(label,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w700)))));
 
   void _addItem(){
-    if(_expenseId==null){AppToast.show(context,message:'اختر المصروف',type:ToastType.error);return;}
+    if(_expenseId==null){AppToast.show(context,message:'اختر حساب المصروف',type:ToastType.error);return;}
     final amount=AppNumberFormat.parse(_amount.text);
     if(amount==null||!amount.isFinite||amount<=0){AppToast.show(context,message:'أدخل مبلغاً صحيحاً',type:ToastType.error);return;}
     final e=_find('expenses',_expenseId);
