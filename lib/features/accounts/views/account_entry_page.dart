@@ -135,8 +135,9 @@ class AccountsPage extends StatelessWidget {
 
 /// تدير إنشاء السجلات وتعديلها وعرض جدول بيانات النوع المحدد.
 class AccountEntryPage extends StatefulWidget {
-  const AccountEntryPage({super.key, required this.type});
+  const AccountEntryPage({super.key, required this.type, this.returnCreatedOnSave = false});
   final AccountType type;
+  final bool returnCreatedOnSave;
 
   @override
   State<AccountEntryPage> createState() => _AccountEntryPageState();
@@ -320,7 +321,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
     if (_editing && !_hasChanges) return;
     setState(() => _busy = true);
     try {
-      await _repo.save(
+      final createdId = await _repo.save(
         type: widget.type,
         code: _code,
         id: _id,
@@ -346,6 +347,19 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
         message: _editing ? 'تم تحديث البيانات بنجاح' : 'تم حفظ البيانات بنجاح',
         type: ToastType.success,
       );
+      if (widget.returnCreatedOnSave && !_editing) {
+        Navigator.of(context).pop(<String, Object?>{
+          'id': createdId,
+          'code': _code,
+          'name': _name.text.trim(),
+          'phone': _phone.text.trim(),
+          'address': _address.text.trim(),
+          'reference': _reference.text.trim(),
+          'unit': _unit.text.trim(),
+          'status': _active ? 'active' : 'inactive',
+        });
+        return;
+      }
       await _newRecord();
     } catch (error) {
       if (!mounted) return;
