@@ -296,7 +296,7 @@ class _SalesReturnEntryPageState extends State<SalesReturnEntryPage> {
             )
           : await _repository.save(
               id: _recordId,
-              code: _recordId == null ? _code : null,
+              code: _code,
               salesId: _salesId!,
               reference: _reference.text,
               statement: _statement.text,
