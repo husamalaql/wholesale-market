@@ -62,6 +62,12 @@ class _WholesaleMarketAppState extends State<WholesaleMarketApp> {
           scaffoldBackgroundColor: AppColors.pageBackground,
           colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primary),
           textTheme: AppStyles.textTheme,
+          appBarTheme: const AppBarTheme(
+            backgroundColor: AppStyles.pageAppBar,
+            foregroundColor: AppStyles.pageAppBarForeground,
+            surfaceTintColor: AppStyles.pageAppBar,
+            elevation: 0,
+          ),
         ),
         home: _showSplash
             ? const _BrandSplashScreen()
