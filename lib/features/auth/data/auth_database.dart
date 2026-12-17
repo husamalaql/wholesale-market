@@ -49,10 +49,13 @@ class AuthDatabase {
         if (oldVersion < 10) await _migrateToSeparateTimeAndRemoveRecordFields(db);
         if (oldVersion < 11) await _migrateItemsCommissionFields(db);
         if (oldVersion < 12) {
-          await db.execute('DROP TABLE IF EXISTS warehouses');
           await _createInstitutionCurrencyLockTrigger(db);
         }
-        if (oldVersion < 13) await _migrateCustomerCreditLimit(db);
+        if (oldVersion < 13) {
+          // يزيل جدول المخازن القديم من قواعد البيانات التي لم تمر بترحيل الحذف.
+          await db.execute('DROP TABLE IF EXISTS warehouses');
+          await _migrateCustomerCreditLimit(db);
+        }
       },
     );
     return _database!;
