@@ -21,6 +21,9 @@ import '../../../shared/widgets/app_message_dialog.dart';
 import '../../../shared/widgets/app_selection_dialog.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../accounts/data/accounts_repository.dart';
+import '../../accounts/views/account_entry_page.dart';
+import '../../vehicles/views/vehicle_entry_page.dart';
 import '../data/sales_repository.dart';
 import 'sales_table_page.dart';
 
@@ -748,6 +751,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     required List<(String, String)> columns,
     required List<String> searchKeys,
     required String Function(Map<String, Object?> row, String key) cellText,
+    Future<Map<String, Object?>?> Function(BuildContext context)? onAdd,
   }) async {
     final search = TextEditingController();
     try {
@@ -814,6 +818,28 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                                 ),
                               ),
                               const SizedBox(width: 5),
+                              if (onAdd != null) ...[
+                                ElevatedButton(
+                                  onPressed: () async {
+                                    final created = await onAdd(dialogContext);
+                                    if (created != null && dialogContext.mounted) {
+                                      Navigator.of(dialogContext).pop(created);
+                                    }
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF16834A),
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    minimumSize: const Size(0, AppDialogStyles.selectionCloseHeight),
+                                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                  child: const Text('إضافة'),
+                                ),
+                                const SizedBox(width: 5),
+                              ],
                               ElevatedButton(
                                 onPressed: () =>
                                     Navigator.of(dialogContext).pop(),
@@ -959,6 +985,18 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
       cellText: (row, key) => key == 'date'
           ? _dateText(row[key])
           : (row[key] ?? '—').toString(),
+      onAdd: (dialogContext) async {
+        final created = await Navigator.of(dialogContext).push<Map<String, Object?>>(
+          MaterialPageRoute<Map<String, Object?>>(
+            builder: (_) => const VehicleEntryPage(returnCreatedOnSave: true),
+          ),
+        );
+        if (created == null || !mounted) return null;
+        final lookups = await _repository.lookups();
+        if (!mounted) return null;
+        setState(() => _lookups = lookups);
+        return created;
+      },
     );
     if (selected != null && mounted) {
       await _changeVehicle(selected['id'] as String);
@@ -1001,6 +1039,20 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                   : '';
           return '$amount ${symbol.isEmpty ? '' : symbol} $label'.trim();
         },
+        onAdd: (dialogContext) async {
+          final table = _saleType == 'deferred' ? 'customers' : 'cash_boxes';
+          final type = AccountType.all.firstWhere((item) => item.table == table);
+          final created = await Navigator.of(dialogContext).push<Map<String, Object?>>(
+            MaterialPageRoute<Map<String, Object?>>(
+              builder: (_) => AccountEntryPage(
+                type: type,
+                returnCreatedOnSave: true,
+              ),
+            ),
+          );
+          if (created == null || !mounted) return null;
+          return created;
+        },
       );
       if (selected != null && mounted) {
         setState(() {
@@ -1035,6 +1087,24 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     );
   }
 
+  /// يفتح نموذج السجل الأساسي ويعيد تحميل القوائم بعد حفظ سجل جديد.
+  Future<String?> _addLookupRecord(String table) async {
+    final type = AccountType.all.firstWhere((item) => item.table == table);
+    final created = await Navigator.of(context).push<Map<String, Object?>>(
+      MaterialPageRoute<Map<String, Object?>>(
+        builder: (_) => AccountEntryPage(
+          type: type,
+          returnCreatedOnSave: true,
+        ),
+      ),
+    );
+    if (!mounted || created == null) return null;
+    final lookups = await _repository.lookups();
+    if (!mounted) return null;
+    setState(() => _lookups = lookups);
+    return created['id'] as String?;
+  }
+
   /// يحول بيانات القائمة إلى خيارات ويعرضها في نافذة الاختيار المشتركة.
   Widget _dropdown({
     required String label,
@@ -1046,6 +1116,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     String Function(Map<String, Object?>)? selectedText,
     List<String>? columnHeaders,
     List<String> Function(Map<String, Object?> row)? cellValues,
+    String? addType,
   }) => Padding(
         padding: const EdgeInsets.all(AppControlSpacing.margin),
         child: AppSelectionField(
@@ -1057,6 +1128,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
             cells: cellValues?.call(row) ?? [(row['name'] ?? '—').toString()],
           )).toList(),
           columnHeaders: columnHeaders,
+          onAdd: addType == null ? null : (_) => _addLookupRecord(addType),
           selectedText: rows.where((row) => row[valueKey] == value).isEmpty
               ? null
               : selectedText?.call(rows.firstWhere((row) => row[valueKey] == value)),
@@ -1649,6 +1721,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
                           child: _dropdown(
                             label: 'اسم البائع',
                             value: _employeeId,
+                            addType: 'employees',
                             rows: _lookups['employees'] ?? [],
                             columnHeaders: const ['#', 'اسم البائع', 'رقم الهاتف'],
                             cellValues: (row) => [
