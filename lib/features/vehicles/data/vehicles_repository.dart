@@ -108,10 +108,12 @@ class VehiclesRepository {
         final itemId = item['id'] as String?;
         if (itemId != null && existingIds.contains(itemId)) {
           final soldRows = await txn.rawQuery(
-            'SELECT COALESCE(SUM(quantity), 0) AS sold FROM sales_items WHERE vehicle_item_id = ?',
-            [itemId],
+            '''SELECT
+                 COALESCE((SELECT SUM(quantity) FROM sales_items WHERE vehicle_item_id = ?), 0) +
+                 COALESCE((SELECT SUM(quantity) FROM vehicle_return_items WHERE vehicle_item_id = ?), 0) AS used''',
+            [itemId, itemId],
           );
-          final soldQuantity = (soldRows.first['sold'] as num).toDouble();
+          final soldQuantity = (soldRows.first['used'] as num).toDouble();
           final oldItemRows = await txn.query(
             'vehicle_items',
             columns: ['item_id'],
@@ -155,7 +157,7 @@ class VehiclesRepository {
           'SELECT COALESCE(SUM(quantity), 0) AS sold FROM sales_items WHERE vehicle_item_id = ?',
           [oldId],
         );
-        final soldQuantity = (soldRows.first['sold'] as num).toDouble();
+        final soldQuantity = (soldRows.first['used'] as num).toDouble();
         if (soldQuantity > 0) {
           throw StateError('لا يمكن حذف صنف مرتبط بتسجيل مبيعات');
         }
@@ -184,6 +186,12 @@ class VehiclesRepository {
     );
     if (sales.isNotEmpty) {
       throw StateError('لا يمكن حذف تسجيل مركبة مرتبط بتسجيلات مبيعات');
+    }
+    final returns = await db.query(
+      'vehicle_returns', columns: ['id'], where: 'vehicle_id = ?', whereArgs: [id], limit: 1,
+    );
+    if (returns.isNotEmpty) {
+      throw StateError('لا يمكن حذف تسجيل مركبة مرتبط بمردودات');
     }
     await db.delete('vehicles', where: 'id = ?', whereArgs: [id]);
   }
