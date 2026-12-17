@@ -162,7 +162,7 @@ class SettingsPage extends StatelessWidget {
                 children: [
                   Text('رجوع'),
                   SizedBox(width: 8),
-                  AppSvgIcon(name: 'arrow-right', size: 20),
+                  Icon(Icons.arrow_back_rounded, size: 20, color: AppColors.dashboardBarIcon),
                 ],
               ),
             ),
