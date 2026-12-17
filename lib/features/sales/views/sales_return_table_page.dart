@@ -101,6 +101,13 @@ class _SalesReturnTablePageState extends State<SalesReturnTablePage> {
     return '${date.year.toString().padLeft(4, '0')}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}';
   }
 
+  /// يعرض يوم العملية في عمود مستقل عن التاريخ.
+  String _weekdayText(Object? value) {
+    final date = DateTime.tryParse(value?.toString() ?? '');
+    if (date == null) return '—';
+    return const ['الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد'][date.weekday - 1];
+  }
+
   String _timeText(Object? value) {
     final parts = (value ?? '').toString().split(':');
     return parts.length < 2 ? '—' : '${parts[0].padLeft(2, '0')}:${parts[1].padLeft(2, '0')}';
@@ -112,13 +119,13 @@ class _SalesReturnTablePageState extends State<SalesReturnTablePage> {
     try {
       final workbook = xl.Excel.createExcel();
       final sheet = workbook[_showDrafts ? 'مسودات مرتجع المبيعات' : 'سجل مرتجع المبيعات'];
-      const headers = ['رقم المرتجع', 'رقم الفاتورة', 'البائع', 'العميل / الصندوق', 'نوع البيع', 'المرجع', 'البيان', 'الأصناف', 'الكمية', 'الإجمالي', 'التاريخ', 'الوقت'];
+      const headers = ['رقم المرتجع', 'رقم الفاتورة', 'البائع', 'العميل / الصندوق', 'نوع البيع', 'المرجع', 'البيان', 'الأصناف', 'الكمية', 'الإجمالي', 'اليوم', 'التاريخ', 'الوقت'];
       sheet.appendRow(headers.map((value) => xl.TextCellValue(value)).toList());
       for (final row in _visible) {
         final values = [
           row['code'], row['sales_code'], row['employee_name'], row['account_name'],
           row['sale_type'] == 'deferred' ? 'آجل' : 'نقد', row['reference'], row['statement'], row['item_names'],
-          row['total_quantity'], row['total_amount'], _dateText(row['date']), _timeText(row['time']),
+          row['total_quantity'], row['total_amount'], _weekdayText(row['date']), _dateText(row['date']), _timeText(row['time']),
         ];
         sheet.appendRow(values.map((value) => xl.TextCellValue((value ?? '—').toString())).toList());
       }
@@ -144,7 +151,7 @@ class _SalesReturnTablePageState extends State<SalesReturnTablePage> {
     const tableTop = 72.0;
     const rowHeight = 25.0;
     const scale = 2.0;
-    const headers = ['#', 'رقم الفاتورة', 'البائع', 'العميل / الصندوق', 'نوع البيع', 'المرجع', 'البيان', 'الأصناف', 'الكمية', 'الإجمالي', 'التاريخ', 'الوقت'];
+    const headers = ['#', 'رقم الفاتورة', 'البائع', 'العميل / الصندوق', 'نوع البيع', 'المرجع', 'البيان', 'الأصناف', 'الكمية', 'الإجمالي', 'اليوم', 'التاريخ', 'الوقت'];
     const width = pageWidth - margin * 2;
     final columnWidth = width / headers.length;
     const rowsPerPage = 18;
@@ -374,6 +381,7 @@ class _SalesReturnTablePageState extends State<SalesReturnTablePage> {
                                   DataColumn(label: Text('الأصناف')),
                                   DataColumn(label: Text('الكمية')),
                                   DataColumn(label: Text('الإجمالي')),
+                                  DataColumn(label: Text('اليوم')),
                                   DataColumn(label: Text('التاريخ')),
                                   DataColumn(label: Text('الوقت')),
                                 ],
@@ -397,6 +405,7 @@ class _SalesReturnTablePageState extends State<SalesReturnTablePage> {
                                       DataCell(Text((row['item_names'] ?? '—').toString())),
                                       DataCell(Text((row['total_quantity'] ?? '—').toString())),
                                       DataCell(Text((row['total_amount'] ?? '—').toString())),
+                                      DataCell(Text(_weekdayText(row['date']))),
                                       DataCell(Text(_dateText(row['date']))),
                                       DataCell(Text(_timeText(row['time']))),
                                     ],
