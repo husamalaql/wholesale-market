@@ -26,6 +26,7 @@ import '../../dashboard/views/dashboard_drawer.dart';
 import '../../auth/views/user_profile_page.dart';
 import '../../auth/views/institution_page.dart';
 import '../../vehicles/views/vehicle_entry_page.dart';
+import '../../vehicles/views/vehicle_return_entry_page.dart';
 import '../../sales/views/sales_entry_page.dart';
 
 /// يحدد شاشة التأسيس أو الدخول بحسب محتويات قاعدة البيانات والجهاز الحالي.
@@ -676,6 +677,11 @@ class _HomePageState extends State<HomePage> {
           onOpenVehicle: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => const VehicleEntryPage(),
+            ),
+          ),
+          onOpenVehicleReturn: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const VehicleReturnEntryPage(),
             ),
           ),
           onOpenSales: () => Navigator.of(context).push(
