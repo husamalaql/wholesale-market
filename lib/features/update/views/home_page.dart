@@ -32,6 +32,7 @@ import '../../vehicles/views/vehicle_closure_page.dart';
 import '../../expenses/views/expense_operations_page.dart';
 import '../../sales/views/sales_entry_page.dart';
 import '../../sales/views/sales_return_entry_page.dart';
+import '../../vouchers/views/voucher_operations_page.dart';
 
 /// يحدد شاشة التأسيس أو الدخول بحسب محتويات قاعدة البيانات والجهاز الحالي.
 class HomePage extends StatefulWidget {
@@ -726,6 +727,16 @@ class _HomePageState extends State<HomePage> {
           onOpenAccount: (type) => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => AccountEntryPage(type: type),
+            ),
+          ),
+          onOpenReceipts: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const VoucherOperationsPage(type: 'receipt'),
+            ),
+          ),
+          onOpenJournals: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const VoucherOperationsPage(type: 'journal'),
             ),
           ),
         ),
