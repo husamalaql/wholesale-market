@@ -24,6 +24,8 @@ class DashboardDrawer extends StatefulWidget {
     required this.onOpenSalesReturn,
     required this.onOpenInstitution,
     required this.onOpenAccount,
+    required this.onOpenReceipts,
+    required this.onOpenJournals,
   });
 
   final Map<String, Object?>? user;
@@ -39,6 +41,8 @@ class DashboardDrawer extends StatefulWidget {
   final VoidCallback onOpenSalesReturn;
   final VoidCallback onOpenInstitution;
   final ValueChanged<AccountType> onOpenAccount;
+  final VoidCallback onOpenReceipts;
+  final VoidCallback onOpenJournals;
 
   @override
   State<DashboardDrawer> createState() => _DashboardDrawerState();
@@ -49,6 +53,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
   bool _showVehicleOperations = false;
   bool _showSalesOperations = false;
   bool _showExpenses = false;
+  bool _showVouchers = false;
 
   static const _icons = <String, String>{
     'customers': 'drawer-users',
@@ -321,6 +326,27 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                             icon: 'drawer-wallet',
                             subItem: true,
                             onTap: () => _closeAndRun(widget.onOpenGeneralExpenses),
+                          ),
+                        ],
+                        _item(
+                          label: 'السندات',
+                          icon: 'drawer-chart',
+                          expandable: true,
+                          expanded: _showVouchers,
+                          onTap: () => setState(() => _showVouchers = !_showVouchers),
+                        ),
+                        if (_showVouchers) ...[
+                          _item(
+                            label: 'المقبوضات',
+                            icon: 'drawer-wallet',
+                            subItem: true,
+                            onTap: () => _closeAndRun(widget.onOpenReceipts),
+                          ),
+                          _item(
+                            label: 'القيود',
+                            icon: 'drawer-chart',
+                            subItem: true,
+                            onTap: () => _closeAndRun(widget.onOpenJournals),
                           ),
                         ],
                       ],
