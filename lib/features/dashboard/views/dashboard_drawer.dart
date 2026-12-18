@@ -259,7 +259,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                             ),
                         _item(
                           label: 'عمليات تسجيل المركبات',
-                          icon: 'drawer-truck',
+                          icon: 'drawer-vehicle-operations',
                           expandable: true,
                           expanded: _showVehicleOperations,
                           onTap: () => setState(() =>
@@ -268,26 +268,26 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                         if (_showVehicleOperations) ...[
                           _item(
                             label: 'تسجيل المركبة',
-                            icon: 'drawer-truck',
+                            icon: 'drawer-vehicle-register',
                             subItem: true,
                             onTap: () => _closeAndRun(widget.onOpenVehicle),
                           ),
                           _item(
                             label: 'مردود المركبة',
-                            icon: 'drawer-boxes',
+                            icon: 'drawer-vehicle-return',
                             subItem: true,
                             onTap: () => _closeAndRun(widget.onOpenVehicleReturn),
                           ),
                           _item(
                             label: 'إقفال المركبة',
-                            icon: 'drawer-lock',
+                            icon: 'drawer-vehicle-closure',
                             subItem: true,
                             onTap: () => _closeAndRun(widget.onOpenVehicleClosure),
                           ),
                         ],
                         _item(
                           label: 'عمليات تسجيل المبيعات',
-                          icon: 'drawer-boxes',
+                          icon: 'drawer-sales-operations',
                           expandable: true,
                           expanded: _showSalesOperations,
                           onTap: () => setState(() =>
@@ -296,20 +296,20 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                         if (_showSalesOperations) ...[
                           _item(
                             label: 'تسجيل المبيعات',
-                            icon: 'drawer-boxes',
+                            icon: 'drawer-sales-entry',
                             subItem: true,
                             onTap: () => _closeAndRun(widget.onOpenSales),
                           ),
                           _item(
                             label: 'مرتجع المبيعات',
-                            icon: 'drawer-chart',
+                            icon: 'drawer-sales-return',
                             subItem: true,
                             onTap: () => _closeAndRun(widget.onOpenSalesReturn),
                           ),
                         ],
                         _item(
                           label: 'المصروفات',
-                          icon: 'drawer-wallet',
+                          icon: 'drawer-expenses',
                           expandable: true,
                           expanded: _showExpenses,
                           onTap: () => setState(() => _showExpenses = !_showExpenses),
@@ -317,20 +317,20 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                         if (_showExpenses) ...[
                           _item(
                             label: 'مصروفات مركبة',
-                            icon: 'drawer-truck',
+                            icon: 'drawer-truck-expenses',
                             subItem: true,
                             onTap: () => _closeAndRun(widget.onOpenTruckExpenses),
                           ),
                           _item(
                             label: 'مصروفات عامة',
-                            icon: 'drawer-wallet',
+                            icon: 'drawer-general-expenses',
                             subItem: true,
                             onTap: () => _closeAndRun(widget.onOpenGeneralExpenses),
                           ),
                         ],
                         _item(
                           label: 'السندات',
-                          icon: 'drawer-chart',
+                          icon: 'drawer-vouchers',
                           expandable: true,
                           expanded: _showVouchers,
                           onTap: () => setState(() => _showVouchers = !_showVouchers),
@@ -338,13 +338,13 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                         if (_showVouchers) ...[
                           _item(
                             label: 'المقبوضات',
-                            icon: 'drawer-wallet',
+                            icon: 'drawer-receipts',
                             subItem: true,
                             onTap: () => _closeAndRun(widget.onOpenReceipts),
                           ),
                           _item(
                             label: 'القيود',
-                            icon: 'drawer-chart',
+                            icon: 'drawer-journals',
                             subItem: true,
                             onTap: () => _closeAndRun(widget.onOpenJournals),
                           ),
