@@ -168,11 +168,11 @@ class _SalesReturnEntryPageState extends State<SalesReturnEntryPage> {
     return true;
   }
 
-  Future<void> _reset() async {
+  Future<void> _reset({String? preserveSalesId}) async {
     setState(() {
       _recordId = null;
       _draftId = null;
-      _salesId = null;
+      _salesId = preserveSalesId;
       _itemId = null;
       _items = [];
       _availableItems = [];
@@ -183,11 +183,19 @@ class _SalesReturnEntryPageState extends State<SalesReturnEntryPage> {
       _loading = true;
     });
     try {
-      final values = await Future.wait([_repository.nextCode(), _repository.all()]);
+      final values = await Future.wait([
+        _repository.nextCode(),
+        _repository.all(),
+        if (preserveSalesId != null)
+          _repository.availableItems(preserveSalesId),
+      ]);
       if (!mounted) return;
       setState(() {
         _code = values[0] as int;
         _records = values[1] as List<Map<String, Object?>>;
+        _availableItems = preserveSalesId == null
+            ? []
+            : values[2] as List<Map<String, Object?>>;
         _loading = false;
       });
       _captureBaseline();
@@ -309,7 +317,7 @@ class _SalesReturnEntryPageState extends State<SalesReturnEntryPage> {
         message: _editing ? 'تم تعديل مرتجع المبيعات' : 'تم حفظ مرتجع المبيعات',
         type: ToastType.success,
       );
-      await _loadRecord(savedId);
+      await _reset(preserveSalesId: _salesId);
     } catch (error) {
       if (mounted) AppToast.show(context, message: _errorText(error), type: ToastType.error);
     } finally {
