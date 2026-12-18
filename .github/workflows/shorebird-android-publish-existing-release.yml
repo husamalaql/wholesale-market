@@ -1,0 +1,153 @@
+name: Publish Existing Shorebird Android Release
+
+on:
+  push:
+    branches:
+      - feature/auth-sqlite-setup
+    paths:
+      - .github/workflows/shorebird-android-publish-existing-release.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: shorebird-android-publish-existing-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Rebuild, sign, and publish existing Shorebird ARM64 APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+      RELEASE_VERSION: 1.0.0+5013
+      APP_VERSION: 1.0.0.4
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Shorebird
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.47.9"
+          cache: true
+
+      - name: Validate existing release
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SHOREBIRD_TOKEN"
+          grep -qx "version: 1.0.0+5013" pubspec.yaml
+          grep -qx "static const String current = '1.0.0.4';" lib/core/constants/app_version.dart
+          grep -qx "app_id: 83713905-1730-4ad0-a8fe-e311a3f3c337" shorebird.yaml
+
+      - name: Prepare Android signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64"
+          test -n "$KEYSTORE_PASSWORD"
+          test -n "$KEY_ALIAS"
+          test -n "$KEY_PASSWORD"
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release-key.jks"
+          keytool -list -keystore "$RUNNER_TEMP/release-key.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/release-key.jks" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Download APKs from the published Shorebird release
+        shell: bash
+        run: |
+          set -euo pipefail
+          touch "$RUNNER_TEMP/apk-search-start"
+          shorebird releases get-apks --release-version "$RELEASE_VERSION" --no-universal
+          mapfile -t APKS < <(find "$GITHUB_WORKSPACE" -type f -name '*.apk' -newer "$RUNNER_TEMP/apk-search-start" -not -path '*/.pub-cache/*' | sort)
+          if [ "${#APKS[@]}" -eq 0 ]; then
+            echo "::error::Shorebird did not produce an APK for release $RELEASE_VERSION"
+            exit 1
+          fi
+          printf '%s\n' "${APKS[@]}"
+          ARM64_APK=""
+          for candidate in "${APKS[@]}"; do
+            if unzip -Z1 "$candidate" | grep -q '^lib/arm64-v8a/'; then
+              ARM64_APK="$candidate"
+              break
+            fi
+          done
+          test -n "$ARM64_APK" || { echo "::error::No ARM64 APK was produced"; exit 1; }
+          echo "SOURCE_APK=$ARM64_APK" >> "$GITHUB_ENV"
+
+      - name: Align and sign APK with production key
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIPALIGN="$(find "$ANDROID_HOME/build-tools" -name zipalign -type f | sort -V | tail -n 1)"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          mkdir -p release
+          "$ZIPALIGN" -f -v 4 "$SOURCE_APK" "$RUNNER_TEMP/aligned.apk"
+          "$APKSIGNER" sign --ks "$KEYSTORE_PATH" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD --out "release/wholesale-market-$APP_VERSION-arm64-v8a-shorebird.apk" "$RUNNER_TEMP/aligned.apk"
+          "$APKSIGNER" verify --verbose "release/wholesale-market-$APP_VERSION-arm64-v8a-shorebird.apk"
+          echo "APK_PATH=release/wholesale-market-$APP_VERSION-arm64-v8a-shorebird.apk" >> "$GITHUB_ENV"
+
+      - name: Verify APK identity, version, Shorebird metadata, and ABI
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAPT="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)"
+          BADGING="$("$AAPT" dump badging "$APK_PATH")"
+          PACKAGE_LINE="$(printf '%s\n' "$BADGING" | grep -m1 '^package:')"
+          python - "$PACKAGE_LINE" <<'PY'
+          import re
+          import sys
+          # التحقق من هوية التطبيق وإصدار Android قبل نشر ملف APK.
+          line = sys.argv[1]
+          expected = {"name": "com.husam.wholesalemarket", "versionName": "1.0.0", "versionCode": "5013"}
+          for key, value in expected.items():
+              match = re.search(rf"(?:^|\\s){key}='([^']*)'", line)
+              actual = match.group(1) if match else None
+              print(f"{key}: {actual!r}")
+              if actual != value:
+                  raise SystemExit(f"{key} mismatch: expected {value!r}, got {actual!r}")
+          PY
+          unzip -p "$APK_PATH" assets/flutter_assets/shorebird.yaml | grep -F "83713905-1730-4ad0-a8fe-e311a3f3c337"
+          unzip -Z1 "$APK_PATH" | grep -q '^lib/arm64-v8a/'
+          ! unzip -Z1 "$APK_PATH" | grep -q '^lib/armeabi-v7a/'
+          sha256sum "$APK_PATH"
+
+      - name: Create GitHub Release and upload signed APK
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ github.token }}
+          tag_name: v${{ env.APP_VERSION }}
+          target_commitish: ${{ github.sha }}
+          name: سوق الجملة ${{ env.APP_VERSION }} (ARM64)
+          body: |
+            ## سوق الجملة ${{ env.APP_VERSION }}
+
+            - إصدار Android متوافق مع Shorebird.
+            - ملف APK موقّع بمفتاح الإنتاج.
+            - معمارية Android: ARM64 (arm64-v8a).
+            - رقم Android: 1.0.0 (versionCode 5013).
+          draft: false
+          prerelease: false
+          make_latest: true
+          fail_on_unmatched_files: true
+          files: ${{ env.APK_PATH }}
