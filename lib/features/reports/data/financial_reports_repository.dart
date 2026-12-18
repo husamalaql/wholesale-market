@@ -241,7 +241,15 @@ class FinancialReportsRepository {
     switch (type) {
       case 'customers':
         await add('''SELECT s.account_id, substr(s.date,1,10) AS date, s.code,
-          'مبيعات آجلة' AS description, s.total_amount AS signed_amount
+          'مبيعات آجلة (' || COALESCE((
+            SELECT group_concat(
+              CASE WHEN si.quantity = CAST(si.quantity AS INTEGER)
+                THEN CAST(CAST(si.quantity AS INTEGER) AS TEXT)
+                ELSE CAST(si.quantity AS TEXT) END || i.name, '، ')
+            FROM sales_items si JOIN items i ON i.id = si.item_id
+            WHERE si.sales_id = s.id
+          ), '') || ')' AS description,
+          s.total_amount AS signed_amount
           FROM sales s WHERE s.sale_type='deferred' AND s.account_id=? AND substr(s.date,1,10)<=?''',
           [accountId, through]);
         await add('''SELECT s.account_id, substr(sr.date,1,10) AS date, sr.code,
@@ -257,7 +265,15 @@ class FinancialReportsRepository {
         break;
       case 'cash_boxes':
         await add('''SELECT s.account_id, substr(s.date,1,10) AS date, s.code,
-          'مبيعات نقدية' AS description, s.total_amount AS signed_amount
+          'مبيعات نقدية (' || COALESCE((
+            SELECT group_concat(
+              CASE WHEN si.quantity = CAST(si.quantity AS INTEGER)
+                THEN CAST(CAST(si.quantity AS INTEGER) AS TEXT)
+                ELSE CAST(si.quantity AS TEXT) END || i.name, '، ')
+            FROM sales_items si JOIN items i ON i.id = si.item_id
+            WHERE si.sales_id = s.id
+          ), '') || ')' AS description,
+          s.total_amount AS signed_amount
           FROM sales s WHERE s.sale_type='cash' AND s.account_id=? AND substr(s.date,1,10)<=?''',
           [accountId, through]);
         await add('''SELECT s.account_id, substr(sr.date,1,10) AS date, sr.code,
