@@ -68,7 +68,6 @@ class _FinancialReportPageState extends State<FinancialReportPage> {
         return const [
           ('التاريخ', 'date'), ('الرقم', 'code'), ('البيان', 'description'),
           ('مدين', 'debit'), ('دائن', 'credit'), ('الرصيد', 'balance'),
-          ('طبيعة الرصيد', 'balance_side'),
         ];
       case 'vehicles':
         return const [
