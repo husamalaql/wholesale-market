@@ -225,8 +225,6 @@ class FinancialReportsRepository {
     Database db, String type, String? accountId, String through, {
     required bool includeOpening,
   }) async {
-    final whereAccount = accountId == null ? '' : ' AND account_id = ?';
-    final argsAccount = accountId == null ? <Object?>[] : <Object?>[accountId];
     final rows = <Map<String, Object?>>[];
     Future<void> add(String sql, List<Object?> args) async {
       rows.addAll((await db.rawQuery(sql, args)).map(Map<String, Object?>.from));
