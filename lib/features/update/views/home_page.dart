@@ -34,6 +34,8 @@ import '../../sales/views/sales_entry_page.dart';
 import '../../sales/views/sales_return_entry_page.dart';
 import '../../vouchers/views/voucher_operations_page.dart';
 import '../../reports/views/financial_report_page.dart';
+import '../../messages/views/message_composer_page.dart';
+import '../../messages/views/whatsapp_settings_page.dart';
 
 /// يحدد شاشة التأسيس أو الدخول بحسب محتويات قاعدة البيانات والجهاز الحالي.
 class HomePage extends StatefulWidget {
@@ -743,6 +745,21 @@ class _HomePageState extends State<HomePage> {
           onOpenReport: (reportType) => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => FinancialReportPage(reportType: reportType),
+            ),
+          ),
+          onOpenSms: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const MessageComposerPage(channel: 'sms'),
+            ),
+          ),
+          onOpenWhatsapp: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const MessageComposerPage(channel: 'whatsapp'),
+            ),
+          ),
+          onOpenWhatsappSettings: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const WhatsappSettingsPage(),
             ),
           ),
         ),

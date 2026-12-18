@@ -27,6 +27,9 @@ class DashboardDrawer extends StatefulWidget {
     required this.onOpenReceipts,
     required this.onOpenJournals,
     required this.onOpenReport,
+    required this.onOpenSms,
+    required this.onOpenWhatsapp,
+    required this.onOpenWhatsappSettings,
   });
 
   final Map<String, Object?>? user;
@@ -45,6 +48,9 @@ class DashboardDrawer extends StatefulWidget {
   final VoidCallback onOpenReceipts;
   final VoidCallback onOpenJournals;
   final ValueChanged<String> onOpenReport;
+  final VoidCallback onOpenSms;
+  final VoidCallback onOpenWhatsapp;
+  final VoidCallback onOpenWhatsappSettings;
 
   @override
   State<DashboardDrawer> createState() => _DashboardDrawerState();
@@ -57,6 +63,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
   bool _showExpenses = false;
   bool _showVouchers = false;
   bool _showReports = false;
+  bool _showMessages = false;
 
   static const _icons = <String, String>{
     'customers': 'drawer-users',
@@ -350,6 +357,33 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                             icon: 'drawer-journals',
                             subItem: true,
                             onTap: () => _closeAndRun(widget.onOpenJournals),
+                          ),
+                        ],
+                        _item(
+                          label: 'الرسائل',
+                          icon: 'drawer-messages',
+                          expandable: true,
+                          expanded: _showMessages,
+                          onTap: () => setState(() => _showMessages = !_showMessages),
+                        ),
+                        if (_showMessages) ...[
+                          _item(
+                            label: 'رسائل SMS',
+                            icon: 'drawer-sms',
+                            subItem: true,
+                            onTap: () => _closeAndRun(widget.onOpenSms),
+                          ),
+                          _item(
+                            label: 'رسائل WhatsApp',
+                            icon: 'drawer-whatsapp',
+                            subItem: true,
+                            onTap: () => _closeAndRun(widget.onOpenWhatsapp),
+                          ),
+                          _item(
+                            label: 'إعداد ربط WhatsApp',
+                            icon: 'drawer-whatsapp-settings',
+                            subItem: true,
+                            onTap: () => _closeAndRun(widget.onOpenWhatsappSettings),
                           ),
                         ],
                         _item(
