@@ -1,7 +1,7 @@
 name: wholesale_market
 description: تطبيق سوق الجملة
 publish_to: "none"
-version: 1.0.0+5012
+version: 1.0.0+5013
 environment:
   sdk: ">=3.5.0 <4.0.0"
 dependencies:
