@@ -115,6 +115,7 @@ class _FinancialReportPageState extends State<FinancialReportPage> {
   }
 
   Future<void> _loadReport() async {
+    if (!mounted) return;
     setState(() { _loading = true; _error = null; });
     try {
       List<Map<String, Object?>> rows;
@@ -242,6 +243,10 @@ class _FinancialReportPageState extends State<FinancialReportPage> {
       if (widget.reportType == 'vehicles') ...[
         const SizedBox(height: 8), _vehicleField(),
       ],
+      if (widget.reportType == 'trial')
+        const Padding(padding: EdgeInsets.only(top: 7), child: Text(
+          'يعرض الميزان الحركات المالية المسجلة في قاعدة البيانات. بعض التسويات والعمولات غير الممثلة في النظام لن تظهر ضمنه.',
+          textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.textSecondary))),
       const SizedBox(height: 8),
       SizedBox(width: double.infinity, child: ElevatedButton.icon(
         onPressed: _loading ? null : _loadReport,
@@ -280,8 +285,10 @@ class _FinancialReportPageState extends State<FinancialReportPage> {
         ('مصروف المركبات', _sum('truck_expenses')), ('صافي المستحق', _sum('net_due'))]);
     }
     if (widget.reportType == 'group' || widget.reportType == 'trial') {
-      return _summaryCards([('إجمالي المدين', _sum('closing_debit')),
-        ('إجمالي الدائن', _sum('closing_credit'))]);
+      final debit = _sum('closing_debit');
+      final credit = _sum('closing_credit');
+      return _summaryCards([('إجمالي المدين', debit),
+        ('إجمالي الدائن', credit), ('الفرق', (debit - credit).abs())]);
     }
     if (widget.reportType == 'account') {
       final balance = _rows.isEmpty ? 0 : (_rows.last['balance'] as num?)?.toDouble() ?? 0;
@@ -401,7 +408,7 @@ class _FinancialReportPageState extends State<FinancialReportPage> {
       canvas.drawRect(ui.Rect.fromLTWH(left, headerY, pageWidth - left * 2, rowHeight),
         ui.Paint()..color = const ui.Color(0xFFE4EEE8));
       for (var c = 0; c < _columns.length; c++) {
-        draw(_columns[c].$1, left + c * colWidth, headerY + 8, colWidth, size: 8, bold: true);
+        draw(_columns[c].$1, pageWidth - left - (c + 1) * colWidth, headerY + 8, colWidth, size: 8, bold: true);
       }
       final start = pageIndex * rowsPerPage;
       final end = (start + rowsPerPage).clamp(0, _rows.length).toInt();
@@ -410,7 +417,7 @@ class _FinancialReportPageState extends State<FinancialReportPage> {
         if (r.isEven) canvas.drawRect(ui.Rect.fromLTWH(left, y, pageWidth - left * 2, rowHeight),
           ui.Paint()..color = const ui.Color(0xFFF4F7F5));
         for (var c = 0; c < _columns.length; c++) {
-          draw(_cell(_rows[r], _columns[c].$2), left + c * colWidth, y + 8, colWidth, size: 7.5);
+          draw(_cell(_rows[r], _columns[c].$2), pageWidth - left - (c + 1) * colWidth, y + 8, colWidth, size: 7.5);
         }
       }
       final image = await recorder.endRecording().toImage((pageWidth * scale).round(), (pageHeight * scale).round());
