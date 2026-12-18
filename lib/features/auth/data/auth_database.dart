@@ -13,7 +13,7 @@ class AuthDatabase {
     final databasePath = path.join(await getDatabasesPath(), 'wholesale_market.db');
     _database = await openDatabase(
       databasePath,
-      version: 17,
+      version: 18,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -32,6 +32,7 @@ class AuthDatabase {
         await _createVehicleClosureTables(db);
         await _createExpenseOperationTables(db);
         await _createExpenseDraftTables(db);
+        await _createVoucherTables(db);
         await _createOpeningBalanceTables(db);
         await _createInstitutionCurrencyLockTrigger(db);
       },
@@ -77,6 +78,7 @@ class AuthDatabase {
           await _createExpenseDraftTables(db);
         }
         if (oldVersion < 17) await _migrateExpenseItemDescriptions(db);
+        if (oldVersion < 18) await _createVoucherTables(db);
       },
     );
     return _database!;
@@ -631,6 +633,114 @@ class AuthDatabase {
         WHERE expense_drafts.id = expense_draft_items.draft_id
       ))
     ''');
+  }
+
+  /// ينشئ سندات القبض والقيود المحاسبية ومسوداتها مع تفاصيل كل عملية.
+  Future<void> _createVoucherTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS receipts (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL UNIQUE,
+        cash_box_id TEXT NOT NULL,
+        date TEXT NOT NULL,
+        time TEXT NOT NULL,
+        total_amount REAL NOT NULL DEFAULT 0 CHECK (total_amount >= 0),
+        FOREIGN KEY (cash_box_id) REFERENCES cash_boxes(id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS receipt_items (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL,
+        receipt_id TEXT NOT NULL,
+        account_type TEXT NOT NULL CHECK (account_type IN ('customers', 'employees')),
+        account_id TEXT NOT NULL,
+        account_name TEXT NOT NULL,
+        amount REAL NOT NULL CHECK (amount > 0),
+        statement TEXT,
+        reference TEXT,
+        FOREIGN KEY (receipt_id) REFERENCES receipts(id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS receipt_drafts (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL,
+        cash_box_id TEXT,
+        date TEXT NOT NULL,
+        time TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS receipt_draft_items (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL,
+        draft_id TEXT NOT NULL,
+        account_type TEXT NOT NULL,
+        account_id TEXT NOT NULL,
+        account_name TEXT NOT NULL DEFAULT '',
+        amount REAL NOT NULL DEFAULT 0,
+        statement TEXT,
+        reference TEXT,
+        FOREIGN KEY (draft_id) REFERENCES receipt_drafts(id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS journal_entries (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL UNIQUE,
+        date TEXT NOT NULL,
+        time TEXT NOT NULL,
+        total_debit REAL NOT NULL DEFAULT 0 CHECK (total_debit >= 0),
+        total_credit REAL NOT NULL DEFAULT 0 CHECK (total_credit >= 0),
+        CHECK (ABS(total_debit - total_credit) < 0.000001)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS journal_entry_items (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL,
+        journal_entry_id TEXT NOT NULL,
+        account_type TEXT NOT NULL CHECK (account_type IN
+          ('customers', 'suppliers', 'cash_boxes', 'employees', 'revenues', 'expenses')),
+        account_id TEXT NOT NULL,
+        account_name TEXT NOT NULL,
+        side TEXT NOT NULL CHECK (side IN ('debit', 'credit')),
+        amount REAL NOT NULL CHECK (amount > 0),
+        statement TEXT,
+        reference TEXT,
+        FOREIGN KEY (journal_entry_id) REFERENCES journal_entries(id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS journal_entry_drafts (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL,
+        date TEXT NOT NULL,
+        time TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS journal_entry_draft_items (
+        id TEXT PRIMARY KEY,
+        code INTEGER NOT NULL,
+        draft_id TEXT NOT NULL,
+        account_type TEXT NOT NULL,
+        account_id TEXT NOT NULL,
+        account_name TEXT NOT NULL DEFAULT '',
+        side TEXT NOT NULL DEFAULT 'debit',
+        amount REAL NOT NULL DEFAULT 0,
+        statement TEXT,
+        reference TEXT,
+        FOREIGN KEY (draft_id) REFERENCES journal_entry_drafts(id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_receipts_cash_box_date ON receipts(cash_box_id, date)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_receipt_items_account ON receipt_items(account_type, account_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_receipt_items_receipt ON receipt_items(receipt_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_journal_entries_date ON journal_entries(date)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_journal_items_account ON journal_entry_items(account_type, account_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_journal_items_entry ON journal_entry_items(journal_entry_id)');
   }
 
   /// ينشئ الأرصدة الافتتاحية مع لقطة نصية للعملة دون مفاتيح عملات خارجية.
