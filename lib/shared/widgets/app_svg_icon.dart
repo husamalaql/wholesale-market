@@ -31,7 +31,7 @@ class AppSvgIcon extends StatelessWidget {
     'drawer-settings': Icons.settings_rounded,
     'drawer-institution': Icons.store_rounded,
     'drawer-account-catalog': Icons.category_rounded,
-    'drawer-vehicle-operations': Icons.local_shipping_rounded,
+    'drawer-vehicle-operations': Icons.directions_car_rounded,
     'drawer-vehicle-register': Icons.add_road_rounded,
     'drawer-vehicle-return': Icons.assignment_return_rounded,
     'drawer-vehicle-closure': Icons.lock_rounded,
