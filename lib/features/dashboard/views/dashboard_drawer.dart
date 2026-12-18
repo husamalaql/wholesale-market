@@ -26,6 +26,7 @@ class DashboardDrawer extends StatefulWidget {
     required this.onOpenAccount,
     required this.onOpenReceipts,
     required this.onOpenJournals,
+    required this.onOpenReport,
   });
 
   final Map<String, Object?>? user;
@@ -43,6 +44,7 @@ class DashboardDrawer extends StatefulWidget {
   final ValueChanged<AccountType> onOpenAccount;
   final VoidCallback onOpenReceipts;
   final VoidCallback onOpenJournals;
+  final ValueChanged<String> onOpenReport;
 
   @override
   State<DashboardDrawer> createState() => _DashboardDrawerState();
@@ -54,6 +56,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
   bool _showSalesOperations = false;
   bool _showExpenses = false;
   bool _showVouchers = false;
+  bool _showReports = false;
 
   static const _icons = <String, String>{
     'customers': 'drawer-users',
@@ -347,6 +350,45 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                             icon: 'drawer-journals',
                             subItem: true,
                             onTap: () => _closeAndRun(widget.onOpenJournals),
+                          ),
+                        ],
+                        _item(
+                          label: 'التقارير',
+                          icon: 'drawer-reports',
+                          expandable: true,
+                          expanded: _showReports,
+                          onTap: () => setState(() => _showReports = !_showReports),
+                        ),
+                        if (_showReports) ...[
+                          _item(
+                            label: 'تقارير مجموعة حسابات',
+                            icon: 'drawer-report-group',
+                            subItem: true,
+                            onTap: () => _closeAndRun(() => widget.onOpenReport('group')),
+                          ),
+                          _item(
+                            label: 'تقرير حساب',
+                            icon: 'drawer-report-account',
+                            subItem: true,
+                            onTap: () => _closeAndRun(() => widget.onOpenReport('account')),
+                          ),
+                          _item(
+                            label: 'تقارير مركبات',
+                            icon: 'drawer-report-vehicles',
+                            subItem: true,
+                            onTap: () => _closeAndRun(() => widget.onOpenReport('vehicles')),
+                          ),
+                          _item(
+                            label: 'ميزان المراجعة',
+                            icon: 'drawer-report-trial',
+                            subItem: true,
+                            onTap: () => _closeAndRun(() => widget.onOpenReport('trial')),
+                          ),
+                          _item(
+                            label: 'مركز الدخل',
+                            icon: 'drawer-report-income',
+                            subItem: true,
+                            onTap: () => _closeAndRun(() => widget.onOpenReport('income')),
                           ),
                         ],
                       ],
