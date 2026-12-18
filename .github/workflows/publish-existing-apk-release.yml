@@ -1,0 +1,64 @@
+name: Publish Existing APK to GitHub Release
+
+on:
+  push:
+    branches:
+      - feature/auth-sqlite-setup
+    paths:
+      - .github/workflows/publish-existing-apk-release.yml
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "GitHub Actions run ID that contains the already-built APK"
+        required: true
+        default: "50289231868"
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: publish-existing-apk-release-1-0-0-6
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish existing signed APK 1.0.0.6
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the previously verified APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: wholesale-market-release-1.0.0.6-arm64
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.source_run_id || '50289231868' }}
+          github-token: ${{ github.token }}
+          path: release
+
+      - name: Verify downloaded APK exists
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="release/wholesale-market-1.0.0.6-arm64-v8a-shorebird.apk"
+          test -s "$APK"
+          sha256sum "$APK"
+
+      - name: Create GitHub Release and upload the existing APK
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ secrets.GH_RELEASE_TOKEN }}
+          tag_name: v1.0.0.6
+          target_commitish: 4e019c3f64990c3142df5cebaaad79b8b1ececc4
+          name: سوق الجملة 1.0.0.6 (ARM64)
+          body: |
+            ## سوق الجملة 1.0.0.6
+
+            - ملف APK مبني مسبقاً ومتحقق من توقيعه.
+            - معمارية Android: ARM64 (arm64-v8a).
+            - رقم Android: 1.0.0 (versionCode 5015).
+            - إصدار Shorebird الأساسي: 1.0.0+5015.
+          draft: false
+          prerelease: false
+          make_latest: true
+          fail_on_unmatched_files: true
+          files: release/wholesale-market-1.0.0.6-arm64-v8a-shorebird.apk
