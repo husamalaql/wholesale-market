@@ -18,6 +18,8 @@ import '../../../shared/widgets/app_selection_dialog.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/app_text_form_field.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../accounts/data/accounts_repository.dart';
+import '../../accounts/views/account_entry_page.dart';
 import '../data/voucher_operations_repository.dart';
 import 'voucher_operations_table_page.dart';
 
@@ -142,6 +144,38 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
     )));
   }
 
+  /// يفتح صفحة إضافة الحساب المحدد ثم يحدّث خيارات السند بعد حفظه.
+  Future<String?> _addLookupRecord(String table, BuildContext dialogContext) async {
+    final type = AccountType.all.firstWhere((item) => item.table == table);
+    final created = await Navigator.of(dialogContext).push<Map<String, Object?>>(
+      MaterialPageRoute<Map<String, Object?>>(
+        builder: (_) => AccountEntryPage(type: type, returnCreatedOnSave: true),
+      ),
+    );
+    if (created == null || !mounted) return null;
+    final lookups = await _repo.lookups(widget.type);
+    if (!mounted) return null;
+    setState(() => _lookups = lookups);
+    return created['id'] as String?;
+  }
+
+  /// يتيح إضافة حساب جديد عند كون قائمة الاختيار تجمع أكثر من نوع حساب.
+  Future<String?> _addAccountFromPicker(BuildContext dialogContext) async {
+    final types = _receipt
+        ? VoucherOperationsRepository.receiptAccountTypes
+        : VoucherOperationsRepository.journalAccountTypes;
+    final selectedType = await AppSelectionDialog.show(
+      context: dialogContext,
+      title: 'نوع الحساب المراد إضافته',
+      options: types.map((table) {
+        final type = AccountType.all.firstWhere((item) => item.table == table);
+        return AppSelectionOption(value: table, label: type.label);
+      }).toList(),
+    );
+    if (selectedType == null || !dialogContext.mounted) return null;
+    return _addLookupRecord(selectedType, dialogContext);
+  }
+
   Widget _accountPicker() {
     final options = _availableAccounts.map((r) => AppSelectionOption(
       value: r['key'].toString(), label: r['label'].toString() + ': ' + r['name'].toString(),
@@ -153,6 +187,7 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
       selectedValue: _accountKey,
       selectedText: selected.isEmpty ? null : selected.first['label'].toString() + ': ' + selected.first['name'].toString(),
       options: options, columnHeaders: const ['نوع الحساب', 'اسم الحساب'],
+      onAdd: _busy ? null : _addAccountFromPicker,
       onChanged: (v) => setState(() => _accountKey = v),
       decoration: _dec(_receipt ? 'حساب المقبوضات' : 'الحساب'),
       textStyle: AppInputStyles.inputText.copyWith(fontSize: 18),
@@ -440,6 +475,7 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
             selectedText: _cashBoxName,
             options: (_lookups['cash_boxes'] ?? []).map((r) => AppSelectionOption(
               value: r['id'].toString(), label: r['name'].toString())).toList(),
+            onAdd: _busy ? null : (dialogContext) => _addLookupRecord('cash_boxes', dialogContext),
             onChanged: (v) => setState(() => _cashBoxId = v),
             decoration: _dec('الصندوق'), textStyle: AppInputStyles.inputText.copyWith(fontSize: 18),
           )),
