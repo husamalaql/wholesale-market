@@ -69,6 +69,13 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
     }
   }
 
+  String? get _cashBoxName {
+    for (final row in _lookups['cash_boxes'] ?? const <Map<String, Object?>>[]) {
+      if (row['id'] == _cashBoxId) return row['name']?.toString();
+    }
+    return null;
+  }
+
   String _typeLabel(String type) => const {
     'customers': 'عميل', 'suppliers': 'مورد', 'cash_boxes': 'صندوق',
     'employees': 'بائع', 'revenues': 'إيراد', 'expenses': 'مصروف',
@@ -327,8 +334,7 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
           ]),
           if (_receipt) AppControlSpacing.wrap(AppSelectionField(
             label: 'الصندوق', selectedValue: _cashBoxId,
-            selectedText: _lookups['cash_boxes']?.where((r) => r['id'] == _cashBoxId)
-                .map((r) => r['name'].toString()).firstOrNull,
+            selectedText: _cashBoxName,
             options: (_lookups['cash_boxes'] ?? []).map((r) => AppSelectionOption(
               value: r['id'].toString(), label: r['name'].toString())).toList(),
             onChanged: (v) => setState(() => _cashBoxId = v),
