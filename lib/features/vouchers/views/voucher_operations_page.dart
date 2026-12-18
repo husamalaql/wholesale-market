@@ -210,8 +210,16 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
         confirmText: 'حفظ', cancelText: 'متابعة دون حفظ', type: MessageDialogType.information);
       if (!mounted) return false;
       if (yes) {
-        await _repo.save(id: _recordId, type: widget.type, cashBoxId: _cashBoxId, date: _date, items: _items);
-        _baseline = _snapshot();
+        try {
+          await _repo.save(id: _recordId, type: widget.type, cashBoxId: _cashBoxId,
+            date: _date, items: _items);
+          _baseline = _snapshot();
+        } catch (error) {
+          if (mounted) AppToast.show(context,
+            message: error.toString().replaceFirst('Bad state: ', ''),
+            type: ToastType.error);
+          return false;
+        }
       }
       return true;
     }
@@ -220,7 +228,14 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
         message: 'هل تريد حفظ التغييرات على المسودة الحالية؟',
         confirmText: 'تحديث', cancelText: 'متابعة دون تحديث', type: MessageDialogType.information);
       if (!mounted) return false;
-      if (yes) await _saveDraft(id: _draftId);
+      if (yes) {
+        try {
+          await _saveDraft(id: _draftId);
+        } catch (error) {
+          if (mounted) AppToast.show(context, message: error.toString(), type: ToastType.error);
+          return false;
+        }
+      }
       return true;
     }
     if (!_hasData) return true;
@@ -229,8 +244,13 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
       confirmText: 'حفظ مسودة', cancelText: 'تجاهل', type: MessageDialogType.information);
     if (!mounted) return false;
     if (yes) {
-      await _saveDraft();
-      if (mounted) AppToast.show(context, message: 'تم حفظ المسودة', type: ToastType.success);
+      try {
+        await _saveDraft();
+        if (mounted) AppToast.show(context, message: 'تم حفظ المسودة', type: ToastType.success);
+      } catch (error) {
+        if (mounted) AppToast.show(context, message: error.toString(), type: ToastType.error);
+        return false;
+      }
     }
     return true;
   }
