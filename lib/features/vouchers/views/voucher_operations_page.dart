@@ -97,8 +97,8 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
 
   InputDecoration _dec(String label) => AppInputStyles.decoration(label: label)
       .copyWith(constraints: const BoxConstraints(minHeight: 56, maxHeight: 56));
-  Widget _field(TextEditingController c, String label) => AppControlSpacing.wrap(AppTextFormField(
-    controller: c, label: label, decoration: _dec(label),
+  Widget _field(TextEditingController c, String label, {TextInputType? keyboardType}) => AppControlSpacing.wrap(AppTextFormField(
+    controller: c, label: label, keyboardType: keyboardType, decoration: _dec(label),
     style: AppInputStyles.inputText.copyWith(fontSize: 18),
   ));
   Widget _action(String label, String icon, Color color, VoidCallback? fn) => AppControlSpacing.wrap(
@@ -189,7 +189,16 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
     _amount.text.trim().isNotEmpty || _statement.text.trim().isNotEmpty || _reference.text.trim().isNotEmpty;
 
   Future<void> _saveDraft({String? id}) async {
-    await _repo.saveDraft(id: id, type: widget.type, cashBoxId: _cashBoxId, date: _date, items: _items);
+    final savedId = await _repo.saveDraft(
+      id: id, type: widget.type, cashBoxId: _cashBoxId, date: _date, items: _items,
+    );
+    final saved = await _repo.draftById(savedId, widget.type);
+    if (!mounted) return;
+    setState(() {
+      _draftId = savedId;
+      _recordId = null;
+      if (saved != null) _code = saved['code'] as int?;
+    });
     _baseline = _snapshot();
   }
 
@@ -418,7 +427,7 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
             style: TextStyle(color: AppColors.primary, fontSize: AppStyles.fontSize, fontWeight: FontWeight.w800))),
           _accountPicker(),
           if (!_receipt) AppControlSpacing.wrap(DropdownButtonFormField<String>(
-            value: _side, decoration: _dec('نوع القيد'),
+            initialValue: _side, decoration: _dec('نوع القيد'),
             items: const [
               DropdownMenuItem(value: 'debit', child: Text('مدين')),
               DropdownMenuItem(value: 'credit', child: Text('دائن')),
@@ -426,7 +435,7 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
             onChanged: _busy ? null : (v) { if (v != null) setState(() => _side = v); },
           )),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(flex: 2, child: _field(_amount, 'المبلغ')),
+            Expanded(flex: 2, child: _field(_amount, 'المبلغ', keyboardType: const TextInputType.numberWithOptions(decimal: true))),
             Expanded(flex: 3, child: _field(_statement, 'البيان')),
             Expanded(flex: 2, child: _field(_reference, 'المرجع')),
             AppControlSpacing.wrap(SizedBox(width: 43, height: 56, child: ElevatedButton(
