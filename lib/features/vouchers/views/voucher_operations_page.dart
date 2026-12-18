@@ -421,7 +421,6 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
       ]),
     body: _loading ? const Center(child: CircularProgressIndicator()) :
       SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(9, 1, 9, 3),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Expanded(child: _action('حفظ', 'save', AppColors.primary, _busy ? null : _save)),
@@ -445,17 +444,28 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
           )),
           const Align(alignment: Alignment.centerRight, child: Text('إضافة التفاصيل',
             style: TextStyle(color: AppColors.primary, fontSize: AppStyles.fontSize, fontWeight: FontWeight.w800))),
-          _accountPicker(),
-          if (!_receipt) AppControlSpacing.wrap(DropdownButtonFormField<String>(
-            initialValue: _side, decoration: _dec('نوع القيد'),
-            items: const [
-              DropdownMenuItem(value: 'debit', child: Text('مدين')),
-              DropdownMenuItem(value: 'credit', child: Text('دائن')),
-            ],
-            onChanged: _busy ? null : (v) { if (v != null) setState(() => _side = v); },
-          )),
+          // يضع المبلغ بجوار الحساب في المقبوضات وبجوار نوع القيد في القيود.
+          if (_receipt)
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(flex: 3, child: _accountPicker()),
+              Expanded(flex: 2, child: _field(_amount, 'المبلغ',
+                keyboardType: const TextInputType.numberWithOptions(decimal: true))),
+            ])
+          else
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(flex: 2, child: AppControlSpacing.wrap(DropdownButtonFormField<String>(
+                initialValue: _side, decoration: _dec('نوع القيد'),
+                items: const [
+                  DropdownMenuItem(value: 'debit', child: Text('مدين')),
+                  DropdownMenuItem(value: 'credit', child: Text('دائن')),
+                ],
+                onChanged: _busy ? null : (v) { if (v != null) setState(() => _side = v); },
+              ))),
+              Expanded(flex: 2, child: _field(_amount, 'المبلغ',
+                keyboardType: const TextInputType.numberWithOptions(decimal: true))),
+            ]),
+          if (_receipt) const SizedBox.shrink() else _accountPicker(),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(flex: 2, child: _field(_amount, 'المبلغ', keyboardType: const TextInputType.numberWithOptions(decimal: true))),
             Expanded(flex: 3, child: _field(_statement, 'البيان')),
             Expanded(flex: 2, child: _field(_reference, 'المرجع')),
             AppControlSpacing.wrap(SizedBox(width: 43, height: 56, child: ElevatedButton(
