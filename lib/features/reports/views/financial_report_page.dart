@@ -246,12 +246,7 @@ class _FinancialReportPageState extends State<FinancialReportPage> {
       if (widget.reportType == 'vehicles') ...[
         const SizedBox(height: 8), _vehicleField(),
       ],
-      if (widget.reportType == 'trial' || widget.reportType == 'income')
-        const Padding(padding: EdgeInsets.only(top: 7), child: Text(
-          widget.reportType == 'trial'
-            ? 'يعرض الميزان الحركات المالية المسجلة. التسويات والعمولات غير الممثلة في النظام لن تظهر ضمنه.'
-            : 'يجمع الإيرادات المسجلة بالقيود والمصروفات العامة؛ وقد يتكرر المصروف إذا سجل كعملية وكقيد يدوي معاً.',
-          textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.textSecondary))),
+      _scopeNote(),
       const SizedBox(height: 8),
       SizedBox(width: double.infinity, child: ElevatedButton.icon(
         onPressed: _loading ? null : _loadReport,
@@ -275,6 +270,26 @@ class _FinancialReportPageState extends State<FinancialReportPage> {
   double _sum(String key) => _rows.fold<double>(
     0, (sum, row) => sum + ((row[key] as num?)?.toDouble() ?? 0),
   );
+
+  /// يوضح حدود البيانات المحاسبية المتاحة لكل تقرير حتى لا تُفهم النتائج على أنها تسويات مكتملة.
+  Widget _scopeNote() {
+    String? message;
+    if (widget.reportType == 'trial') {
+      message = 'يعرض الميزان الحركات المالية المسجلة. التسويات والعمولات غير الممثلة في النظام لن تظهر ضمنه.';
+    } else if (widget.reportType == 'income') {
+      message = 'الإيرادات من قيود حسابات الإيرادات، والمصروفات من العمليات العامة والقيود. مبيعات الموردين ليست إيراداً للوكالة، وقد يتكرر المصروف إذا سجل في المصدرين.';
+    } else if (widget.reportType == 'vehicles') {
+      message = 'صافي المستحق = صافي المبيعات ناقص مصروف المركبة؛ ولا يشمل السلف أو العمولات غير المسجلة كتسويات.';
+    } else if ((widget.reportType == 'group' || widget.reportType == 'account') && _group == 'suppliers') {
+      message = 'رصيد المورد مبني على مبيعات مركباته ومردوداتها ومصروفاتها والقيود؛ ولا يشمل السلف أو الدفعات غير المسجلة.';
+    }
+    if (message == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      child: Text(message, textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+    );
+  }
 
   Widget _summary() {
     if (_rows.isEmpty) return const SizedBox.shrink();
