@@ -183,7 +183,7 @@ class _VoucherOperationsTablePageState extends State<VoucherOperationsTablePage>
         )..layout(maxWidth: width * .35);
         datePainter.paint(canvas, const ui.Offset(margin, 25));
 
-        canvas.drawRect(const ui.Rect.fromLTWH(margin, tableTop, width, rowHeight),
+        canvas.drawRect(ui.Rect.fromLTWH(margin, tableTop, width, rowHeight),
             ui.Paint()..color = const ui.Color(0xFF145C43));
         for (var i = 0; i < headers.length; i++) {
           drawText(headers[i], pageWidth - margin - (i + 1) * columnWidth, tableTop,
