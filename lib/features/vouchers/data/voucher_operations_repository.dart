@@ -227,11 +227,9 @@ class VoucherOperationsRepository {
     final table = type == 'receipt' ? 'receipts' : 'journal_entries';
     final itemTable = type == 'receipt' ? 'receipt_items' : 'journal_entry_items';
     final foreign = type == 'receipt' ? 'receipt_id' : 'journal_entry_id';
-    final rows = await db.rawQuery('''
-      SELECT h.*, cb.name AS cash_box_name
-      FROM $table h LEFT JOIN cash_boxes cb ON cb.id = h.cash_box_id
-      WHERE h.id = ?
-    ''', [id]);
+    final rows = type == 'receipt'
+        ? await db.rawQuery('SELECT h.*, cb.name AS cash_box_name FROM $table h LEFT JOIN cash_boxes cb ON cb.id = h.cash_box_id WHERE h.id = ?', [id])
+        : await db.query(table, where: 'id = ?', whereArgs: [id]);
     if (rows.isEmpty) return null;
     final result = Map<String, Object?>.from(rows.first);
     result['items'] = await db.query(itemTable, where: '$foreign = ?', whereArgs: [id], orderBy: 'code');
@@ -242,11 +240,9 @@ class VoucherOperationsRepository {
     final db = await _database.database;
     final table = type == 'receipt' ? 'receipt_drafts' : 'journal_entry_drafts';
     final itemTable = type == 'receipt' ? 'receipt_draft_items' : 'journal_entry_draft_items';
-    final rows = await db.rawQuery('''
-      SELECT h.*, cb.name AS cash_box_name
-      FROM $table h LEFT JOIN cash_boxes cb ON cb.id = h.cash_box_id
-      WHERE h.id = ?
-    ''', [id]);
+    final rows = type == 'receipt'
+        ? await db.rawQuery('SELECT h.*, cb.name AS cash_box_name FROM $table h LEFT JOIN cash_boxes cb ON cb.id = h.cash_box_id WHERE h.id = ?', [id])
+        : await db.query(table, where: 'id = ?', whereArgs: [id]);
     if (rows.isEmpty) return null;
     final result = Map<String, Object?>.from(rows.first);
     result['items'] = await db.query(itemTable, where: 'draft_id = ?', whereArgs: [id], orderBy: 'code');
@@ -258,15 +254,17 @@ class VoucherOperationsRepository {
     final table = type == 'receipt' ? 'receipts' : 'journal_entries';
     final itemTable = type == 'receipt' ? 'receipt_items' : 'journal_entry_items';
     final foreign = type == 'receipt' ? 'receipt_id' : 'journal_entry_id';
+    final boxJoin = type == 'receipt' ? 'LEFT JOIN cash_boxes cb ON cb.id = h.cash_box_id' : '';
+    final boxName = type == 'receipt' ? 'cb.name AS cash_box_name,' : '';
     return db.rawQuery('''
-      SELECT h.*, cb.name AS cash_box_name,
+      SELECT h.*, $boxName
         (SELECT GROUP_CONCAT(i.account_name, '، ') FROM $itemTable i
          WHERE i.$foreign = h.id) AS account_names,
         (SELECT GROUP_CONCAT(i.statement, '، ') FROM $itemTable i
          WHERE i.$foreign = h.id AND COALESCE(i.statement, '') != '') AS statements,
         (SELECT GROUP_CONCAT(i.reference, '، ') FROM $itemTable i
          WHERE i.$foreign = h.id AND COALESCE(i.reference, '') != '') AS references_text
-      FROM $table h LEFT JOIN cash_boxes cb ON cb.id = h.cash_box_id
+      FROM $table h $boxJoin
       ORDER BY h.code DESC
     ''');
   }
@@ -275,19 +273,21 @@ class VoucherOperationsRepository {
     final db = await _database.database;
     final table = type == 'receipt' ? 'receipt_drafts' : 'journal_entry_drafts';
     final itemTable = type == 'receipt' ? 'receipt_draft_items' : 'journal_entry_draft_items';
+    final boxJoin = type == 'receipt' ? 'LEFT JOIN cash_boxes cb ON cb.id = h.cash_box_id' : '';
+    final boxName = type == 'receipt' ? 'cb.name AS cash_box_name,' : '';
+    final journalTotals = type == 'journal'
+        ? ",(SELECT COALESCE(SUM(CASE WHEN i.side = 'debit' THEN i.amount ELSE 0 END), 0) FROM $itemTable i WHERE i.draft_id = h.id) AS total_debit, (SELECT COALESCE(SUM(CASE WHEN i.side = 'credit' THEN i.amount ELSE 0 END), 0) FROM $itemTable i WHERE i.draft_id = h.id) AS total_credit"
+        : '';
     return db.rawQuery('''
-      SELECT h.*, cb.name AS cash_box_name,
+      SELECT h.*, $boxName
         (SELECT GROUP_CONCAT(i.account_name, '، ') FROM $itemTable i WHERE i.draft_id = h.id) AS account_names,
         (SELECT GROUP_CONCAT(i.statement, '، ') FROM $itemTable i
          WHERE i.draft_id = h.id AND COALESCE(i.statement, '') != '') AS statements,
         (SELECT GROUP_CONCAT(i.reference, '، ') FROM $itemTable i
          WHERE i.draft_id = h.id AND COALESCE(i.reference, '') != '') AS references_text,
-        (SELECT COALESCE(SUM(i.amount), 0) FROM $itemTable i WHERE i.draft_id = h.id) AS total_amount,
-        (SELECT COALESCE(SUM(CASE WHEN i.side = 'debit' THEN i.amount ELSE 0 END), 0)
-         FROM $itemTable i WHERE i.draft_id = h.id) AS total_debit,
-        (SELECT COALESCE(SUM(CASE WHEN i.side = 'credit' THEN i.amount ELSE 0 END), 0)
-         FROM $itemTable i WHERE i.draft_id = h.id) AS total_credit
-      FROM $table h LEFT JOIN cash_boxes cb ON cb.id = h.cash_box_id
+        (SELECT COALESCE(SUM(i.amount), 0) FROM $itemTable i WHERE i.draft_id = h.id) AS total_amount
+        $journalTotals
+      FROM $table h $boxJoin
       ORDER BY h.code DESC
     ''');
   }
