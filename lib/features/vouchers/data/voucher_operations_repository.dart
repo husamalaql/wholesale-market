@@ -102,8 +102,9 @@ class VoucherOperationsRepository {
         }
       }
     }
+    if (!total.isFinite) throw StateError('إجمالي المبلغ خارج النطاق المسموح');
     if (type == 'journal') {
-      if (debit <= 0 || credit <= 0) {
+      if (!debit.isFinite || !credit.isFinite || debit <= 0 || credit <= 0) {
         throw StateError('يجب إدخال مبالغ في المدين والدائن');
       }
       if ((debit - credit).abs() > 0.000001) {
