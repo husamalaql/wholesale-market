@@ -10,6 +10,7 @@ import '../../../core/theme/app_toast_styles.dart';
 import '../data/message_center_repository.dart';
 import '../services/sms_gateway_service.dart';
 import '../services/whatsapp_gateway_service.dart';
+import 'whatsapp_settings_page.dart';
 
 /// تعرض مستلمي الرسائل وتتيح معاينة الرسائل وإرسالها وتسجيل نتائجها.
 class MessageComposerPage extends StatefulWidget {
