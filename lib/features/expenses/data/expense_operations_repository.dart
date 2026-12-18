@@ -394,8 +394,11 @@ class ExpenseOperationsRepository {
         - COALESCE((
           SELECT SUM(eo.total_amount) FROM expense_operations eo
           WHERE eo.expense_type = 'general' AND eo.cash_box_id = ?
-        ), 0) AS balance
-    ''', [cashBoxId, cashBoxId, cashBoxId, cashBoxId]);
+        ), 0)
+        + COALESCE((SELECT SUM(r.total_amount) FROM receipts r WHERE r.cash_box_id = ?), 0)
+        + COALESCE((SELECT SUM(CASE WHEN ji.side = 'debit' THEN ji.amount ELSE -ji.amount END)
+          FROM journal_entry_items ji WHERE ji.account_type = 'cash_boxes' AND ji.account_id = ?), 0) AS balance
+    ''', [cashBoxId, cashBoxId, cashBoxId, cashBoxId, cashBoxId, cashBoxId]);
     return (rows.first['balance'] as num).toDouble();
   }
 }
