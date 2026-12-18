@@ -147,7 +147,7 @@ class FinancialReportsRepository {
       case 'revenues':
         sql = '''
           SELECT a.id, a.code, a.name, 'الإيرادات' AS group_name,
-            -$journal AS signed_balance
+            $journal AS signed_balance
           FROM revenues a ORDER BY a.code
         ''';
         args = [to];
@@ -204,7 +204,7 @@ class FinancialReportsRepository {
     final result = <Map<String, Object?>>[];
     for (final movement in all) {
       final rawAmount = (movement['signed_amount'] as num?)?.toDouble() ?? 0;
-      final amount = type == 'revenues' ? -rawAmount : rawAmount;
+      final amount = rawAmount;
       if (movement['date'].toString().compareTo(fromText) < 0) {
         balance += amount;
         continue;
