@@ -469,7 +469,7 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
       const SizedBox(width: 105, child: Center(child: Text('المبلغ'))),
       Expanded(flex: 2, child: Center(child: Text('البيان', style: AppVehicleTableStyles.headerText))),
       Expanded(flex: 2, child: Center(child: Text('المرجع', style: AppVehicleTableStyles.headerText))),
-      const SizedBox(width: 42, child: Center(child: Text('حذف', style: AppVehicleTableStyles.headerText))),
+      SizedBox(width: 42, child: Center(child: Text('حذف', style: AppVehicleTableStyles.headerText))),
     ]));
 
   Widget _tableRow(int i) {
