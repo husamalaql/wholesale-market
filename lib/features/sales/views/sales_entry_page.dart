@@ -475,7 +475,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     try {
       final wasEditing = _editing;
       final draftId = _draftId;
-      final id = await _repository.save(
+      await _repository.save(
         id: _recordId,
         draftId: draftId,
         code: draftId == null ? _code : null,
