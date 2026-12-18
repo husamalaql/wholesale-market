@@ -129,10 +129,20 @@ class FinancialReportsRepository {
       case 'suppliers':
         sql = '''
           SELECT a.id, a.code, a.name, 'الموردون' AS group_name,
-            $journal AS signed_balance
+            COALESCE((SELECT SUM(sa.total_amount) FROM sales sa
+              JOIN vehicles v ON v.id=sa.vehicle_id
+              WHERE v.supplier_id=a.id AND substr(sa.date,1,10)<=?),0) * -1
+            + COALESCE((SELECT SUM(sr.total_amount) FROM sales_returns sr
+              JOIN sales sa ON sa.id=sr.sales_id JOIN vehicles v ON v.id=sa.vehicle_id
+              WHERE v.supplier_id=a.id AND substr(sr.date,1,10)<=?),0)
+            + COALESCE((SELECT SUM(eoi.amount) FROM expense_operation_items eoi
+              JOIN expense_operations eo ON eo.id=eoi.operation_id
+              JOIN vehicles v ON v.id=eo.vehicle_id
+              WHERE eo.expense_type='truck' AND v.supplier_id=a.id AND substr(eo.date,1,10)<=?),0)
+            + $journal AS signed_balance
           FROM suppliers a ORDER BY a.code
         ''';
-        args = [to];
+        args = [to, to, to, to];
         break;
       case 'revenues':
         sql = '''
@@ -267,6 +277,22 @@ class FinancialReportsRepository {
           FROM receipts r WHERE r.cash_box_id=? AND substr(r.date,1,10)<=?''',
           [accountId, through]);
         break;
+      case 'suppliers':
+        await add('''SELECT v.supplier_id AS account_id, substr(sa.date,1,10) AS date, sa.code,
+          'مبيعات مركبة' AS description, -sa.total_amount AS signed_amount
+          FROM sales sa JOIN vehicles v ON v.id=sa.vehicle_id
+          WHERE v.supplier_id=? AND substr(sa.date,1,10)<=?''', [accountId, through]);
+        await add('''SELECT v.supplier_id AS account_id, substr(sr.date,1,10) AS date, sr.code,
+          'مردود مبيعات' AS description, sr.total_amount AS signed_amount
+          FROM sales_returns sr JOIN sales sa ON sa.id=sr.sales_id JOIN vehicles v ON v.id=sa.vehicle_id
+          WHERE v.supplier_id=? AND substr(sr.date,1,10)<=?''', [accountId, through]);
+        await add('''SELECT v.supplier_id AS account_id, substr(eo.date,1,10) AS date, eo.code,
+          'مصروف مركبة' AS description, eoi.amount AS signed_amount
+          FROM expense_operation_items eoi JOIN expense_operations eo ON eo.id=eoi.operation_id
+          JOIN vehicles v ON v.id=eo.vehicle_id
+          WHERE eo.expense_type='truck' AND v.supplier_id=? AND substr(eo.date,1,10)<=?''',
+          [accountId, through]);
+        break;
       case 'employees':
         await add('''SELECT ri.account_id, substr(r.date,1,10) AS date, r.code,
           'سند قبض من الموظف' AS description, -ri.amount AS signed_amount
@@ -275,7 +301,7 @@ class FinancialReportsRepository {
           [accountId, through]);
         break;
       case 'expenses':
-        await add('''SELECT eo.id AS account_id, substr(eo.date,1,10) AS date, eo.code,
+        await add('''SELECT eoi.expense_id AS account_id, substr(eo.date,1,10) AS date, eo.code,
           'مصروف عام' AS description, eoi.amount AS signed_amount
           FROM expense_operation_items eoi JOIN expense_operations eo ON eo.id=eoi.operation_id
           WHERE eoi.expense_id=? AND eo.expense_type='general' AND substr(eo.date,1,10)<=?''',
