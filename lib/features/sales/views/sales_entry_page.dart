@@ -390,6 +390,49 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
     }
   }
 
+  // يجهز فاتورة جديدة بعد نجاح الحفظ مع إبقاء الموظف والمركبة المختارين.
+  Future<void> _resetAfterSave({
+    required String employeeId,
+    required String vehicleId,
+  }) async {
+    setState(() {
+      _recordId = null;
+      _draftId = null;
+      _baselineSnapshot = null;
+      _salesItems = [];
+      _availableItems = [];
+      _employeeId = employeeId;
+      _vehicleId = vehicleId;
+      _vehicleItemId = null;
+      _accountId = null;
+      _accountSearch.clear();
+      _reference.clear();
+      _statement.clear();
+      _quantity.clear();
+      _sellingPrice.clear();
+      _date = DateTime.now();
+      _saleType = 'deferred';
+      _loading = true;
+    });
+    try {
+      final results = await Future.wait([
+        _repository.nextCode(),
+        _repository.all(),
+        _repository.availableItems(vehicleId),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _code = results[0] as int;
+        _records = results[1] as List<Map<String, Object?>>;
+        _availableItems = results[2] as List<Map<String, Object?>>;
+        _loading = false;
+      });
+      _captureBaseline();
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   Future<void> _save() async {
     if (_busy) return;
     if (_editing && !_hasChanges) {
@@ -448,7 +491,7 @@ class _SalesEntryPageState extends State<SalesEntryPage> {
       );
       if (!mounted) return;
       _draftId = null;
-      await _loadRecord(id);
+      await _resetAfterSave(employeeId: _employeeId!, vehicleId: _vehicleId!);
       if (!mounted) return;
       AppToast.show(
         context,
