@@ -74,7 +74,7 @@ class _FinancialReportPageState extends State<FinancialReportPage> {
         return const [
           ('الكود', 'code'), ('رقم المركبة', 'vehicle_number'), ('المورد', 'supplier_name'),
           ('التاريخ', 'date'), ('الكمية الواردة', 'original_quantity'),
-          ('صافي المباع', 'sold_quantity'), ('مرتجع المورد', 'returned_quantity'),
+          ('صافي المباع', 'sold_quantity'), ('مرتجع المورد', 'returned_quantity'), ('المتبقي', 'remaining_quantity'),
           ('صافي المبيعات', 'net_sales'), ('مصروف المركبة', 'truck_expenses'),
           ('صافي المستحق', 'net_due'), ('الحالة', 'closure_status'),
         ];
@@ -133,6 +133,9 @@ class _FinancialReportPageState extends State<FinancialReportPage> {
             ...row,
             'net_due': ((row['net_sales'] as num?)?.toDouble() ?? 0) -
                 ((row['truck_expenses'] as num?)?.toDouble() ?? 0),
+            'remaining_quantity': ((row['original_quantity'] as num?)?.toDouble() ?? 0) -
+                ((row['sold_quantity'] as num?)?.toDouble() ?? 0) -
+                ((row['returned_quantity'] as num?)?.toDouble() ?? 0),
           }).toList();
           break;
         case 'trial':
@@ -243,9 +246,11 @@ class _FinancialReportPageState extends State<FinancialReportPage> {
       if (widget.reportType == 'vehicles') ...[
         const SizedBox(height: 8), _vehicleField(),
       ],
-      if (widget.reportType == 'trial')
+      if (widget.reportType == 'trial' || widget.reportType == 'income')
         const Padding(padding: EdgeInsets.only(top: 7), child: Text(
-          'يعرض الميزان الحركات المالية المسجلة في قاعدة البيانات. بعض التسويات والعمولات غير الممثلة في النظام لن تظهر ضمنه.',
+          widget.reportType == 'trial'
+            ? 'يعرض الميزان الحركات المالية المسجلة. التسويات والعمولات غير الممثلة في النظام لن تظهر ضمنه.'
+            : 'يجمع الإيرادات المسجلة بالقيود والمصروفات العامة؛ وقد يتكرر المصروف إذا سجل كعملية وكقيد يدوي معاً.',
           textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.textSecondary))),
       const SizedBox(height: 8),
       SizedBox(width: double.infinity, child: ElevatedButton.icon(
