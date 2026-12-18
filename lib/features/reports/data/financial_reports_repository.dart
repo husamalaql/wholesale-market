@@ -72,7 +72,6 @@ class FinancialReportsRepository {
   Future<List<Map<String, Object?>>> _balanceRows(
     Database db, String type, String from, String to,
   ) async {
-    final dateFilter = "substr(%s, 1, 10) >= ? AND substr(%s, 1, 10) <= ?";
     final journal = '''
       COALESCE((SELECT SUM(CASE WHEN ji.side = 'debit' THEN ji.amount ELSE -ji.amount END)
         FROM journal_entry_items ji JOIN journal_entries j ON j.id = ji.journal_entry_id
