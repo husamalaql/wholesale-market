@@ -168,6 +168,14 @@ class AccountsRepository {
           - COALESCE((
             SELECT SUM(eo.total_amount) FROM expense_operations eo
             WHERE eo.expense_type = 'general' AND eo.cash_box_id = cb.id
+          ), 0)
+          + COALESCE((
+            SELECT SUM(r.total_amount) FROM receipts r WHERE r.cash_box_id = cb.id
+          ), 0)
+          + COALESCE((
+            SELECT SUM(CASE WHEN ji.side = 'debit' THEN ji.amount ELSE -ji.amount END)
+            FROM journal_entry_items ji
+            WHERE ji.account_type = 'cash_boxes' AND ji.account_id = cb.id
           ), 0) AS current_balance,
           (SELECT currency_symbol FROM institutions LIMIT 1) AS currency_symbol
         FROM cash_boxes cb
