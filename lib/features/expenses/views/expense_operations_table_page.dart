@@ -47,7 +47,7 @@ class _ExpenseOperationsTablePageState extends State<ExpenseOperationsTablePage>
 
   bool get _general => widget.type == 'general';
   String get _baseTitle => _general ? 'المصروفات العامة' : 'مصروفات المركبات';
-  String get _pageTitle => '\${_showDrafts ? 'مسودات' : 'سجل'} $_baseTitle';
+  String get _pageTitle => '${_showDrafts ? 'مسودات' : 'سجل'} $_baseTitle';
 
   @override
   void initState() {
@@ -120,7 +120,7 @@ class _ExpenseOperationsTablePageState extends State<ExpenseOperationsTablePage>
   String _dateText(Object? value) {
     final date = DateTime.tryParse(value?.toString() ?? '');
     if (date == null) return '—';
-    return '\${date.year.toString().padLeft(4, '0')}/\${date.month.toString().padLeft(2, '0')}/\${date.day.toString().padLeft(2, '0')}';
+    return '${date.year.toString().padLeft(4, '0')}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}';
   }
 
   /// يعرض اسم يوم العملية منفصلاً عن تاريخها.
@@ -133,7 +133,7 @@ class _ExpenseOperationsTablePageState extends State<ExpenseOperationsTablePage>
   String _timeText(Object? value) {
     final parts = (value ?? '').toString().split(':');
     if (parts.length < 2) return '—';
-    return '\${parts[0].padLeft(2, '0')}:\${parts[1].padLeft(2, '0')}';
+    return '${parts[0].padLeft(2, '0')}:${parts[1].padLeft(2, '0')}';
   }
 
   String _statement(Map<String, Object?> row) =>
@@ -153,7 +153,7 @@ class _ExpenseOperationsTablePageState extends State<ExpenseOperationsTablePage>
         ]
       : [
           row['code'],
-          row['vehicle_code'] == null ? row['vehicle_number'] : '\${row['vehicle_code']} - \${row['vehicle_number'] ?? ''}',
+          row['vehicle_code'] == null ? row['vehicle_number'] : '${row['vehicle_code']} - ${row['vehicle_number'] ?? ''}',
           row['supplier_name'], row['employee_name'], row['expense_names'],
           AppNumberFormat.format(row['total_amount']), _reference(row), _statement(row),
           _weekdayText(row['date']), _dateText(row['date']), _timeText(row['time']),
@@ -199,7 +199,7 @@ class _ExpenseOperationsTablePageState extends State<ExpenseOperationsTablePage>
     final columnWidth = width / headers.length;
     final pageCount = (_visible.length / rowsPerPage).ceil();
     final now = DateTime.now();
-    final stamp = '\${now.year}/\${now.month.toString().padLeft(2, '0')}/\${now.day.toString().padLeft(2, '0')}';
+    final stamp = '${now.year}/${now.month.toString().padLeft(2, '0')}/${now.day.toString().padLeft(2, '0')}';
     final document = pw.Document();
 
     for (var page = 0; page < pageCount; page++) {
@@ -240,7 +240,7 @@ class _ExpenseOperationsTablePageState extends State<ExpenseOperationsTablePage>
       )..layout(maxWidth: width * .35);
       datePainter.paint(canvas, const ui.Offset(margin, 25));
 
-      canvas.drawRect(const ui.Rect.fromLTWH(margin, tableTop, width, rowHeight),
+      canvas.drawRect(ui.Rect.fromLTWH(margin, tableTop, width, rowHeight),
           ui.Paint()..color = const ui.Color(0xFF145C43));
       for (var i = 0; i < headers.length; i++) {
         drawText(headers[i], pageWidth - margin - (i + 1) * columnWidth, tableTop,
@@ -270,7 +270,7 @@ class _ExpenseOperationsTablePageState extends State<ExpenseOperationsTablePage>
         canvas.drawLine(ui.Offset(x, tableTop), ui.Offset(x, bottom), border);
       }
       final footer = TextPainter(
-        text: TextSpan(text: 'صفحة \${page + 1} من $pageCount', style: const TextStyle(
+        text: TextSpan(text: 'صفحة ${page + 1} من $pageCount', style: const TextStyle(
           color: ui.Color(0xFF68757A), fontSize: 8,
         )),
         textDirection: TextDirection.rtl,
