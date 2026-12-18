@@ -97,31 +97,36 @@ jobs:
       - name: Run tests
         run: flutter test
 
-      - name: Build and publish Shorebird Android release
+      - name: Retrieve APK from the existing Shorebird release and sign it
         shell: bash
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           APK="build/app/outputs/flutter-apk/app-release.apk"
-          set +e
-          RELEASE_OUTPUT="$(shorebird release android --artifact apk --target-platform android-arm64 --flutter-version 3.47.9 2>&1)"
-          RELEASE_STATUS=$?
-          set -e
-          printf '%s\\n' "$RELEASE_OUTPUT"
-          if [ "$RELEASE_STATUS" -ne 0 ]; then
-            if grep -Fq "existing android release for version 1.0.0+5011" <<< "$RELEASE_OUTPUT"; then
-              echo "Shorebird base release already exists; rebuilding the same version without publishing a duplicate."
-              set +e
-              DRY_RUN_OUTPUT="$(shorebird release android --artifact apk --target-platform android-arm64 --flutter-version 3.47.9 --dry-run 2>&1)"
-              DRY_RUN_STATUS=$?
-              set -e
-              printf '%s\\n' "$DRY_RUN_OUTPUT"
-              if [ "$DRY_RUN_STATUS" -ne 0 ] && ! grep -Fq "existing android release for version 1.0.0+5010" <<< "$DRY_RUN_OUTPUT"; then
-                exit "$DRY_RUN_STATUS"
-              fi
-            else
-              exit "$RELEASE_STATUS"
-            fi
+          touch "$RUNNER_TEMP/apk-search-start"
+          shorebird releases get-apks --release-version "1.0.0+5013" --no-universal
+          mapfile -t APKS < <(find "$GITHUB_WORKSPACE" -type f -name '*.apk' -newer "$RUNNER_TEMP/apk-search-start" -not -path '*/.pub-cache/*' | sort)
+          if [ "${#APKS[@]}" -eq 0 ]; then
+            echo "::error::Shorebird did not return an APK for release 1.0.0+5013"
+            exit 1
           fi
+          SOURCE_APK=""
+          for candidate in "${APKS[@]}"; do
+            if unzip -Z1 "$candidate" | grep -q '^lib/arm64-v8a/'; then
+              SOURCE_APK="$candidate"
+              break
+            fi
+          done
+          test -n "$SOURCE_APK" || { echo "::error::No ARM64 APK was returned"; exit 1; }
+          ZIPALIGN="$(find "$ANDROID_HOME/build-tools" -name zipalign -type f | sort -V | tail -n 1)"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          mkdir -p "$(dirname "$APK")"
+          "$ZIPALIGN" -f -v 4 "$SOURCE_APK" "$RUNNER_TEMP/aligned.apk"
+          "$APKSIGNER" sign --ks android/app/release-key.jks --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$APK" "$RUNNER_TEMP/aligned.apk"
+          "$APKSIGNER" verify --verbose "$APK"
           test -s "$APK"
 
       - name: Verify APK package, version, architecture, Shorebird metadata, and signature
@@ -168,6 +173,7 @@ jobs:
       - name: Create GitHub Release and upload signed APK
         uses: softprops/action-gh-release@v2
         with:
+          token: ${{ github.token }}
           tag_name: v${{ steps.verify.outputs.app_version }}
           target_commitish: ${{ github.sha }}
           name: سوق الجملة ${{ steps.verify.outputs.app_version }} (ARM64)
