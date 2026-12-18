@@ -33,6 +33,7 @@ import '../../expenses/views/expense_operations_page.dart';
 import '../../sales/views/sales_entry_page.dart';
 import '../../sales/views/sales_return_entry_page.dart';
 import '../../vouchers/views/voucher_operations_page.dart';
+import '../../reports/views/financial_report_page.dart';
 
 /// يحدد شاشة التأسيس أو الدخول بحسب محتويات قاعدة البيانات والجهاز الحالي.
 class HomePage extends StatefulWidget {
@@ -737,6 +738,11 @@ class _HomePageState extends State<HomePage> {
           onOpenJournals: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => const VoucherOperationsPage(type: 'journal'),
+            ),
+          ),
+          onOpenReport: (reportType) => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => FinancialReportPage(reportType: reportType),
             ),
           ),
         ),
