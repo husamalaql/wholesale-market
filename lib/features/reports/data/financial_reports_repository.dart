@@ -86,7 +86,7 @@ class FinancialReportsRepository {
         sql = '''
           SELECT a.id, a.code, a.name, 'العملاء' AS group_name,
             COALESCE((SELECT SUM(CASE WHEN ob.balance_side='credit' THEN -ob.amount ELSE ob.amount END)
-              FROM customer_opening_balances ob WHERE ob.customer_id=a.id),0)
+              FROM customer_opening_balances ob WHERE ob.customer_id=a.id AND ob.currency_name=(SELECT currency_name FROM institutions LIMIT 1) AND ob.currency_symbol=(SELECT currency_symbol FROM institutions LIMIT 1)),0)
             + COALESCE((SELECT SUM(s.total_amount) FROM sales s
               WHERE s.account_id=a.id AND s.sale_type='deferred' AND substr(s.date,1,10)<=?),0)
             - COALESCE((SELECT SUM(sr.total_amount) FROM sales_returns sr JOIN sales s ON s.id=sr.sales_id
@@ -102,7 +102,7 @@ class FinancialReportsRepository {
         sql = '''
           SELECT a.id, a.code, a.name, 'الصناديق' AS group_name,
             COALESCE((SELECT SUM(CASE WHEN ob.balance_side='credit' THEN -ob.amount ELSE ob.amount END)
-              FROM cash_box_opening_balances ob WHERE ob.cash_box_id=a.id),0)
+              FROM cash_box_opening_balances ob WHERE ob.cash_box_id=a.id AND ob.currency_name=(SELECT currency_name FROM institutions LIMIT 1) AND ob.currency_symbol=(SELECT currency_symbol FROM institutions LIMIT 1)),0)
             + COALESCE((SELECT SUM(s.total_amount) FROM sales s
               WHERE s.account_id=a.id AND s.sale_type='cash' AND substr(s.date,1,10)<=?),0)
             - COALESCE((SELECT SUM(sr.total_amount) FROM sales_returns sr JOIN sales s ON s.id=sr.sales_id
@@ -159,27 +159,21 @@ class FinancialReportsRepository {
     }
     // تحسب الأرصدة حتى نهاية الفترة، ثم يعاد احتساب رصيد بداية الفترة من تاريخها.
     final balances = await db.rawQuery(sql, args);
-    final opening = await _openingBalancesBefore(db, type, from);
+    final previousDate = DateTime.parse(from).subtract(const Duration(days: 1));
+    final previousText = _date(previousDate);
+    final openingRows = await db.rawQuery(sql, List<Object?>.filled(args.length, previousText));
+    final opening = <String, double>{
+      for (final row in openingRows)
+        row['id'].toString(): (row['signed_balance'] as num?)?.toDouble() ?? 0,
+    };
     return balances.map((row) {
       final item = Map<String, Object?>.from(row);
       final signed = (item['signed_balance'] as num?)?.toDouble() ?? 0;
-      final before = opening['${type}:${item['id']}'] ?? 0;
+      final before = opening[item['id'].toString()] ?? 0;
       item['opening_balance'] = before;
       item['period_balance'] = signed - before;
       return item;
     }).toList();
-  }
-
-  Future<Map<String, double>> _openingBalancesBefore(
-    Database db, String type, String from,
-  ) async {
-    final all = await _accountMovements(db, type, null, from, includeOpening: true);
-    final result = <String, double>{};
-    for (final row in all) {
-      final id = row['account_id'].toString();
-      result[id] = (result[id] ?? 0) + ((row['signed_amount'] as num?)?.toDouble() ?? 0);
-    }
-    return {'${type}:${''}': 0, ...result.map((k, v) => MapEntry('${type}:$k', v))};
   }
 
   Future<List<Map<String, Object?>>> accountStatement({
@@ -199,7 +193,8 @@ class FinancialReportsRepository {
     var balance = 0.0;
     final result = <Map<String, Object?>>[];
     for (final movement in all) {
-      final amount = (movement['signed_amount'] as num?)?.toDouble() ?? 0;
+      final rawAmount = (movement['signed_amount'] as num?)?.toDouble() ?? 0;
+      final amount = type == 'revenues' ? -rawAmount : rawAmount;
       if (movement['date'].toString().compareTo(fromText) < 0) {
         balance += amount;
         continue;
@@ -229,12 +224,12 @@ class FinancialReportsRepository {
     if (type == 'customers' && includeOpening) {
       await add('''SELECT customer_id AS account_id, '0000-01-01' AS date, 0 AS code,
         'رصيد افتتاحي' AS description, CASE WHEN balance_side='credit' THEN -amount ELSE amount END AS signed_amount
-        FROM customer_opening_balances WHERE customer_id = ?''', [accountId]);
+        FROM customer_opening_balances WHERE customer_id = ? AND currency_name=(SELECT currency_name FROM institutions LIMIT 1) AND currency_symbol=(SELECT currency_symbol FROM institutions LIMIT 1)''', [accountId]);
     }
     if (type == 'cash_boxes' && includeOpening) {
       await add('''SELECT cash_box_id AS account_id, '0000-01-01' AS date, 0 AS code,
         'رصيد افتتاحي' AS description, CASE WHEN balance_side='credit' THEN -amount ELSE amount END AS signed_amount
-        FROM cash_box_opening_balances WHERE cash_box_id = ?''', [accountId]);
+        FROM cash_box_opening_balances WHERE cash_box_id = ? AND currency_name=(SELECT currency_name FROM institutions LIMIT 1) AND currency_symbol=(SELECT currency_symbol FROM institutions LIMIT 1)''', [accountId]);
     }
     switch (type) {
       case 'customers':
