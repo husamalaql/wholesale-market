@@ -78,7 +78,10 @@ class AuthDatabase {
           await _createExpenseDraftTables(db);
         }
         if (oldVersion < 17) await _migrateExpenseItemDescriptions(db);
-        if (oldVersion < 18) await _createVoucherTables(db);
+        if (oldVersion < 18) {
+          await _createVoucherTables(db);
+          await _createInstitutionCurrencyLockTrigger(db);
+        }
       },
     );
     return _database!;
@@ -114,6 +117,10 @@ class AuthDatabase {
         EXISTS (SELECT 1 FROM vehicle_closures LIMIT 1) OR
         EXISTS (SELECT 1 FROM expense_operations LIMIT 1) OR
         EXISTS (SELECT 1 FROM expense_drafts LIMIT 1) OR
+        EXISTS (SELECT 1 FROM receipts LIMIT 1) OR
+        EXISTS (SELECT 1 FROM receipt_drafts LIMIT 1) OR
+        EXISTS (SELECT 1 FROM journal_entries LIMIT 1) OR
+        EXISTS (SELECT 1 FROM journal_entry_drafts LIMIT 1) OR
         EXISTS (SELECT 1 FROM customer_opening_balances LIMIT 1) OR
         EXISTS (SELECT 1 FROM cash_box_opening_balances LIMIT 1)
       )
