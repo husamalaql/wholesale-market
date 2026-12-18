@@ -183,6 +183,7 @@ class _VoucherOperationsTablePageState extends State<VoucherOperationsTablePage>
         )..layout(maxWidth: width * .35);
         datePainter.paint(canvas, const ui.Offset(margin, 25));
 
+        // يرسم إطار الجدول بأبعاد محسوبة وفق عرض الصفحة وهوامشها.
         canvas.drawRect(ui.Rect.fromLTWH(margin, tableTop, width, rowHeight),
             ui.Paint()..color = const ui.Color(0xFF145C43));
         for (var i = 0; i < headers.length; i++) {
