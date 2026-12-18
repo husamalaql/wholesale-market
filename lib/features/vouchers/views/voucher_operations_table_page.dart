@@ -1,4 +1,8 @@
 import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import 'package:flutter/material.dart';
 import 'package:excel/excel.dart' as xl;
 import 'package:path/path.dart' as path;
@@ -124,6 +128,115 @@ class _VoucherOperationsTablePageState extends State<VoucherOperationsTablePage>
     } finally { if (mounted) setState(() => _exporting = false); }
   }
 
+  /// ينشئ نسخة PDF مصورة حتى تظهر النصوص العربية واتجاهها كما في الجدول.
+  Future<void> _exportPdf() async {
+    if (_exporting || _visible.isEmpty) return;
+    setState(() => _exporting = true);
+    try {
+      const pageWidth = 841.89, pageHeight = 595.28, margin = 18.0;
+      const tableTop = 72.0, rowHeight = 25.0, scale = 2.0, rowsPerPage = 18;
+      final width = pageWidth - margin * 2;
+      final headers = _headers;
+      final columnWidth = width / headers.length;
+      final pageCount = (_visible.length / rowsPerPage).ceil();
+      final now = DateTime.now();
+      final stamp = now.year.toString() + '/' + now.month.toString().padLeft(2, '0') +
+          '/' + now.day.toString().padLeft(2, '0');
+      final document = pw.Document();
+
+      for (var page = 0; page < pageCount; page++) {
+        final rows = _visible.skip(page * rowsPerPage).take(rowsPerPage).toList();
+        final recorder = ui.PictureRecorder();
+        final canvas = ui.Canvas(recorder)..scale(scale);
+        canvas.drawRect(const ui.Rect.fromLTWH(0, 0, pageWidth, pageHeight),
+            ui.Paint()..color = const ui.Color(0xFFFFFFFF));
+
+        void drawText(String value, double x, double y, double cellWidth,
+            {double fontSize = 6.2, bool bold = false, ui.Color color = const ui.Color(0xFF263238)}) {
+          final painter = TextPainter(
+            text: TextSpan(text: value, style: TextStyle(
+              color: color, fontSize: fontSize,
+              fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+            )),
+            textDirection: TextDirection.rtl,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            ellipsis: '…',
+          )..layout(maxWidth: cellWidth - 4);
+          painter.paint(canvas, ui.Offset(x + (cellWidth - painter.width) / 2,
+              y + (rowHeight - painter.height) / 2));
+        }
+
+        final titlePainter = TextPainter(
+          text: TextSpan(text: _pageTitle, style: const TextStyle(
+            color: ui.Color(0xFF145C43), fontSize: 17, fontWeight: FontWeight.bold,
+          )),
+          textDirection: TextDirection.rtl,
+        )..layout(maxWidth: width * .65);
+        titlePainter.paint(canvas, ui.Offset(pageWidth - margin - titlePainter.width, 20));
+        final datePainter = TextPainter(
+          text: TextSpan(text: 'تاريخ الطباعة: ' + stamp, style: const TextStyle(
+            color: ui.Color(0xFF68757A), fontSize: 8,
+          )),
+          textDirection: TextDirection.rtl,
+        )..layout(maxWidth: width * .35);
+        datePainter.paint(canvas, const ui.Offset(margin, 25));
+
+        canvas.drawRect(const ui.Rect.fromLTWH(margin, tableTop, width, rowHeight),
+            ui.Paint()..color = const ui.Color(0xFF145C43));
+        for (var i = 0; i < headers.length; i++) {
+          drawText(headers[i], pageWidth - margin - (i + 1) * columnWidth, tableTop,
+              columnWidth, color: const ui.Color(0xFFFFFFFF), bold: true, fontSize: 5.8);
+        }
+        for (var index = 0; index < rows.length; index++) {
+          final y = tableTop + rowHeight * (index + 1);
+          canvas.drawRect(ui.Rect.fromLTWH(margin, y, width, rowHeight),
+              ui.Paint()..color = index.isOdd
+                  ? const ui.Color(0xFFF1F6F4) : const ui.Color(0xFFFFFFFF));
+          final values = _values(rows[index]);
+          for (var i = 0; i < values.length; i++) {
+            drawText((values[i] ?? '—').toString(),
+                pageWidth - margin - (i + 1) * columnWidth, y, columnWidth);
+          }
+        }
+        final bottom = tableTop + rowHeight * (rows.length + 1);
+        final border = ui.Paint()
+          ..color = const ui.Color(0xFFDCE5DF)
+          ..strokeWidth = .6
+          ..style = ui.PaintingStyle.stroke;
+        canvas.drawRect(ui.Rect.fromLTWH(margin, tableTop, width, bottom - tableTop), border);
+        for (var i = 1; i < headers.length; i++) {
+          final x = pageWidth - margin - i * columnWidth;
+          canvas.drawLine(ui.Offset(x, tableTop), ui.Offset(x, bottom), border);
+        }
+        final footer = TextPainter(
+          text: TextSpan(text: 'صفحة ' + (page + 1).toString() + ' من ' + pageCount.toString(),
+            style: const TextStyle(color: ui.Color(0xFF68757A), fontSize: 8)),
+          textDirection: TextDirection.rtl,
+        )..layout(maxWidth: width);
+        footer.paint(canvas, const ui.Offset(margin, 555));
+
+        final picture = recorder.endRecording();
+        final image = await picture.toImage((pageWidth * scale).round(), (pageHeight * scale).round());
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        image.dispose();
+        picture.dispose();
+        if (data == null) throw StateError('تعذر إنشاء صفحة PDF');
+        document.addPage(pw.Page(
+          pageFormat: PdfPageFormat.a4.landscape,
+          margin: pw.EdgeInsets.zero,
+          build: (_) => pw.Image(pw.MemoryImage(data.buffer.asUint8List()), fit: pw.BoxFit.contain),
+        ));
+      }
+      final stampName = DateTime.now().toIso8601String().substring(0, 10).replaceAll('-', '');
+      await Printing.sharePdf(bytes: await document.save(), filename: _pageTitle + '-' + stampName + '.pdf');
+    } catch (_) {
+      if (mounted) AppToast.show(context, message: 'تعذر تصدير PDF', type: ToastType.error);
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
   Widget _dateFilter(String label, DateTime value, ValueChanged<DateTime> changed) => Expanded(
     child: AppControlSpacing.wrap(Material(color: Colors.transparent, child: InkWell(
       onTap: () async { final d = await _pickDate(value); if (d != null && mounted) { changed(d); _applyFilters(); } },
@@ -135,6 +248,10 @@ class _VoucherOperationsTablePageState extends State<VoucherOperationsTablePage>
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(automaticallyImplyLeading: false, centerTitle: true, title: Text(_pageTitle),
       actions: [
+        IconButton(onPressed: _exporting || _visible.isEmpty ? null : _exportPdf,
+          tooltip: 'PDF', icon: _exporting
+            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppStyles.exportPdf))
+            : const AppSvgIcon(name: 'file-pdf', color: AppStyles.exportPdf, size: 23)),
         IconButton(onPressed: _exporting || _visible.isEmpty ? null : _exportExcel,
           tooltip: 'Excel', icon: _exporting
             ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
