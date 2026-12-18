@@ -251,6 +251,29 @@ class AccountsRepository {
           throw StateError('لا يمكن حذف نوع مصروف مستخدم في عمليات أو مسودات');
         }
       }
+      if ([
+        'customers', 'suppliers', 'cash_boxes', 'employees', 'revenues', 'expenses',
+      ].contains(type.table)) {
+        final receiptItems = await txn.query('receipt_items', columns: ['id'],
+          where: 'account_type = ? AND account_id = ?', whereArgs: [type.table, id], limit: 1);
+        final receiptDraftItems = await txn.query('receipt_draft_items', columns: ['id'],
+          where: 'account_type = ? AND account_id = ?', whereArgs: [type.table, id], limit: 1);
+        final journalItems = await txn.query('journal_entry_items', columns: ['id'],
+          where: 'account_type = ? AND account_id = ?', whereArgs: [type.table, id], limit: 1);
+        final journalDraftItems = await txn.query('journal_entry_draft_items', columns: ['id'],
+          where: 'account_type = ? AND account_id = ?', whereArgs: [type.table, id], limit: 1);
+        if (receiptItems.isNotEmpty || receiptDraftItems.isNotEmpty ||
+            journalItems.isNotEmpty || journalDraftItems.isNotEmpty) {
+          throw StateError('لا يمكن حذف الحساب لارتباطه بسند قبض أو قيد محاسبي');
+        }
+        if (type.table == 'cash_boxes') {
+          final receiptDrafts = await txn.query('receipt_drafts', columns: ['id'],
+            where: 'cash_box_id = ?', whereArgs: [id], limit: 1);
+          if (receiptDrafts.isNotEmpty) {
+            throw StateError('لا يمكن حذف الصندوق لوجود سند قبض في المسودات');
+          }
+        }
+      }
       await txn.delete(type.table, where: 'id = ?', whereArgs: [id]);
     });
   }
