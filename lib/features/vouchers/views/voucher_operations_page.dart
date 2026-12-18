@@ -461,54 +461,84 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
               ),
             ),
           ),
-          if (!_receipt) Padding(padding: const EdgeInsets.only(top: 6), child: Row(children: [
-            Expanded(child: Text('إجمالي المدين: ' + AppNumberFormat.format(_debit),
-              textAlign: TextAlign.center, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800))),
-            Expanded(child: Text('إجمالي الدائن: ' + AppNumberFormat.format(_credit),
-              textAlign: TextAlign.center, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800))),
-          ])),
         ]),
       ),
   );
 
-  Widget _tableHeader() => Container(height: AppVehicleTableStyles.headerHeight,
-    color: AppVehicleTableStyles.headerBackground, child: Row(children: [
+  Widget _tableHeader() => Container(
+    height: AppVehicleTableStyles.headerHeight,
+    color: AppVehicleTableStyles.headerBackground,
+    child: Row(children: [
       Expanded(flex: 3, child: Center(child: Text('الحساب', style: AppVehicleTableStyles.headerText))),
-      if (!_receipt) const SizedBox(width: 78, child: Center(child: Text('النوع'))),
-      const SizedBox(width: 105, child: Center(child: Text('المبلغ'))),
+      if (_receipt)
+        const SizedBox(width: 105, child: Center(child: Text('المبلغ')))
+      else ...[
+        SizedBox(width: 90, child: Center(child: Text('مدين', style: AppVehicleTableStyles.headerText))),
+        SizedBox(width: 90, child: Center(child: Text('دائن', style: AppVehicleTableStyles.headerText))),
+      ],
       Expanded(flex: 2, child: Center(child: Text('البيان', style: AppVehicleTableStyles.headerText))),
       Expanded(flex: 2, child: Center(child: Text('المرجع', style: AppVehicleTableStyles.headerText))),
       SizedBox(width: 42, child: Center(child: Text('حذف', style: AppVehicleTableStyles.headerText))),
-    ]));
+    ]),
+  );
 
   Widget _tableRow(int i) {
     final row = _items[i];
-    return Container(height: AppVehicleTableStyles.rowHeight,
+    final amount = AppNumberFormat.format(row['amount']);
+    return Container(
+      height: AppVehicleTableStyles.rowHeight,
       color: i.isEven ? AppVehicleTableStyles.rowBackground : AppVehicleTableStyles.alternateRowBackground,
       child: Row(children: [
-        Expanded(flex: 3, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 5),
+        Expanded(flex: 3, child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5),
           child: Text(_typeLabel(row['account_type'].toString()) + ': ' + row['account_name'].toString(),
-            maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: AppVehicleTableStyles.cellText))),
-        if (!_receipt) SizedBox(width: 78, child: Text(row['side'] == 'debit' ? 'مدين' : 'دائن',
-          textAlign: TextAlign.center, style: AppVehicleTableStyles.cellText)),
-        SizedBox(width: 105, child: Text(AppNumberFormat.format(row['amount']),
-          textAlign: TextAlign.center, style: AppVehicleTableStyles.cellText)),
-        Expanded(flex: 2, child: Text((row['statement'] ?? '').toString(), maxLines: 1,
-          overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: AppVehicleTableStyles.cellText)),
-        Expanded(flex: 2, child: Text((row['reference'] ?? '').toString(), maxLines: 1,
-          overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: AppVehicleTableStyles.cellText)),
-        SizedBox(width: 42, child: IconButton(onPressed: _busy ? null : () => setState(() => _items.removeAt(i)),
-          padding: EdgeInsets.zero, icon: const AppSvgIcon(name: 'trash', color: AppColors.error, size: 18))),
-      ]));
+            maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+            style: AppVehicleTableStyles.cellText),
+        )),
+        if (_receipt)
+          SizedBox(width: 105, child: Text(amount, textAlign: TextAlign.center,
+            style: AppVehicleTableStyles.cellText))
+        else ...[
+          SizedBox(width: 90, child: Text(row['side'] == 'debit' ? amount : '',
+            textAlign: TextAlign.center, style: AppVehicleTableStyles.cellText)),
+          SizedBox(width: 90, child: Text(row['side'] == 'credit' ? amount : '',
+            textAlign: TextAlign.center, style: AppVehicleTableStyles.cellText)),
+        ],
+        Expanded(flex: 2, child: Text((row['statement'] ?? '').toString(),
+          maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+          style: AppVehicleTableStyles.cellText)),
+        Expanded(flex: 2, child: Text((row['reference'] ?? '').toString(),
+          maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+          style: AppVehicleTableStyles.cellText)),
+        SizedBox(width: 42, child: IconButton(
+          onPressed: _busy ? null : () => setState(() => _items.removeAt(i)),
+          padding: EdgeInsets.zero,
+          icon: const AppSvgIcon(name: 'trash', color: AppColors.error, size: 18),
+        )),
+      ]),
+    );
   }
 
-  Widget _totalRow() => Container(height: AppVehicleTableStyles.rowHeight,
-    color: const Color(0xFFE8F1EC), child: Row(children: [
+  Widget _totalRow() => Container(
+    height: AppVehicleTableStyles.rowHeight,
+    color: const Color(0xFFE8F1EC),
+    child: Row(children: [
       const Expanded(flex: 3, child: Text('الإجمالي', textAlign: TextAlign.center,
         style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w900))),
-      if (!_receipt) const SizedBox(width: 78),
-      SizedBox(width: 105, child: Text(AppNumberFormat.format(_total), textAlign: TextAlign.center,
-        style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w900))),
-      const Expanded(flex: 4, child: SizedBox()), const SizedBox(width: 42),
-    ]));
+      if (_receipt)
+        SizedBox(width: 105, child: Text(AppNumberFormat.format(_total),
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w900)))
+      else ...[
+        SizedBox(width: 90, child: Text(AppNumberFormat.format(_debit),
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w900))),
+        SizedBox(width: 90, child: Text(AppNumberFormat.format(_credit),
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w900))),
+      ],
+      const Expanded(flex: 4, child: SizedBox()),
+      const SizedBox(width: 42),
+    ]),
+  );
 }
