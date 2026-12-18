@@ -97,10 +97,11 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
 
   InputDecoration _dec(String label) => AppInputStyles.decoration(label: label)
       .copyWith(constraints: const BoxConstraints(minHeight: 56, maxHeight: 56));
-  Widget _field(TextEditingController c, String label, {TextInputType? keyboardType}) => AppControlSpacing.wrap(AppTextFormField(
+  // يترك للحقل الموحد تطبيق هوامش ملف الاستايل مرة واحدة فقط.
+  Widget _field(TextEditingController c, String label, {TextInputType? keyboardType}) => AppTextFormField(
     controller: c, label: label, keyboardType: keyboardType, decoration: _dec(label),
     style: AppInputStyles.inputText.copyWith(fontSize: 18),
-  ));
+  );
   Widget _action(String label, String icon, Color color, VoidCallback? fn) => AppControlSpacing.wrap(
     SizedBox(height: 56, child: ElevatedButton.icon(onPressed: fn,
       style: AppButtonStyles.primary(color),
@@ -464,7 +465,7 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
               Expanded(flex: 2, child: _field(_amount, 'المبلغ',
                 keyboardType: const TextInputType.numberWithOptions(decimal: true))),
             ]),
-          if (_receipt) const SizedBox.shrink() else _accountPicker(),
+          if (!_receipt) _accountPicker(),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(flex: 3, child: _field(_statement, 'البيان')),
             Expanded(flex: 2, child: _field(_reference, 'المرجع')),
