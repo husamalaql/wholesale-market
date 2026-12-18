@@ -1,4 +1,8 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_button_styles.dart';
 import '../../../core/theme/app_control_spacing.dart';
@@ -35,7 +39,7 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
   String _side = 'debit';
   int? _code;
   DateTime _date = DateTime.now();
-  bool _loading = true, _busy = false;
+  bool _loading = true, _busy = false, _sharing = false;
 
   bool get _receipt => widget.type == 'receipt';
   bool get _editing => _recordId != null;
@@ -243,7 +247,7 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
     if (_items.isEmpty) {
       AppToast.show(context, message: 'أضف بنداً واحداً على الأقل', type: ToastType.error); return;
     }
-    if (!_receipt && (_debit - _credit).abs() > 0.000001) {
+    if (!_receipt && (_debit <= 0 || _credit <= 0 || (_debit - _credit).abs() > 0.000001)) {
       AppToast.show(context, message: 'لا يمكن حفظ القيد لوجود فرق بين المدين والدائن', type: ToastType.error); return;
     }
     final yes = await AppMessageDialog.show(context: context, title: 'حفظ $_title',
@@ -310,12 +314,81 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
     } finally { if (mounted) setState(() => _busy = false); }
   }
 
+  /// يجهز نسخة PDF من السند أو القيد مع رسم النص العربي عبر محرك Flutter.
+  Future<void> _exportPdf() async {
+    if (_sharing || _code == null) return;
+    setState(() => _sharing = true);
+    try {
+      const pageWidth = 595.28, pageHeight = 841.89, scale = 2.0;
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder)..scale(scale);
+      canvas.drawRect(const ui.Rect.fromLTWH(0, 0, pageWidth, pageHeight),
+          ui.Paint()..color = const ui.Color(0xFFFFFFFF));
+      var y = 34.0;
+      void draw(String value, {double size = 12, bool bold = false}) {
+        final painter = TextPainter(
+          text: TextSpan(text: value, style: TextStyle(
+            color: const ui.Color(0xFF263238), fontSize: size,
+            fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+          )),
+          textDirection: TextDirection.rtl,
+        )..layout(maxWidth: pageWidth - 56);
+        painter.paint(canvas, ui.Offset(pageWidth - 28 - painter.width, y));
+        y += painter.height + 9;
+      }
+
+      draw(_title + ' رقم ' + _code.toString(), size: 19, bold: true);
+      draw('التاريخ: ' + _date.year.toString() + '/' +
+          _date.month.toString().padLeft(2, '0') + '/' + _date.day.toString().padLeft(2, '0'));
+      if (_receipt) {
+        final box = _cashBoxName ?? '—';
+        draw('الصندوق: ' + box);
+      }
+      y += 8;
+      draw('التفاصيل', size: 15, bold: true);
+      for (final row in _items) {
+        draw(_typeLabel(row['account_type'].toString()) + ': ' + row['account_name'].toString() +
+            ' | ' + (_receipt ? '' : (row['side'] == 'debit' ? 'مدين | ' : 'دائن | ')) +
+            AppNumberFormat.format(row['amount']));
+        if ((row['statement'] ?? '').toString().isNotEmpty) draw('البيان: ' + row['statement'].toString());
+        if ((row['reference'] ?? '').toString().isNotEmpty) draw('المرجع: ' + row['reference'].toString());
+      }
+      if (_receipt) {
+        draw('الإجمالي: ' + AppNumberFormat.format(_total), size: 14, bold: true);
+      } else {
+        draw('إجمالي المدين: ' + AppNumberFormat.format(_debit), size: 14, bold: true);
+        draw('إجمالي الدائن: ' + AppNumberFormat.format(_credit), size: 14, bold: true);
+      }
+      final picture = recorder.endRecording();
+      final image = await picture.toImage((pageWidth * scale).round(), (pageHeight * scale).round());
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      picture.dispose();
+      if (data == null) throw StateError('تعذر إنشاء PDF');
+      final document = pw.Document();
+      document.addPage(pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        margin: pw.EdgeInsets.zero,
+        build: (_) => pw.Image(pw.MemoryImage(data.buffer.asUint8List()), fit: pw.BoxFit.contain),
+      ));
+      await Printing.sharePdf(bytes: await document.save(),
+          filename: _title + '-' + _code.toString() + '.pdf');
+    } catch (_) {
+      if (mounted) AppToast.show(context, message: 'تعذر تصدير PDF', type: ToastType.error);
+    } finally { if (mounted) setState(() => _sharing = false); }
+  }
+
   Future<void> _new() async { if (_busy || !await _resolvePending() || !mounted) return; await _reset(); }
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(automaticallyImplyLeading: false, title: Text(_title),
-      actions: [const AppBackButton()]),
+      actions: [
+        IconButton(onPressed: _loading || _sharing ? null : _exportPdf, tooltip: 'PDF',
+          icon: _sharing ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+            : const AppSvgIcon(name: 'file-pdf', color: AppStyles.exportPdf, size: 23)),
+        const AppBackButton(),
+      ]),
     body: _loading ? const Center(child: CircularProgressIndicator()) :
       SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(9, 1, 9, 3),
