@@ -296,7 +296,7 @@ class _FinancialReportPageState extends State<FinancialReportPage> {
         ('إجمالي الدائن', credit), ('الفرق', (debit - credit).abs())]);
     }
     if (widget.reportType == 'account') {
-      final balance = _rows.isEmpty ? 0 : (_rows.last['balance'] as num?)?.toDouble() ?? 0;
+      final balance = _rows.isEmpty ? 0.0 : (_rows.last['balance'] as num?)?.toDouble() ?? 0.0;
       return _summaryCards([('إجمالي المدين', _sum('debit')),
         ('إجمالي الدائن', _sum('credit')), ('الرصيد الختامي', balance)]);
     }
