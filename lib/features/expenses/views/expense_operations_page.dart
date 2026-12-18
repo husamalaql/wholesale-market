@@ -20,6 +20,9 @@ import '../../../shared/widgets/app_selection_dialog.dart';
 import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/app_text_form_field.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../accounts/data/accounts_repository.dart';
+import '../../accounts/views/account_entry_page.dart';
+import '../../vehicles/views/vehicle_entry_page.dart';
 import '../data/expense_operations_repository.dart';
 import 'expense_operations_table_page.dart';
 
@@ -77,8 +80,37 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
   Widget _field(TextEditingController c,String label,{TextInputType? keyboardType})=>
     AppTextFormField(controller:c,label:label,keyboardType:keyboardType,
       decoration:_dec(label),style:AppInputStyles.inputText.copyWith(fontSize:18));
+  /// يضيف سجلاً من نافذة الاختيار ثم يحدّث القوائم قبل إرجاع معرفه.
+  Future<String?> _addLookupRecord(String table, BuildContext dialogContext) async {
+    if (table == 'vehicles') {
+      final created = await Navigator.of(dialogContext).push<Map<String, Object?>>(
+        MaterialPageRoute<Map<String, Object?>>(
+          builder: (_) => const VehicleEntryPage(returnCreatedOnSave: true),
+        ),
+      );
+      if (created == null || !mounted) return null;
+      final lookups = await _repo.lookups(widget.type);
+      if (!mounted) return null;
+      setState(() => _lookups = lookups);
+      return created['id'] as String?;
+    }
+
+    final type = AccountType.all.firstWhere((item) => item.table == table);
+    final created = await Navigator.of(dialogContext).push<Map<String, Object?>>(
+      MaterialPageRoute<Map<String, Object?>>(
+        builder: (_) => AccountEntryPage(type: type, returnCreatedOnSave: true),
+      ),
+    );
+    if (created == null || !mounted) return null;
+    final lookups = await _repo.lookups(widget.type);
+    if (!mounted) return null;
+    setState(() => _lookups = lookups);
+    return created['id'] as String?;
+  }
+
   Widget _select(String key,String label,String? value,ValueChanged<String?> changed,
-      {List<String>? headers,List<String> Function(Map<String,Object?>)? cells}) {
+      {List<String>? headers,List<String> Function(Map<String,Object?>)? cells,
+       String? addType}) {
     final source = _lookups[key] ?? const <Map<String,Object?>>[];
     final rows = key == 'vehicles'
         ? source.where((row) => row['is_closed'] != 1 || row['id'] == value).toList()
@@ -88,7 +120,9 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
       options:rows.map((r)=>AppSelectionOption(
         value:r['id'].toString(),label:_display(key,r['id'] as String),
         cells:cells?.call(r)??[(r['name']??'').toString()])).toList(),
-      columnHeaders:headers,onChanged:changed,decoration:_dec(label),
+      columnHeaders:headers,
+      onAdd:addType == null ? null : (dialogContext) => _addLookupRecord(addType, dialogContext),
+      onChanged:changed,decoration:_dec(label),
       textStyle:AppInputStyles.inputText.copyWith(fontSize:18)));
   }
   /// يعرض التاريخ بعرض المحتوى وبنفس أبعاد حقول صفحات التسجيل.
@@ -355,17 +389,22 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
           ),
           if(!_general)...[
             Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Expanded(flex:3,child:_select('employees','البائع',_employeeId,(v)=>setState(()=>_employeeId=v))),
+              Expanded(flex:3,child:_select('employees','البائع',_employeeId,(v)=>setState(()=>_employeeId=v),addType:'employees')),
               Expanded(flex:2,child:_select('vehicles','تسجيل المركبة',_vehicleId,(v)=>setState(()=>_vehicleId=v),
                 headers:const ['رقم التسجيل','المركبة','المورد'],
-                cells:(r)=>[r['code'].toString(),r['vehicle_number'].toString(),r['supplier_name'].toString()])),
+                cells:(r)=>[r['code'].toString(),r['vehicle_number'].toString(),r['supplier_name'].toString()],addType:'vehicles')),
             ]),
-          ]else _select('cash_boxes','الصندوق',_cashBoxId,(v)=>setState(()=>_cashBoxId=v)),
+          ]else _select('cash_boxes','الصندوق',_cashBoxId,(v)=>setState(()=>_cashBoxId=v),addType:'cash_boxes'),
           const Align(alignment:Alignment.centerRight,child:Text('إضافة المصروفات',
             style:TextStyle(color:AppColors.primary,fontSize:AppStyles.fontSize,fontWeight:FontWeight.w800))),
           Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Expanded(flex:5,child:_select('expenses','حساب المصروف',_expenseId,(v)=>setState(()=>_expenseId=v))),
+            Expanded(flex:5,child:_select('expenses','حساب المصروف',_expenseId,
+              (v)=>setState(()=>_expenseId=v),addType:'expenses')),
             Expanded(flex:2,child:_field(_amount,'المبلغ',keyboardType:const TextInputType.numberWithOptions(decimal:true))),
+          ]),
+          Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Expanded(flex:3,child:_field(_lineStatement,'البيان')),
+            Expanded(flex:2,child:_field(_lineReference,'المرجع')),
             AppControlSpacing.wrap(SizedBox(width:43,height:56,child:ElevatedButton(onPressed:_busy?null:_addItem,
               style:AppButtonStyles.primary(AppColors.primary).copyWith(
                 padding:const WidgetStatePropertyAll(EdgeInsets.zero),
@@ -373,10 +412,6 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
                 tapTargetSize:MaterialTapTargetSize.shrinkWrap,
                 visualDensity:VisualDensity.compact,
               ),child:const AppSvgIcon(name:'plus',color:Colors.white,size:20)))),
-          ]),
-          Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Expanded(flex:3,child:_field(_lineStatement,'البيان')),
-            Expanded(flex:2,child:_field(_lineReference,'المرجع')),
           ]),
           Container(
             decoration: BoxDecoration(
