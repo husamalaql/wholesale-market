@@ -53,7 +53,18 @@ class _AccountTablePageState extends State<AccountTablePage> {
     if (widget.type.phone) result.add(('الهاتف', 'phone'));
     if (widget.type.address) result.add(('العنوان', 'address'));
     if (widget.type.reference) result.add(('المرجع', 'reference'));
+    if (widget.type.creditLimit) result.add(('أقصى رصيد', 'credit_limit'));
     if (widget.type.unit) result.add(('الوحدة', 'unit'));
+    if (widget.type.commission) {
+      result.addAll([
+        ('قيمة عمولة البائع', 'commission_value'),
+        ('نسبة عمولة البائع', 'commission_percentage'),
+        ('طريقة عمولة البائع', 'applied_commission'),
+        ('قيمة عمولة الوكالة', 'agency_commission_value'),
+        ('نسبة عمولة الوكالة', 'agency_commission_percentage'),
+        ('طريقة عمولة الوكالة', 'agency_applied_commission'),
+      ]);
+    }
     if (widget.type.expenseType) result.add(('نوع المصروف', 'expense_type'));
     result.add(('الحالة', 'status'));
     return result;
@@ -105,6 +116,14 @@ class _AccountTablePageState extends State<AccountTablePage> {
     if (key == 'expense_type') {
       return value == 'truck' ? 'مصروف شاحنة' : 'مصروف عام';
     }
+    if (key == 'applied_commission' || key == 'agency_applied_commission') {
+      return value == 'percentage' ? 'نسبة' : 'قيمة';
+    }
+    if (key == 'credit_limit' || key.endsWith('_commission_value') ||
+        key.endsWith('_commission_percentage')) {
+      return AppNumberFormat.format(value ?? 0) +
+          (key.endsWith('_commission_percentage') ? '%' : '');
+    }
     if (value == null || value.toString().isEmpty) return '—';
     return value.toString();
   }
@@ -130,7 +149,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
 
   /// يرسم صفحات A4 بصور عالية الدقة حتى تظهر الكتابة العربية بشكل صحيح.
   Future<Uint8List> _createPdf(DateTime printDate) async {
-    const pageWidth = 595.28;
+    final pageWidth = widget.type.commission ? 841.89 : 595.28;
     const pageHeight = 841.89;
     const margin = 24.0;
     const tableTop = 84.0;
@@ -159,7 +178,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
 
       void drawText(String value, double x, double y, double width,
           {double fontSize = 10, ui.Color color = const ui.Color(0xFF263238),
-          bool bold = false, TextAlign textAlign = TextAlign.center}) {
+          bool bold = false, TextAlign textAlign = TextAlign.right}) {
         final painter = TextPainter(
           text: TextSpan(
             text: value,
@@ -174,9 +193,14 @@ class _AccountTablePageState extends State<AccountTablePage> {
           maxLines: 1,
           ellipsis: '…',
         )..layout(maxWidth: width - 6);
+        final textX = switch (textAlign) {
+          TextAlign.right || TextAlign.end => x + width - painter.width - 3,
+          TextAlign.left || TextAlign.start => x + 3,
+          _ => x + (width - painter.width) / 2,
+        };
         painter.paint(
           canvas,
-          ui.Offset(x + (width - painter.width) / 2, y + (rowHeight - painter.height) / 2),
+          ui.Offset(textX, y + (rowHeight - painter.height) / 2),
         );
       }
 
@@ -201,8 +225,18 @@ class _AccountTablePageState extends State<AccountTablePage> {
         textAlign: TextAlign.left,
       );
 
-      canvas.drawRect(
-        const ui.Rect.fromLTWH(margin, tableTop, availableWidth, rowHeight),
+      final tableRect = ui.Rect.fromLTWH(
+        margin, tableTop, availableWidth, rowHeight * (pageRows.length + 1));
+      final tableRadius = ui.Radius.circular(9);
+      final tableRRect = ui.RRect.fromRectAndRadius(tableRect, tableRadius);
+      canvas.save();
+      canvas.clipRRect(tableRRect);
+      canvas.drawRRect(
+        ui.RRect.fromRectAndCorners(
+          ui.Rect.fromLTWH(margin, tableTop, availableWidth, rowHeight),
+          topLeft: tableRadius,
+          topRight: tableRadius,
+        ),
         ui.Paint()..color = const ui.Color(0xFF176B59),
       );
       for (var columnIndex = 0; columnIndex < _columns.length; columnIndex++) {
@@ -245,8 +279,12 @@ class _AccountTablePageState extends State<AccountTablePage> {
         ..color = const ui.Color(0xFFE0E8E3)
         ..strokeWidth = 0.7
         ..style = ui.PaintingStyle.stroke;
-      canvas.drawRect(
-        ui.Rect.fromLTWH(margin, tableTop, availableWidth, tableBottom - tableTop),
+      canvas.restore();
+      canvas.drawRRect(
+        ui.RRect.fromRectAndRadius(
+          ui.Rect.fromLTWH(margin, tableTop, availableWidth, tableBottom - tableTop),
+          tableRadius,
+        ),
         linePaint,
       );
       for (var columnIndex = 1; columnIndex < _columns.length; columnIndex++) {
@@ -290,7 +328,9 @@ class _AccountTablePageState extends State<AccountTablePage> {
       if (data == null) throw StateError('تعذر إنشاء صورة صفحة PDF');
       document.addPage(
         pw.Page(
-          pageFormat: PdfPageFormat.a4,
+          pageFormat: widget.type.commission
+              ? PdfPageFormat.a4.landscape
+              : PdfPageFormat.a4,
           margin: pw.EdgeInsets.zero,
           build: (_) => pw.Image(
             pw.MemoryImage(data.buffer.asUint8List()),
@@ -373,6 +413,13 @@ class _AccountTablePageState extends State<AccountTablePage> {
       'code': 58,
       'name': 132,
       'phone': 100,
+      'credit_limit': 104,
+      'commission_value': 112,
+      'commission_percentage': 116,
+      'applied_commission': 112,
+      'agency_commission_value': 120,
+      'agency_commission_percentage': 124,
+      'agency_applied_commission': 120,
       'address': 116,
       'reference': 104,
       'unit': 76,
@@ -437,7 +484,8 @@ class _AccountTablePageState extends State<AccountTablePage> {
                           padding: const EdgeInsets.symmetric(horizontal: 7),
                           child: Text(
                             _columns[i].$1,
-                            textAlign: TextAlign.center,
+                            textDirection: TextDirection.rtl,
+                            textAlign: TextAlign.start,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -510,7 +558,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
                                   rowEntry.value,
                                 ),
                                 widths[columnIndex],
-                                centered: _columns[columnIndex].$2 == 'code',
+                                centered: false,
                               ),
                         ],
                       ),
