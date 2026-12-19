@@ -273,7 +273,7 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
       return;
     }
     if (!_editing) {
-      if (_records.isNotEmpty) await _loadRecord(_records.last['id'] as String, false);
+      if (_records.isNotEmpty) await _loadRecord(_records.first['id'] as String, false);
       return;
     }
     if (index >= 0 && index < _records.length - 1) await _loadRecord(_records[index + 1]['id'] as String, false);
