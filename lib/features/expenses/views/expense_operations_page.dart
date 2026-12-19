@@ -397,8 +397,8 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
           ),
           if(!_general)...[
             Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Expanded(flex:3,child:_select('employees','البائع',_employeeId,(v)=>setState(()=>_employeeId=v),addType:'employees')),
-              Expanded(flex:2,child:_select('vehicles','تسجيل المركبة',_vehicleId,(v)=>setState(()=>_vehicleId=v),
+              Expanded(flex:1,child:_select('employees','البائع',_employeeId,(v)=>setState(()=>_employeeId=v),addType:'employees')),
+              Expanded(flex:1,child:_select('vehicles','تسجيل المركبة',_vehicleId,(v)=>setState(()=>_vehicleId=v),
                 headers:const ['رقم التسجيل','المركبة','المورد'],
                 cells:(r)=>[r['code'].toString(),r['vehicle_number'].toString(),r['supplier_name'].toString()],addType:'vehicles')),
             ]),
@@ -406,7 +406,7 @@ class _ExpenseOperationsPageState extends State<ExpenseOperationsPage> {
           const Align(alignment:Alignment.centerRight,child:Text('إضافة المصروفات',
             style:TextStyle(color:AppColors.primary,fontSize:AppStyles.fontSize,fontWeight:FontWeight.w800))),
           Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Expanded(flex:5,child:_select('expenses','حساب المصروف',_expenseId,
+            Expanded(flex:3,child:_select('expenses','حساب المصروف',_expenseId,
               (v)=>setState(()=>_expenseId=v),addType:'expenses')),
             Expanded(flex:2,child:_field(_amount,'المبلغ',keyboardType:const TextInputType.numberWithOptions(decimal:true))),
           ]),

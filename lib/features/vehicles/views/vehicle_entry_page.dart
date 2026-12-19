@@ -50,11 +50,9 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   final _reference = TextEditingController();
   final _statement = TextEditingController();
   final _quantity = TextEditingController();
-  final _sellingPrice = TextEditingController();
   final _vehicleNumberFieldKey = GlobalKey<AppTextFormFieldState>();
   final _driverNameFieldKey = GlobalKey<AppTextFormFieldState>();
   final _quantityFieldKey = GlobalKey<AppTextFormFieldState>();
-  final _sellingPriceFieldKey = GlobalKey<AppTextFormFieldState>();
 
   Map<String, List<Map<String, Object?>>> _lookups = {};
   List<Map<String, Object?>> _vehicleItems = [];
@@ -90,7 +88,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   void dispose() {
     for (final controller in [
       _vehicleNumber, _supplierSearch, _driverName, _reference, _statement,
-      _quantity, _sellingPrice,
+      _quantity,
     ]) {
       controller.dispose();
     }
@@ -151,7 +149,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       _reference.clear();
       _statement.clear();
       _quantity.clear();
-      _sellingPrice.clear();
       _loading = true;
     });
     try {
@@ -255,18 +252,9 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       _quantityFieldKey.currentState?.showInvalid('أدخل الكمية');
       return;
     }
-    if (_sellingPrice.text.trim().isEmpty) {
-      _sellingPriceFieldKey.currentState?.showInvalid('أدخل سعر البيع');
-      return;
-    }
     final quantity = double.tryParse(_quantity.text.trim());
-    final price = AppNumberFormat.parse(_sellingPrice.text);
     if (quantity == null || quantity <= 0) {
       _quantityFieldKey.currentState?.showInvalid('أدخل كمية صحيحة');
-      return;
-    }
-    if (price == null || price < 0) {
-      _sellingPriceFieldKey.currentState?.showInvalid('أدخل سعر بيع صحيحاً');
       return;
     }
     final item = _lookups['items']!.firstWhere((row) => row['id'] == _itemId);
@@ -276,11 +264,10 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
         'item_name': item['name'],
         'item_unit': item['unit'],
         'quantity': quantity,
-        'selling_price': price,
+        'selling_price': 0,
       });
       _itemId = null;
       _quantity.clear();
-      _sellingPrice.clear();
     });
   }
 
@@ -892,8 +879,6 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
                   )),
                   const SizedBox(width: 0),
                   Expanded(flex: 2, child: _field(_quantity, 'الكمية', keyboardType: TextInputType.number, fieldKey: _quantityFieldKey)),
-                  const SizedBox(width: 0),
-                  Expanded(flex: 3, child: _field(_sellingPrice, _priceLabel, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: [ThousandsDecimalInputFormatter()], fieldKey: _sellingPriceFieldKey)),
                   const SizedBox(width: 0),
                   AppControlSpacing.wrap(SizedBox(
                       width: 43,

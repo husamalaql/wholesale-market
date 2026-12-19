@@ -571,33 +571,42 @@ class _VehicleReturnEntryPageState extends State<VehicleReturnEntryPage> {
                       ),
                     ],
                   ),
-                  AppControlSpacing.wrap(AppSelectionField(
-                    label: 'رقم تسجيل المركبة',
-                    selectedValue: _vehicleId,
-                    selectedText: vehicle == null ? null :
-                        '#${vehicle['code']} - ${vehicle['supplier_name']}',
-                    options: _vehicles.map((row) => AppSelectionOption(
-                      value: row['id'] as String,
-                      label: '#${row['code']} - ${row['supplier_name']}',
-                      cells: [row['code']?.toString() ?? '', row['vehicle_number']?.toString() ?? '', row['supplier_name']?.toString() ?? '', row['supplier_phone']?.toString() ?? '—'],
-                    )).toList(),
-                    columnHeaders: const ['رقم التسجيل', 'رقم المركبة', 'المورد', 'الهاتف'],
-                    onChanged: (value) { if (!_busy) _selectVehicle(value); },
-                    decoration: _decoration('رقم تسجيل المركبة'),
-                    textStyle: AppInputStyles.inputText.copyWith(fontSize: 18),
-                  )),
-                  AppControlSpacing.wrap(InputDecorator(
-                    decoration: _decoration('المورد'),
-                    child: Text(
-                      vehicle == null ? 'يظهر المورد تلقائياً بعد اختيار المركبة' :
-                          (phone.isEmpty ? supplier : '$supplier - $phone'),
-                      maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: AppInputStyles.inputText.copyWith(
-                        color: vehicle == null ? AppColors.textSecondary : AppColors.textPrimary,
-                        fontSize: 18,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: AppControlSpacing.wrap(AppSelectionField(
+                          label: 'رقم تسجيل المركبة',
+                          selectedValue: _vehicleId,
+                          selectedText: vehicle == null ? null :
+                              '#${vehicle['code']} - ${vehicle['supplier_name']}',
+                          options: _vehicles.map((row) => AppSelectionOption(
+                            value: row['id'] as String,
+                            label: '#${row['code']} - ${row['supplier_name']}',
+                            cells: [row['code']?.toString() ?? '', row['vehicle_number']?.toString() ?? '', row['supplier_name']?.toString() ?? '', row['supplier_phone']?.toString() ?? '—'],
+                          )).toList(),
+                          columnHeaders: const ['رقم التسجيل', 'رقم المركبة', 'المورد', 'الهاتف'],
+                          onChanged: (value) { if (!_busy) _selectVehicle(value); },
+                          decoration: _decoration('رقم تسجيل المركبة'),
+                          textStyle: AppInputStyles.inputText.copyWith(fontSize: 18),
+                        )),
                       ),
-                    ),
-                  )),
+                      Expanded(
+                        child: AppControlSpacing.wrap(InputDecorator(
+                          decoration: _decoration('المورد'),
+                          child: Text(
+                            vehicle == null ? 'يظهر المورد تلقائياً بعد اختيار المركبة' :
+                                (phone.isEmpty ? supplier : '$supplier - $phone'),
+                            maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: AppInputStyles.inputText.copyWith(
+                              color: vehicle == null ? AppColors.textSecondary : AppColors.textPrimary,
+                              fontSize: 18,
+                            ),
+                          ),
+                        )),
+                      ),
+                    ],
+                  ),
                   Row(children: [
                     Expanded(flex: 3, child: _field(_statement, 'البيان')),
                     Expanded(flex: 1, child: _field(_reference, 'المرجع')),
