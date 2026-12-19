@@ -476,7 +476,7 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
       return;
     }
     if (!_editing) {
-      if (_records.isNotEmpty) await _loadRecord(_records.last['id'] as String);
+      if (_records.isNotEmpty) await _loadRecord(_records.first['id'] as String);
       return;
     }
     if (index >= 0 && index < _records.length - 1) await _loadRecord(_records[index + 1]['id'] as String);
