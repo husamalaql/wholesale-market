@@ -67,6 +67,9 @@ class AccountsRepository {
     double? commissionValue,
     double? commissionPercentage,
     String? appliedCommission,
+    double? agencyCommissionValue,
+    double? agencyCommissionPercentage,
+    String? agencyAppliedCommission,
     String? expenseType,
     required bool active,
     List<Map<String, Object?>>? openingBalances,
@@ -97,6 +100,9 @@ class AccountsRepository {
         values['commission_value'] = commissionValue ?? 0;
         values['commission_percentage'] = commissionPercentage ?? 0;
         values['applied_commission'] = appliedCommission ?? 'value';
+        values['agency_commission_value'] = agencyCommissionValue ?? 0;
+        values['agency_commission_percentage'] = agencyCommissionPercentage ?? 0;
+        values['agency_applied_commission'] = agencyAppliedCommission ?? 'value';
       }
       if (type.expenseType) values['expense_type'] = expenseType;
       if (id == null) {
