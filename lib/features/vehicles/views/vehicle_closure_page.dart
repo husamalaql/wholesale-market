@@ -268,7 +268,7 @@ class _VehicleClosurePageState extends State<VehicleClosurePage> {
       return;
     }
     if (_closureId == null) {
-      if (_records.isNotEmpty) await _loadClosure(_records.last['id'] as String);
+      if (_records.isNotEmpty) await _loadClosure(_records.first['id'] as String);
       return;
     }
     if (index >= 0 && index < _records.length - 1) await _loadClosure(_records[index + 1]['id'] as String);
