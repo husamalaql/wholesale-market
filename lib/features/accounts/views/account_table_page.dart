@@ -156,7 +156,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
     final footerTop = widget.type.commission ? 550.0 : 790.0;
     const rowHeight = 29.0;
     const scale = 2.0;
-    const availableWidth = pageWidth - margin * 2;
+    final availableWidth = pageWidth - margin * 2;
     final columnWidth = availableWidth / _columns.length;
     final rowsPerPage = ((footerTop - tableTop) / rowHeight).floor() - 1;
     final pageCount = _records.isEmpty ? 1 : (_records.length / rowsPerPage).ceil();
@@ -172,7 +172,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
       final recorder = ui.PictureRecorder();
       final canvas = ui.Canvas(recorder)..scale(scale);
       canvas.drawRect(
-        const ui.Rect.fromLTWH(0, 0, pageWidth, pageHeight),
+        ui.Rect.fromLTWH(0, 0, pageWidth, pageHeight),
         ui.Paint()..color = const ui.Color(0xFFFFFFFF),
       );
 
@@ -304,8 +304,8 @@ class _AccountTablePageState extends State<AccountTablePage> {
         ..color = const ui.Color(0xFFD8E4DD)
         ..strokeWidth = 0.8;
       canvas.drawLine(
-        const ui.Offset(margin, footerTop),
-        const ui.Offset(pageWidth - margin, footerTop),
+        ui.Offset(margin, footerTop),
+        ui.Offset(pageWidth - margin, footerTop),
         footerPaint,
       );
       drawText(
