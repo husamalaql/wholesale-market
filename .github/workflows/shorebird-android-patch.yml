@@ -2,6 +2,15 @@ name: Shorebird Android OTA Patch
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/auth-sqlite-setup
+    paths:
+      - '.github/workflows/shorebird-android-patch.yml'
+      - 'lib/features/auth/data/auth_database.dart'
+      - 'lib/features/accounts/data/accounts_repository.dart'
+      - 'lib/features/accounts/views/account_entry_page.dart'
+      - 'lib/features/sales/views/sales_return_entry_page.dart'
 
 permissions:
   contents: read
