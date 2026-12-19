@@ -177,13 +177,18 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
   final _unit = TextEditingController();
   final _commissionValue = TextEditingController();
   final _commissionPercentage = TextEditingController();
+  final _agencyCommissionValue = TextEditingController();
+  final _agencyCommissionPercentage = TextEditingController();
   final _commissionValueFocus = FocusNode();
   final _commissionPercentageFocus = FocusNode();
+  final _agencyCommissionValueFocus = FocusNode();
+  final _agencyCommissionPercentageFocus = FocusNode();
 
   int? _code;
   String? _id;
   String _expenseType = 'truck';
   String _appliedCommission = 'value';
+  String _agencyAppliedCommission = 'value';
   bool _active = true;
   bool _busy = false;
   bool _loading = true;
@@ -207,6 +212,9 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
         changed('unit', _unit) ||
         changed('commission_value', _commissionValue) ||
         changed('commission_percentage', _commissionPercentage) ||
+        changed('agency_commission_value', _agencyCommissionValue) ||
+        changed('agency_commission_percentage', _agencyCommissionPercentage) ||
+        (old['agency_applied_commission'] ?? 'value') != _agencyAppliedCommission ||
         (old['applied_commission'] ?? 'value') != _appliedCommission ||
         (old['expense_type'] ?? 'truck') != _expenseType ||
         (old['status'] == 'active') != _active;
@@ -222,7 +230,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
 
   bool get _canMoveNext => _editing && _currentRecordIndex > 0;
   List<TextEditingController> get _controllers =>
-      [_name, _phone, _address, _creditLimit, _reference, _unit, _commissionValue, _commissionPercentage];
+      [_name, _phone, _address, _creditLimit, _reference, _unit, _commissionValue, _commissionPercentage, _agencyCommissionValue, _agencyCommissionPercentage];
 
   @override
   void initState() {
@@ -232,6 +240,8 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
     }
     _commissionValueFocus.addListener(_clearZeroCommissionValue);
     _commissionPercentageFocus.addListener(_clearZeroCommissionPercentage);
+    _agencyCommissionValueFocus.addListener(_clearZeroAgencyCommissionValue);
+    _agencyCommissionPercentageFocus.addListener(_clearZeroAgencyCommissionPercentage);
     _loadNextCode();
   }
 
@@ -246,6 +256,12 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
       ..dispose();
     _commissionPercentageFocus
       ..removeListener(_clearZeroCommissionPercentage)
+      ..dispose();
+    _agencyCommissionValueFocus
+      ..removeListener(_clearZeroAgencyCommissionValue)
+      ..dispose();
+    _agencyCommissionPercentageFocus
+      ..removeListener(_clearZeroAgencyCommissionPercentage)
       ..dispose();
     super.dispose();
   }
@@ -268,6 +284,20 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
     if (_commissionPercentageFocus.hasFocus &&
         _commissionPercentage.text.trim() == '0') {
       _commissionPercentage.clear();
+    }
+  }
+
+  /// يزيل الصفر الافتراضي عند بدء إدخال عمولة الوكالة.
+  void _clearZeroAgencyCommissionValue() {
+    if (_agencyCommissionValueFocus.hasFocus && _agencyCommissionValue.text.trim() == '0') {
+      _agencyCommissionValue.clear();
+    }
+  }
+
+  /// يزيل الصفر الافتراضي عند بدء إدخال نسبة عمولة الوكالة.
+  void _clearZeroAgencyCommissionPercentage() {
+    if (_agencyCommissionPercentageFocus.hasFocus && _agencyCommissionPercentage.text.trim() == '0') {
+      _agencyCommissionPercentage.clear();
     }
   }
 
@@ -307,6 +337,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
       _original = null;
       _expenseType = 'truck';
       _appliedCommission = 'value';
+      _agencyAppliedCommission = 'value';
       _active = true;
       _loading = true;
     });
@@ -332,6 +363,9 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
         commissionValue: double.tryParse(_commissionValue.text.trim()) ?? 0,
         commissionPercentage: double.tryParse(_commissionPercentage.text.trim()) ?? 0,
         appliedCommission: _appliedCommission,
+        agencyCommissionValue: double.tryParse(_agencyCommissionValue.text.trim()) ?? 0,
+        agencyCommissionPercentage: double.tryParse(_agencyCommissionPercentage.text.trim()) ?? 0,
+        agencyAppliedCommission: _agencyAppliedCommission,
         expenseType: widget.type.expenseType ? _expenseType : null,
         active: _active,
       );
@@ -354,6 +388,9 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
           'commission_value': double.tryParse(_commissionValue.text.trim()) ?? 0,
           'commission_percentage': double.tryParse(_commissionPercentage.text.trim()) ?? 0,
           'applied_commission': _appliedCommission,
+          'agency_commission_value': double.tryParse(_agencyCommissionValue.text.trim()) ?? 0,
+          'agency_commission_percentage': double.tryParse(_agencyCommissionPercentage.text.trim()) ?? 0,
+          'agency_applied_commission': _agencyAppliedCommission,
           'status': _active ? 'active' : 'inactive',
         });
         return;
@@ -405,6 +442,9 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
       _unit.text = row['unit'] as String? ?? '';
       _commissionValue.text = _formatCommissionNumber(row['commission_value']);
       _commissionPercentage.text = _formatCommissionNumber(row['commission_percentage']);
+      _agencyCommissionValue.text = _formatCommissionNumber(row['agency_commission_value']);
+      _agencyCommissionPercentage.text = _formatCommissionNumber(row['agency_commission_percentage']);
+      _agencyAppliedCommission = row['agency_applied_commission'] as String? ?? 'value';
       _appliedCommission = row['applied_commission'] as String? ?? 'value';
       _expenseType = row['expense_type'] as String? ?? 'truck';
       _active = row['status'] == 'active';
@@ -608,14 +648,21 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                               validator: (v) => v == null || v.trim().isEmpty
                                   ? 'أدخل وحدة الصنف'
                                   : null),
-                        if (widget.type.commission)
+                        if (widget.type.commission) ...[
+                          const Padding(
+                            padding: EdgeInsets.only(top: 6, bottom: 2),
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Text('عمولة البائع', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                            ),
+                          ),
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Expanded(
                                 child: _field(
                                   _commissionValue,
-                                  'العمولة قيمة',
+                                  'قيمة العمولة',
                                   keyboard: const TextInputType.numberWithOptions(decimal: true),
                                   focusNode: _commissionValueFocus,
                                   inputFormatters: [_CommissionInputFormatter()],
@@ -624,29 +671,71 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                               Expanded(
                                 child: _field(
                                   _commissionPercentage,
-                                  'العمولة نسبة',
+                                  'نسبة العمولة',
                                   keyboard: const TextInputType.numberWithOptions(decimal: true),
                                   focusNode: _commissionPercentageFocus,
                                   inputFormatters: [_CommissionInputFormatter()],
-                                  decoration: AppInputStyles.decoration(label: 'العمولة نسبة').copyWith(
-                                    suffixText: '%',
-                                  ),
+                                  decoration: AppInputStyles.decoration(label: 'نسبة العمولة').copyWith(suffixText: '%'),
                                 ),
                               ),
                               Expanded(
                                 child: AppControlSpacing.wrap(AppSelectionField(
-                                  label: 'العمولة المطبقة',
+                                  label: 'طريقة عمولة البائع',
                                   selectedValue: _appliedCommission,
                                   options: const [
                                     AppSelectionOption(value: 'value', label: 'قيمة'),
                                     AppSelectionOption(value: 'percentage', label: 'نسبة'),
                                   ],
                                   onChanged: (value) => setState(() => _appliedCommission = value ?? 'value'),
-                                  decoration: AppInputStyles.decoration(label: 'العمولة المطبقة'),
+                                  decoration: AppInputStyles.decoration(label: 'طريقة عمولة البائع'),
                                 )),
                               ),
                             ],
                           ),
+                          const Padding(
+                            padding: EdgeInsets.only(top: 6, bottom: 2),
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Text('عمولة الوكالة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                            ),
+                          ),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: _field(
+                                  _agencyCommissionValue,
+                                  'قيمة عمولة الوكالة',
+                                  keyboard: const TextInputType.numberWithOptions(decimal: true),
+                                  focusNode: _agencyCommissionValueFocus,
+                                  inputFormatters: [_CommissionInputFormatter()],
+                                ),
+                              ),
+                              Expanded(
+                                child: _field(
+                                  _agencyCommissionPercentage,
+                                  'نسبة عمولة الوكالة',
+                                  keyboard: const TextInputType.numberWithOptions(decimal: true),
+                                  focusNode: _agencyCommissionPercentageFocus,
+                                  inputFormatters: [_CommissionInputFormatter()],
+                                  decoration: AppInputStyles.decoration(label: 'نسبة عمولة الوكالة').copyWith(suffixText: '%'),
+                                ),
+                              ),
+                              Expanded(
+                                child: AppControlSpacing.wrap(AppSelectionField(
+                                  label: 'طريقة عمولة الوكالة',
+                                  selectedValue: _agencyAppliedCommission,
+                                  options: const [
+                                    AppSelectionOption(value: 'value', label: 'قيمة'),
+                                    AppSelectionOption(value: 'percentage', label: 'نسبة'),
+                                  ],
+                                  onChanged: (value) => setState(() => _agencyAppliedCommission = value ?? 'value'),
+                                  decoration: AppInputStyles.decoration(label: 'طريقة عمولة الوكالة'),
+                                )),
+                              ),
+                            ],
+                          ),
+                        ],
                         if (widget.type.expenseType)
                           AppControlSpacing.wrap(AppSelectionField(
                             label: 'نوع المصروف',
