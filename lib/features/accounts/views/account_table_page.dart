@@ -150,10 +150,10 @@ class _AccountTablePageState extends State<AccountTablePage> {
   /// يرسم صفحات A4 بصور عالية الدقة حتى تظهر الكتابة العربية بشكل صحيح.
   Future<Uint8List> _createPdf(DateTime printDate) async {
     final pageWidth = widget.type.commission ? 841.89 : 595.28;
-    const pageHeight = 841.89;
+    final pageHeight = widget.type.commission ? 595.28 : 841.89;
     const margin = 24.0;
     const tableTop = 84.0;
-    const footerTop = 790.0;
+    final footerTop = widget.type.commission ? 550.0 : 790.0;
     const rowHeight = 29.0;
     const scale = 2.0;
     const availableWidth = pageWidth - margin * 2;
@@ -279,14 +279,6 @@ class _AccountTablePageState extends State<AccountTablePage> {
         ..color = const ui.Color(0xFFE0E8E3)
         ..strokeWidth = 0.7
         ..style = ui.PaintingStyle.stroke;
-      canvas.restore();
-      canvas.drawRRect(
-        ui.RRect.fromRectAndRadius(
-          ui.Rect.fromLTWH(margin, tableTop, availableWidth, tableBottom - tableTop),
-          tableRadius,
-        ),
-        linePaint,
-      );
       for (var columnIndex = 1; columnIndex < _columns.length; columnIndex++) {
         final x = pageWidth - margin - columnIndex * columnWidth;
         canvas.drawLine(ui.Offset(x, tableTop), ui.Offset(x, tableBottom), linePaint);
@@ -295,6 +287,14 @@ class _AccountTablePageState extends State<AccountTablePage> {
         final y = tableTop + rowHeight * rowIndex;
         canvas.drawLine(ui.Offset(margin, y), ui.Offset(pageWidth - margin, y), linePaint);
       }
+      canvas.restore();
+      canvas.drawRRect(
+        ui.RRect.fromRectAndRadius(
+          ui.Rect.fromLTWH(margin, tableTop, availableWidth, tableBottom - tableTop),
+          tableRadius,
+        ),
+        linePaint,
+      );
       if (_records.isEmpty) {
         drawText('لا توجد سجلات', margin, tableTop + rowHeight, availableWidth,
             fontSize: 12, color: const ui.Color(0xFF68757A));
@@ -384,6 +384,18 @@ class _AccountTablePageState extends State<AccountTablePage> {
         );
       }
 
+      // يضبط اتجاه ورقة العمل ومحاذاة جميع الخلايا إلى اليمين.
+      sheet.isRTL = true;
+      for (var rowIndex = 0; rowIndex <= _records.length; rowIndex++) {
+        for (var columnIndex = 0; columnIndex < _columns.length; columnIndex++) {
+          sheet.cell(xl.CellIndex.indexByColumnRow(
+            columnIndex: columnIndex,
+            rowIndex: rowIndex,
+          )).cellStyle = xl.CellStyle(
+            horizontalAlign: xl.HorizontalAlign.Right,
+          );
+        }
+      }
       final bytes = workbook.encode();
       if (bytes == null) throw StateError('تعذر إنشاء ملف Excel');
       final now = DateTime.now();
@@ -438,8 +450,11 @@ class _AccountTablePageState extends State<AccountTablePage> {
     final tableWidth = widths.fold<double>(0, (sum, width) => sum + width);
 
     Widget cellText(String value, double width, {bool centered = false}) =>
-        SizedBox(
+        Container(
           width: width,
+          decoration: const BoxDecoration(
+            border: Border(left: BorderSide(color: Color(0xFFE3EAE5), width: 0.7)),
+          ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 7),
             child: Text(
@@ -478,8 +493,11 @@ class _AccountTablePageState extends State<AccountTablePage> {
                   textDirection: TextDirection.rtl,
                   children: [
                     for (var i = 0; i < _columns.length; i++)
-                      SizedBox(
+                      Container(
                         width: widths[i],
+                        decoration: const BoxDecoration(
+                          border: Border(left: BorderSide(color: Color(0xFFE3EAE5), width: 0.7)),
+                        ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 7),
                           child: Text(
@@ -523,10 +541,16 @@ class _AccountTablePageState extends State<AccountTablePage> {
                               columnIndex < _columns.length;
                               columnIndex++)
                             if (_columns[columnIndex].$2 == 'status')
-                              SizedBox(
+                              Container(
                                 width: widths[columnIndex],
-                                child: Center(
-                                  child: SizedBox(
+                                decoration: const BoxDecoration(
+                                  border: Border(left: BorderSide(color: Color(0xFFE3EAE5), width: 0.7)),
+                                ),
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 7),
+                                    child: SizedBox(
                                     width: 18,
                                     height: 18,
                                     child: Checkbox(
@@ -547,6 +571,7 @@ class _AccountTablePageState extends State<AccountTablePage> {
                                             ? AppColors.success
                                             : Colors.transparent,
                                       ),
+                                    ),
                                     ),
                                   ),
                                 ),
