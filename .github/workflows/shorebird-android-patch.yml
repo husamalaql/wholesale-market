@@ -11,6 +11,12 @@ on:
       - 'lib/features/accounts/data/accounts_repository.dart'
       - 'lib/features/accounts/views/account_entry_page.dart'
       - 'lib/features/sales/views/sales_return_entry_page.dart'
+      - 'lib/features/sales/views/sales_entry_page.dart'
+      - 'lib/features/vehicles/views/vehicle_entry_page.dart'
+      - 'lib/features/vehicles/views/vehicle_return_entry_page.dart'
+      - 'lib/features/vehicles/views/vehicle_closure_page.dart'
+      - 'lib/features/expenses/views/expense_operations_page.dart'
+      - 'lib/features/vouchers/views/voucher_operations_page.dart'
 
 permissions:
   contents: read

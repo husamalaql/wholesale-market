@@ -260,11 +260,18 @@ class _VehicleClosurePageState extends State<VehicleClosurePage> {
   int get _recordIndex => _records.indexWhere((row) => row['id'] == _closureId);
 
   Future<void> _navigate({required bool forward}) async {
-    if (_busy || _closureId == null) return;
+    if (_busy) return;
     final index = _recordIndex;
-    final target = index + (forward ? -1 : 1);
-    if (index < 0 || target < 0 || target >= _records.length) return;
-    await _loadClosure(_records[target]['id'] as String);
+    if (forward) {
+      if (_closureId == null || index == 0) await _new();
+      else if (index > 0) await _loadClosure(_records[index - 1]['id'] as String);
+      return;
+    }
+    if (_closureId == null) {
+      if (_records.isNotEmpty) await _loadClosure(_records.last['id'] as String);
+      return;
+    }
+    if (index >= 0 && index < _records.length - 1) await _loadClosure(_records[index + 1]['id'] as String);
   }
 
   Future<void> _loadClosure(String id) async {
@@ -284,8 +291,9 @@ class _VehicleClosurePageState extends State<VehicleClosurePage> {
 
   Widget _navigationButton({required bool forward}) {
     final index = _recordIndex;
-    final enabled = _closureId != null && index >= 0 &&
-      (forward ? index > 0 : index < _records.length - 1);
+    final enabled = forward
+        ? _closureId == null || index >= 0
+        : (_closureId == null ? _records.isNotEmpty : index >= 0 && index < _records.length - 1);
     return AppControlSpacing.wrap(SizedBox(
       width: 48,
       height: 56,

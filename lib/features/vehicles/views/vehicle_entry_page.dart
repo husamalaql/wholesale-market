@@ -459,19 +459,27 @@ class _VehicleEntryPageState extends State<VehicleEntryPage> {
   int get _currentRecordIndex => _records.indexWhere((row) => row['id'] == _recordId);
 
   bool get _canMovePrevious {
+    if (!_editing) return !_isDraft && _records.isNotEmpty;
     final index = _currentRecordIndex;
-    return _editing && index >= 0 && index < _records.length - 1;
+    return index >= 0 && index < _records.length - 1;
   }
 
-  bool get _canMoveNext => _editing && _currentRecordIndex > 0;
+  bool get _canMoveNext => !_isDraft && (!_editing || _currentRecordIndex >= 0);
 
-  // ينتقل بين التسجيلات المحفوظة بحسب تسلسل رقم التسجيل.
+  // ينتقل بين التسجيلات المحفوظة ويعيد النموذج الجديد عند تجاوز أحدث سجل.
   Future<void> _navigateRecord({required bool forward}) async {
-    if (_busy || !_editing) return;
+    if (_busy || _isDraft || !await _resolvePendingData() || !mounted) return;
     final index = _currentRecordIndex;
-    final targetIndex = index + (forward ? -1 : 1);
-    if (index < 0 || targetIndex < 0 || targetIndex >= _records.length) return;
-    await _loadRecord(_records[targetIndex]['id'] as String);
+    if (forward) {
+      if (!_editing || index == 0) await _resetRecord();
+      else if (index > 0) await _loadRecord(_records[index - 1]['id'] as String);
+      return;
+    }
+    if (!_editing) {
+      if (_records.isNotEmpty) await _loadRecord(_records.last['id'] as String);
+      return;
+    }
+    if (index >= 0 && index < _records.length - 1) await _loadRecord(_records[index + 1]['id'] as String);
   }
 
   Future<void> _delete() async {

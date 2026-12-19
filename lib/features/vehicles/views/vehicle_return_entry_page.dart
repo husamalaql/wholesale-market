@@ -429,10 +429,18 @@ class _VehicleReturnEntryPageState extends State<VehicleReturnEntryPage> {
   int get _recordIndex => _records.indexWhere((row) => row['id'] == _recordId);
 
   Future<void> _navigate(bool next) async {
-    if (!_editing || _busy) return;
-    final index = _recordIndex + (next ? -1 : 1);
-    if (index < 0 || index >= _records.length) return;
-    await _loadRecord(_records[index]['id'] as String);
+    if (_busy || _isDraft || !await _resolvePending() || !mounted) return;
+    final current = _recordIndex;
+    if (next) {
+      if (!_editing || current == 0) await _reset();
+      else if (current > 0) await _loadRecord(_records[current - 1]['id'] as String);
+      return;
+    }
+    if (!_editing) {
+      if (_records.isNotEmpty) await _loadRecord(_records.last['id'] as String);
+      return;
+    }
+    if (current >= 0 && current < _records.length - 1) await _loadRecord(_records[current + 1]['id'] as String);
   }
 
   String _dateText() =>
@@ -498,8 +506,10 @@ class _VehicleReturnEntryPageState extends State<VehicleReturnEntryPage> {
     final supplier = vehicle?['supplier_name']?.toString() ?? '';
     final phone = vehicle?['supplier_phone']?.toString() ?? '';
     final index = _recordIndex;
-    final canNext = _editing && index > 0;
-    final canPrevious = _editing && index >= 0 && index < _records.length - 1;
+    final canNext = !_isDraft && (!_editing || index >= 0);
+    final canPrevious = !_isDraft && (!_editing
+        ? _records.isNotEmpty
+        : index >= 0 && index < _records.length - 1);
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,

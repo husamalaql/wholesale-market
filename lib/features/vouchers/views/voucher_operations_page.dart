@@ -130,7 +130,9 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
   )));
   Widget _navigationButton({required bool forward}) {
     final index = _records.indexWhere((r) => r['id'] == _recordId);
-    final enabled = _editing && index >= 0 && (forward ? index > 0 : index < _records.length - 1);
+    final enabled = !_isDraft && (forward
+        ? (!_editing || index >= 0)
+        : (!_editing ? _records.isNotEmpty : index >= 0 && index < _records.length - 1));
     return AppControlSpacing.wrap(SizedBox(width: 48, height: 56, child: OutlinedButton(
       onPressed: enabled && !_busy ? () => _navigate(forward: forward) : null,
       style: AppButtonStyles.outlined(foregroundColor: AppColors.primary,
@@ -351,11 +353,18 @@ class _VoucherOperationsPageState extends State<VoucherOperationsPage> {
   }
 
   Future<void> _navigate({required bool forward}) async {
-    if (_busy || !_editing) return;
+    if (_busy || _isDraft || !await _resolvePending() || !mounted) return;
     final index = _records.indexWhere((r) => r['id'] == _recordId);
-    final target = index + (forward ? -1 : 1);
-    if (index < 0 || target < 0 || target >= _records.length) return;
-    await _loadRecord(_records[target]['id'] as String, false);
+    if (forward) {
+      if (!_editing || index == 0) await _reset();
+      else if (index > 0) await _loadRecord(_records[index - 1]['id'] as String, false);
+      return;
+    }
+    if (!_editing) {
+      if (_records.isNotEmpty) await _loadRecord(_records.last['id'] as String, false);
+      return;
+    }
+    if (index >= 0 && index < _records.length - 1) await _loadRecord(_records[index + 1]['id'] as String, false);
   }
 
   Future<void> _history() async {

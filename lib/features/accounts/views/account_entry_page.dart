@@ -224,11 +224,12 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
       _records.indexWhere((row) => row['id'] == _id);
 
   bool get _canMovePrevious {
+    if (!_editing) return _records.isNotEmpty;
     final index = _currentRecordIndex;
-    return _editing && index >= 0 && index < _records.length - 1;
+    return index >= 0 && index < _records.length - 1;
   }
 
-  bool get _canMoveNext => _editing && _currentRecordIndex > 0;
+  bool get _canMoveNext => !_editing || _currentRecordIndex >= 0;
   List<TextEditingController> get _controllers =>
       [_name, _phone, _address, _creditLimit, _reference, _unit, _commissionValue, _commissionPercentage, _agencyCommissionValue, _agencyCommissionPercentage];
 
@@ -455,8 +456,8 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
 
   /// ينتقل بين السجلات مع طلب تأكيد تجاهل التعديلات غير المحفوظة.
   Future<void> _navigateRecord({required bool forward}) async {
-    if (_busy || !_editing) return;
-    if (_hasChanges) {
+    if (_busy) return;
+    if (_editing && _hasChanges) {
       final discard = await AppMessageDialog.show(
         context: context,
         title: 'تجاهل التغييرات',
@@ -466,10 +467,20 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
       );
       if (!discard || !mounted) return;
     }
+    if (forward) {
+      if (!_editing || _currentRecordIndex == 0) await _newRecord();
+      else {
+        final index = _currentRecordIndex;
+        if (index > 0) await _loadRecord(_records[index - 1]);
+      }
+      return;
+    }
+    if (!_editing) {
+      if (_records.isNotEmpty) await _loadRecord(_records.last);
+      return;
+    }
     final index = _currentRecordIndex;
-    final targetIndex = index + (forward ? -1 : 1);
-    if (index < 0 || targetIndex < 0 || targetIndex >= _records.length) return;
-    await _loadRecord(_records[targetIndex]);
+    if (index >= 0 && index < _records.length - 1) await _loadRecord(_records[index + 1]);
   }
 
   /// يعرض رقم السجل داخل مربع موحد بعرض مناسب للأرقام.
