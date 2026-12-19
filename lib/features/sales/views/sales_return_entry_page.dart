@@ -293,24 +293,26 @@ class _SalesReturnEntryPageState extends State<SalesReturnEntryPage> {
     if (!accepted || !mounted) return;
     setState(() => _busy = true);
     try {
-      final savedId = _isDraft
-          ? await _repository.promoteDraft(
-              _draftId!,
-              salesId: _salesId!,
-              reference: _reference.text,
-              statement: _statement.text,
-              date: _date,
-              items: _items,
-            )
-          : await _repository.save(
-              id: _recordId,
-              code: _code,
-              salesId: _salesId!,
-              reference: _reference.text,
-              statement: _statement.text,
-              date: _date,
-              items: _items,
-            );
+      if (_isDraft) {
+        await _repository.promoteDraft(
+          _draftId!,
+          salesId: _salesId!,
+          reference: _reference.text,
+          statement: _statement.text,
+          date: _date,
+          items: _items,
+        );
+      } else {
+        await _repository.save(
+          id: _recordId,
+          code: _code,
+          salesId: _salesId!,
+          reference: _reference.text,
+          statement: _statement.text,
+          date: _date,
+          items: _items,
+        );
+      }
       if (!mounted) return;
       AppToast.show(
         context,
