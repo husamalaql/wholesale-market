@@ -245,7 +245,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                     child: Column(
                       children: [
                         _item(
-                          label: 'بيانات المؤسسة أو الوكالة',
+                          label: 'بيانات الوكالة',
                           icon: 'drawer-institution',
                           onTap: () => _closeAndRun(widget.onOpenInstitution),
                         ),
@@ -267,7 +267,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                               ),
                             ),
                         _item(
-                          label: 'عمليات تسجيل المركبات',
+                          label: 'عمليات المركبات',
                           icon: 'drawer-vehicle-operations',
                           expandable: true,
                           expanded: _showVehicleOperations,
@@ -301,7 +301,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                           ),
                         ],
                         _item(
-                          label: 'عمليات تسجيل المبيعات',
+                          label: 'عمليات المبيعات',
                           icon: 'drawer-sales-operations',
                           expandable: true,
                           expanded: _showSalesOperations,
