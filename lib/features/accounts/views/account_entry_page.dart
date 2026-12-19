@@ -202,6 +202,11 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
     if (old == null) return false;
     bool changed(String key, TextEditingController controller) =>
         (old[key] ?? '').toString() != controller.text.trim();
+    bool changedNumber(String key, TextEditingController controller) {
+      final oldValue = (old[key] as num?)?.toDouble() ?? 0;
+      final currentValue = double.tryParse(controller.text.trim()) ?? 0;
+      return oldValue != currentValue;
+    }
     return changed('name', _name) ||
         changed('phone', _phone) ||
         changed('address', _address) ||
@@ -210,10 +215,10 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                 double.tryParse(_creditLimit.text.trim())) ||
         changed('reference', _reference) ||
         changed('unit', _unit) ||
-        changed('commission_value', _commissionValue) ||
-        changed('commission_percentage', _commissionPercentage) ||
-        changed('agency_commission_value', _agencyCommissionValue) ||
-        changed('agency_commission_percentage', _agencyCommissionPercentage) ||
+        changedNumber('commission_value', _commissionValue) ||
+        changedNumber('commission_percentage', _commissionPercentage) ||
+        changedNumber('agency_commission_value', _agencyCommissionValue) ||
+        changedNumber('agency_commission_percentage', _agencyCommissionPercentage) ||
         (old['agency_applied_commission'] ?? 'value') != _agencyAppliedCommission ||
         (old['applied_commission'] ?? 'value') != _appliedCommission ||
         (old['expense_type'] ?? 'truck') != _expenseType ||
@@ -476,7 +481,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
       return;
     }
     if (!_editing) {
-      if (_records.isNotEmpty) await _loadRecord(_records.last);
+      if (_records.isNotEmpty) await _loadRecord(_records.first);
       return;
     }
     final index = _currentRecordIndex;
