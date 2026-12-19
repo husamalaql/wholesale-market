@@ -13,7 +13,7 @@ class AuthDatabase {
     final databasePath = path.join(await getDatabasesPath(), 'wholesale_market.db');
     _database = await openDatabase(
       databasePath,
-      version: 18,
+      version: 19,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -82,6 +82,7 @@ class AuthDatabase {
           await _createVoucherTables(db);
           await _createInstitutionCurrencyLockTrigger(db);
         }
+        if (oldVersion < 19) await _migrateAgencyCommissionFields(db);
       },
     );
     return _database!;
@@ -192,7 +193,7 @@ class AuthDatabase {
       'employees': 'name TEXT NOT NULL, phone TEXT, address TEXT',
       'revenues': 'name TEXT NOT NULL',
       'expenses': "name TEXT NOT NULL, expense_type TEXT NOT NULL CHECK (expense_type IN ('truck', 'general'))",
-      'items': "name TEXT NOT NULL, unit TEXT NOT NULL, commission_value REAL NOT NULL DEFAULT 0, commission_percentage REAL NOT NULL DEFAULT 0, applied_commission TEXT NOT NULL DEFAULT 'value' CHECK (applied_commission IN ('value', 'percentage'))",
+      'items': "name TEXT NOT NULL, unit TEXT NOT NULL, commission_value REAL NOT NULL DEFAULT 0, commission_percentage REAL NOT NULL DEFAULT 0, applied_commission TEXT NOT NULL DEFAULT 'value' CHECK (applied_commission IN ('value', 'percentage')), agency_commission_value REAL NOT NULL DEFAULT 0, agency_commission_percentage REAL NOT NULL DEFAULT 0, agency_applied_commission TEXT NOT NULL DEFAULT 'value' CHECK (agency_applied_commission IN ('value', 'percentage'))",
     };
     for (final entry in definitions.entries) {
       await db.execute('''
@@ -946,6 +947,13 @@ class AuthDatabase {
     await db.execute('ALTER TABLE items ADD COLUMN commission_value REAL NOT NULL DEFAULT 0');
     await db.execute('ALTER TABLE items ADD COLUMN commission_percentage REAL NOT NULL DEFAULT 0');
     await db.execute("ALTER TABLE items ADD COLUMN applied_commission TEXT NOT NULL DEFAULT 'value' CHECK (applied_commission IN ('value', 'percentage'))");
+  }
+
+  /// يضيف حقول عمولة الوكالة إلى الأصناف القديمة دون المساس ببيانات عمولة البائع.
+  Future<void> _migrateAgencyCommissionFields(DatabaseExecutor db) async {
+    await db.execute('ALTER TABLE items ADD COLUMN agency_commission_value REAL NOT NULL DEFAULT 0');
+    await db.execute('ALTER TABLE items ADD COLUMN agency_commission_percentage REAL NOT NULL DEFAULT 0');
+    await db.execute("ALTER TABLE items ADD COLUMN agency_applied_commission TEXT NOT NULL DEFAULT 'value' CHECK (agency_applied_commission IN ('value', 'percentage'))");
   }
 
   /// يعيد بناء جداول العمليات لإزالة الحقول غير المستخدمة وإضافة وقت مستقل.
