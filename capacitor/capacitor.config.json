@@ -1,0 +1,8 @@
+{
+  "appId": "com.husam.wholesalemarket",
+  "appName": "سوق الجملة",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}

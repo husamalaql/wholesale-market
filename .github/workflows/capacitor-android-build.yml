@@ -1,0 +1,60 @@
+name: Capacitor Android Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - migration/capacitor-rebuild
+    paths:
+      - 'capacitor/**'
+      - '.github/workflows/capacitor-android-build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: capacitor/package-lock.json
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install dependencies
+        working-directory: capacitor
+        run: npm install
+
+      - name: Build web assets
+        working-directory: capacitor
+        run: npm run build
+
+      - name: Add Android platform
+        working-directory: capacitor
+        run: npx cap add android
+
+      - name: Sync native plugins
+        working-directory: capacitor
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: capacitor/android
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: wholesale-market-capacitor-debug
+          path: capacitor/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
