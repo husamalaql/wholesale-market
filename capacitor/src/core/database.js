@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { Preferences } from '@capacitor/preferences';
 import { CapacitorSQLite, SQLiteConnection } from '@capacitor-community/sqlite';
 
 const DATABASE_NAME = 'wholesale_market';
@@ -10,6 +11,16 @@ let connection;
 export async function openDatabase() {
   if (!Capacitor.isNativePlatform()) {
     throw new Error('قاعدة SQLite الأصلية متاحة داخل تطبيق Android فقط.');
+  }
+
+  // ينقل ملف sqflite القديم إلى تسمية إضافة SQLite مرة واحدة قبل فتح قاعدة البيانات.
+  const migrationFlag = await Preferences.get({ key: 'legacy_sqflite_database_migrated' });
+  if (migrationFlag.value !== '1') {
+    const legacy = await CapacitorSQLite.getMigratableDbList({ folderPath: 'default', dbNameList: ['wholesale_market.db'] });
+    const legacyNames = legacy.values ?? [];
+    if (legacyNames.includes('wholesale_market.db')) {
+      await CapacitorSQLite.addSQLiteSuffix({ folderPath: 'default', dbNameList: ['wholesale_market.db'] });
+    }
   }
 
   const consistency = await sqlite.checkConnectionsConsistency();
@@ -25,7 +36,22 @@ export async function openDatabase() {
 
   await connection.open();
   await connection.execute('PRAGMA foreign_keys = ON;');
-  await createCurrentSchema(connection);
+  const existing = await connection.query(\"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'institutions'\");
+  if ((existing.values ?? []).length === 0) {
+    await createCurrentSchema(connection);
+  } else {
+    const version = await connection.query('PRAGMA user_version;');
+    const schemaVersion = Number(version.values?.[0]?.user_version ?? 0);
+    if (schemaVersion < DATABASE_VERSION) {
+      throw new Error('قاعدة البيانات الحالية أقدم من الإصدار 11. تم إيقاف التهيئة لحماية البيانات؛ يلزم تنفيذ ترحيل مطابق لإصدارات Flutter السابقة.');
+    }
+  }
+
+  const integrity = await connection.query('PRAGMA integrity_check;');
+  if (integrity.values?.[0]?.integrity_check !== 'ok') {
+    throw new Error('فشل فحص سلامة قاعدة البيانات. لم يتم تنفيذ أي حذف للملف القديم.');
+  }
+  await Preferences.set({ key: 'legacy_sqflite_database_migrated', value: '1' });
   return connection;
 }
 
