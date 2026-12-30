@@ -178,6 +178,12 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
   final _address = TextEditingController();
   final _reference = TextEditingController();
   final _unit = TextEditingController();
+  final _unit2 = TextEditingController();
+  final _conversionFactor = TextEditingController(text: '1');
+  final _agencyCommissionValue = TextEditingController(text: '0');
+  final _sellerCommissionValue = TextEditingController(text: '0');
+  String _agencyCommissionType = 'fixed';
+  String _sellerCommissionType = 'fixed';
 
   int? _code;
   String? _id;
@@ -195,7 +201,8 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
   bool get _supportsOpeningBalances =>
       widget.type.table == 'customers' || widget.type.table == 'cash_boxes';
   List<TextEditingController> get _controllers =>
-      [_name, _phone, _address, _reference, _unit];
+      [_name, _phone, _address, _reference, _unit, _unit2, _conversionFactor,
+        _agencyCommissionValue, _sellerCommissionValue];
 
   @override
   void initState() {
@@ -249,6 +256,11 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
       _id = null;
       _original = null;
       _expenseType = 'truck';
+      _agencyCommissionType = 'fixed';
+      _sellerCommissionType = 'fixed';
+      _conversionFactor.text = '1';
+      _agencyCommissionValue.text = '0';
+      _sellerCommissionValue.text = '0';
       _active = true;
       _loading = true;
     });
@@ -305,11 +317,20 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
     if (old == null) return false;
     bool changed(String key, TextEditingController controller) =>
         (old[key] ?? '').toString() != controller.text.trim();
+    bool changedNumber(String key, TextEditingController controller, {double defaultValue = 0}) =>
+        ((old[key] as num?)?.toDouble() ?? defaultValue) !=
+        (AppNumberFormat.parse(controller.text) ?? defaultValue);
     return changed('name', _name) ||
         changed('phone', _phone) ||
         changed('address', _address) ||
         changed('reference', _reference) ||
         changed('unit', _unit) ||
+        (widget.type.unit && (changed('unit2', _unit2) ||
+          changedNumber('conversion_factor', _conversionFactor, defaultValue: 1) ||
+          changedNumber('agency_commission_value', _agencyCommissionValue) ||
+          changedNumber('seller_commission_value', _sellerCommissionValue) ||
+          (old['agency_commission_type'] ?? 'fixed') != _agencyCommissionType ||
+          (old['seller_commission_type'] ?? 'fixed') != _sellerCommissionType)) ||
         (old['expense_type'] ?? 'truck') != _expenseType ||
         (old['status'] == 'active') != _active ||
         (_supportsOpeningBalances &&
@@ -331,6 +352,12 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
         address: _address.text,
         reference: _reference.text,
         unit: _unit.text,
+        unit2: widget.type.unit ? _unit2.text : null,
+        conversionFactor: widget.type.unit ? AppNumberFormat.parse(_conversionFactor.text) : null,
+        agencyCommissionType: widget.type.unit ? _agencyCommissionType : null,
+        agencyCommissionValue: widget.type.unit ? AppNumberFormat.parse(_agencyCommissionValue.text) : null,
+        sellerCommissionType: widget.type.unit ? _sellerCommissionType : null,
+        sellerCommissionValue: widget.type.unit ? AppNumberFormat.parse(_sellerCommissionValue.text) : null,
         expenseType: widget.type.expenseType ? _expenseType : null,
         openingBalances: _supportsOpeningBalances
             ? _openingBalances.map((row) => {
@@ -357,6 +384,12 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
           'address': _address.text.trim(),
           'reference': _reference.text.trim(),
           'unit': _unit.text.trim(),
+          'unit2': _unit2.text.trim(),
+          'conversion_factor': AppNumberFormat.parse(_conversionFactor.text) ?? 1,
+          'agency_commission_type': _agencyCommissionType,
+          'agency_commission_value': AppNumberFormat.parse(_agencyCommissionValue.text) ?? 0,
+          'seller_commission_type': _sellerCommissionType,
+          'seller_commission_value': AppNumberFormat.parse(_sellerCommissionValue.text) ?? 0,
           'status': _active ? 'active' : 'inactive',
         });
         return;
@@ -419,6 +452,12 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
       _address.text = row['address'] as String? ?? '';
       _reference.text = row['reference'] as String? ?? '';
       _unit.text = row['unit'] as String? ?? '';
+      _unit2.text = row['unit2'] as String? ?? '';
+      _conversionFactor.text = AppNumberFormat.format(row['conversion_factor'] ?? 1);
+      _agencyCommissionType = row['agency_commission_type'] as String? ?? 'fixed';
+      _agencyCommissionValue.text = AppNumberFormat.format(row['agency_commission_value'] ?? 0);
+      _sellerCommissionType = row['seller_commission_type'] as String? ?? 'fixed';
+      _sellerCommissionValue.text = AppNumberFormat.format(row['seller_commission_value'] ?? 0);
       _expenseType = row['expense_type'] as String? ?? 'truck';
       _active = row['status'] == 'active';
       _original = Map<String, Object?>.from(row);
@@ -474,6 +513,52 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
           decoration: AppInputStyles.decoration(label: label),
           validator: validator,
         ));
+
+  /// يعرض نوع العمولة وقيمتها مع التحقق من صحة النسبة أو المبلغ.
+  Widget _commissionSection({
+    required String title,
+    required String type,
+    required ValueChanged<String> onTypeChanged,
+    required TextEditingController valueController,
+  }) => Container(
+        margin: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          border: Border.all(color: const Color(0xFFD4DED7)),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(title, style: const TextStyle(
+              color: AppColors.primary,
+              fontWeight: FontWeight.w800,
+            )),
+            AppControlSpacing.wrap(AppSelectionField(
+              label: 'نوع العمولة',
+              selectedValue: type,
+              options: const [
+                AppSelectionOption(value: 'fixed', label: 'قيمة ثابتة'),
+                AppSelectionOption(value: 'percentage', label: 'نسبة مئوية'),
+              ],
+              onChanged: (value) => onTypeChanged(value ?? 'fixed'),
+              decoration: AppInputStyles.decoration(label: 'نوع العمولة'),
+            )),
+            _field(
+              valueController,
+              type == 'percentage' ? 'النسبة المئوية' : 'قيمة العمولة',
+              keyboard: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [ThousandsDecimalInputFormatter()],
+              validator: (value) {
+                final amount = AppNumberFormat.parse(value ?? '');
+                if (amount == null || amount < 0) return 'أدخل قيمة عمولة صحيحة';
+                if (type == 'percentage' && amount > 100) return 'النسبة لا تتجاوز 100%';
+                return null;
+              },
+            ),
+          ],
+        ),
+      );
 
   /// يعرض الأرصدة الافتتاحية مع اسم العملة الثابت واتجاه الرصيد.
   Widget _openingBalancesSection() => Container(
@@ -642,11 +727,35 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
                           _field(_phone, 'الهاتف', keyboard: TextInputType.phone),
                         if (widget.type.address) _field(_address, 'العنوان'),
                         if (widget.type.reference) _field(_reference, 'المرجع'),
-                        if (widget.type.unit)
-                          _field(_unit, 'وحدة الصنف',
+                        if (widget.type.unit) ...[
+                          _field(_unit, 'الوحدة الأولى',
                               validator: (v) => v == null || v.trim().isEmpty
-                                  ? 'أدخل وحدة الصنف'
-                                  : null),
+                                  ? 'أدخل الوحدة الأولى' : null),
+                          _field(_unit2, 'الوحدة الثانية',
+                              validator: (v) => v == null || v.trim().isEmpty
+                                  ? 'أدخل الوحدة الثانية' : null),
+                          _field(_conversionFactor,
+                            'معامل التحويل (عدد الوحدات الأولى في الثانية)',
+                            keyboard: const TextInputType.numberWithOptions(decimal: true),
+                            inputFormatters: [ThousandsDecimalInputFormatter()],
+                            validator: (v) {
+                              final factor = AppNumberFormat.parse(v ?? '');
+                              return factor == null || factor <= 0
+                                  ? 'أدخل معامل تحويل أكبر من صفر' : null;
+                            }),
+                          _commissionSection(
+                            title: 'عمولة الوكالة',
+                            type: _agencyCommissionType,
+                            onTypeChanged: (value) => setState(() => _agencyCommissionType = value),
+                            valueController: _agencyCommissionValue,
+                          ),
+                          _commissionSection(
+                            title: 'عمولة البائع',
+                            type: _sellerCommissionType,
+                            onTypeChanged: (value) => setState(() => _sellerCommissionType = value),
+                            valueController: _sellerCommissionValue,
+                          ),
+                        ],
                         if (widget.type.expenseType)
                           AppControlSpacing.wrap(AppSelectionField(
                             label: 'نوع المصروف',

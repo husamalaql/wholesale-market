@@ -13,7 +13,7 @@ class AuthDatabase {
     final databasePath = path.join(await getDatabasesPath(), 'wholesale_market.db');
     _database = await openDatabase(
       databasePath,
-      version: 10,
+      version: 11,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -43,6 +43,7 @@ class AuthDatabase {
         }
         if (oldVersion < 9) await _migrateToSingleInstitutionCurrency(db);
         if (oldVersion < 10) await _migrateToSeparateTimeAndRemoveRecordFields(db);
+        if (oldVersion < 11) await _migrateItemsToTwoUnitsAndCommissions(db);
       },
     );
     return _database!;
@@ -110,7 +111,15 @@ class AuthDatabase {
       'employees': 'name TEXT NOT NULL, phone TEXT, address TEXT',
       'revenues': 'name TEXT NOT NULL',
       'expenses': "name TEXT NOT NULL, expense_type TEXT NOT NULL CHECK (expense_type IN ('truck', 'general'))",
-      'items': 'name TEXT NOT NULL, unit TEXT NOT NULL',
+      'items': '''name TEXT NOT NULL, unit TEXT NOT NULL,
+        unit2 TEXT,
+        conversion_factor REAL NOT NULL DEFAULT 1 CHECK (conversion_factor > 0),
+        agency_commission_type TEXT NOT NULL DEFAULT 'fixed'
+          CHECK (agency_commission_type IN ('percentage', 'fixed')),
+        agency_commission_value REAL NOT NULL DEFAULT 0 CHECK (agency_commission_value >= 0),
+        seller_commission_type TEXT NOT NULL DEFAULT 'fixed'
+          CHECK (seller_commission_type IN ('percentage', 'fixed')),
+        seller_commission_value REAL NOT NULL DEFAULT 0 CHECK (seller_commission_value >= 0)''',
       'warehouses': 'name TEXT NOT NULL',
     };
     for (final entry in definitions.entries) {
@@ -294,6 +303,26 @@ class AuthDatabase {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_customer_opening_currency ON customer_opening_balances(currency_name, currency_symbol)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_cash_box_opening_currency ON cash_box_opening_balances(currency_name, currency_symbol)');
     await db.execute('PRAGMA defer_foreign_keys = OFF');
+  }
+
+  /// يضيف الوحدة الثانية ومعامل التحويل وعمولتي الوكالة والبائع للأصناف الحالية.
+  Future<void> _migrateItemsToTwoUnitsAndCommissions(DatabaseExecutor db) async {
+    await db.execute('ALTER TABLE items ADD COLUMN unit2 TEXT');
+    await db.execute(
+      'ALTER TABLE items ADD COLUMN conversion_factor REAL NOT NULL DEFAULT 1 CHECK (conversion_factor > 0)',
+    );
+    await db.execute(
+      "ALTER TABLE items ADD COLUMN agency_commission_type TEXT NOT NULL DEFAULT 'fixed' CHECK (agency_commission_type IN ('percentage', 'fixed'))",
+    );
+    await db.execute(
+      'ALTER TABLE items ADD COLUMN agency_commission_value REAL NOT NULL DEFAULT 0 CHECK (agency_commission_value >= 0)',
+    );
+    await db.execute(
+      "ALTER TABLE items ADD COLUMN seller_commission_type TEXT NOT NULL DEFAULT 'fixed' CHECK (seller_commission_type IN ('percentage', 'fixed'))",
+    );
+    await db.execute(
+      'ALTER TABLE items ADD COLUMN seller_commission_value REAL NOT NULL DEFAULT 0 CHECK (seller_commission_value >= 0)',
+    );
   }
 
   /// يرحّل مراجع العملات القديمة إلى لقطات نصية ثم يعيد بناء الجداول التابعة.

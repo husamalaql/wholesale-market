@@ -60,6 +60,12 @@ class AccountsRepository {
     String? address,
     String? reference,
     String? unit,
+    String? unit2,
+    double? conversionFactor,
+    String? agencyCommissionType,
+    double? agencyCommissionValue,
+    String? sellerCommissionType,
+    double? sellerCommissionValue,
     String? expenseType,
     required bool active,
     List<Map<String, Object?>> openingBalances = const [],
@@ -79,7 +85,15 @@ class AccountsRepository {
       if (type.phone) values['phone'] = _clean(phone);
       if (type.address) values['address'] = _clean(address);
       if (type.reference) values['reference'] = _clean(reference);
-      if (type.unit) values['unit'] = _clean(unit);
+      if (type.unit) {
+        values['unit'] = _clean(unit);
+        values['unit2'] = _clean(unit2);
+        values['conversion_factor'] = conversionFactor ?? 1;
+        values['agency_commission_type'] = agencyCommissionType ?? 'fixed';
+        values['agency_commission_value'] = agencyCommissionValue ?? 0;
+        values['seller_commission_type'] = sellerCommissionType ?? 'fixed';
+        values['seller_commission_value'] = sellerCommissionValue ?? 0;
+      }
       if (type.expenseType) values['expense_type'] = expenseType;
       if (id == null) {
         await txn.insert(type.table, values, conflictAlgorithm: ConflictAlgorithm.abort);

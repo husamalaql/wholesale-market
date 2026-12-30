@@ -48,7 +48,15 @@ class _AccountTablePageState extends State<AccountTablePage> {
     if (widget.type.phone) result.add(('الهاتف', 'phone'));
     if (widget.type.address) result.add(('العنوان', 'address'));
     if (widget.type.reference) result.add(('المرجع', 'reference'));
-    if (widget.type.unit) result.add(('الوحدة', 'unit'));
+    if (widget.type.unit) {
+      result.add(('الوحدة الأولى', 'unit'));
+      result.add(('الوحدة الثانية', 'unit2'));
+      result.add(('معامل التحويل', 'conversion_factor'));
+      result.add(('نوع عمولة الوكالة', 'agency_commission_type'));
+      result.add(('قيمة عمولة الوكالة', 'agency_commission_value'));
+      result.add(('نوع عمولة البائع', 'seller_commission_type'));
+      result.add(('قيمة عمولة البائع', 'seller_commission_value'));
+    }
     if (widget.type.expenseType) result.add(('نوع المصروف', 'expense_type'));
     result.add(('الحالة', 'status'));
     return result;
@@ -98,6 +106,9 @@ class _AccountTablePageState extends State<AccountTablePage> {
     if (key == 'status') return value == 'active' ? 'نشط' : 'متوقف';
     if (key == 'expense_type') {
       return value == 'truck' ? 'مصروف شاحنة' : 'مصروف عام';
+    }
+    if (key == 'agency_commission_type' || key == 'seller_commission_type') {
+      return value == 'percentage' ? 'نسبة' : 'قيمة ثابتة';
     }
     if (value == null || value.toString().isEmpty) return '—';
     return value.toString();
