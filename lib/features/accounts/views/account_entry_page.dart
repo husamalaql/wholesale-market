@@ -546,7 +546,7 @@ class _AccountEntryPageState extends State<AccountEntryPage> {
             )),
             _field(
               valueController,
-              type == 'percentage' ? 'النسبة المئوية' : 'قيمة العمولة',
+              type == 'percentage' ? 'نسبة العمولة' : 'قيمة العمولة',
               keyboard: const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: [ThousandsDecimalInputFormatter()],
               validator: (value) {
